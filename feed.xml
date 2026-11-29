@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>If AI Can Predict Our Choices, Are We Still Free? | AI Ethics &amp; Autonomy</title>
+    <link>https://poetic-codes.pages.dev/articles/if-ai-can-predict-our-choices-are-we-still-free-ai-ethics-autonomy.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/if-ai-can-predict-our-choices-are-we-still-free-ai-ethics-autonomy.html</guid>
+    <pubDate>Mon, 30 Nov 2026 12:00:00 GMT</pubDate>
+    <category>Philosophy</category>
+    <description>Can AI predict our choices without eroding free will? Explore autonomy, privacy, bias, and human oversight in the age of algorithms.</description>
+  </item>
+  <item>
     <title>Python Loops: From for to Mastery</title>
     <link>https://poetic-codes.pages.dev/articles/python-loops-from-for-to-mastery.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-loops-from-for-to-mastery.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Thu, 29 Oct 2026 12:00:00 GMT</pubDate>
     <category>History</category>
     <description>Explore sugar's dark journey from New Guinea's wild cane to Atlantic slavery.</description>
-  </item>
-  <item>
-    <title>Curry in the Philippines: A Story of Seas, Spices, and Local Creativity</title>
-    <link>https://poetic-codes.pages.dev/articles/curry-in-the-philippines-a-story-of-seas-spices-and-local-creativity.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/curry-in-the-philippines-a-story-of-seas-spices-and-local-creativity.html</guid>
-    <pubDate>Thu, 29 Oct 2026 12:00:00 GMT</pubDate>
-    <category>Culinary</category>
-    <description>Discover Filipino curry's journey from ancient trade routes to kulma, kare-kare, and home kitchens.</description>
   </item>
 </channel>
 </rss>
