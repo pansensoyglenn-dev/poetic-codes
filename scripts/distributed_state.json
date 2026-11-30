@@ -1,5 +1,9 @@
 {
   "playlists_assigned": {},
   "fb_posted": {},
-  "shorts_created": {}
+  "shorts_created": {},
+  "fb_by_target": {},
+  "yt_playlist_by_target": {
+    "yt_owner_playlists": {}
+  }
 }
