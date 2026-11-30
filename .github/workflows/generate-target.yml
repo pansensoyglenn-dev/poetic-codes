@@ -1,0 +1,2 @@
+   - name: Generate 50 targets template
+     run: python scripts/generate_targets.py
