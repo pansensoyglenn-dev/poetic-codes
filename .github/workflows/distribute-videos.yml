@@ -26,7 +26,10 @@ jobs:
       - name: Run catalog distributor
         env:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          YT_TARGETS_JSON: ${{ secrets.YT_TARGETS_JSON }}
+          FB_TARGETS_JSON: ${{ secrets.FB_TARGETS_JSON }}
           TOKEN_PATH: /tmp/token.json
+          TARGETS_FILE: scripts/targets.json
           STATE_FILE: scripts/distributed_state.json
           PL_AI_PHILOSOPHY_ID: ${{ secrets.PL_AI_PHILOSOPHY_ID }}
           PL_PYTHON_ID: ${{ secrets.PL_PYTHON_ID }}
