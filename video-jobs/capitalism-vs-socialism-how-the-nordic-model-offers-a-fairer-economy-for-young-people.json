@@ -1,6 +1,6 @@
 {
-  "jobId": "1796076706396",
-  "createdAt": "2026-11-30T22:11:46.396Z",
+  "jobId": "1796076742353",
+  "createdAt": "2026-11-30T22:12:22.353Z",
   "title": "Capitalism vs Socialism: How the Nordic Model Offers a Fairer Economy for Young People",
   "author": "Glenn Junsay Pansensoy",
   "category": "Philosophy",
@@ -9,22 +9,13 @@
   "tags": [
     "capitalism",
     "socialism",
-    "Nordic model",
+    "nordic model",
     "economic inequality",
     "youth protests",
-    "welfare state",
-    "mixed economy",
-    "social democracy",
-    "housing crisis",
-    "income inequality",
-    "Gini coefficient",
-    "flexicurity",
-    "wealth distribution",
-    "generational inequality",
-    "fairer economy"
+    "welfare state"
   ],
   "slug": "capitalism-vs-socialism-how-the-nordic-model-offers-a-fairer-economy-for-young-people",
   "articleId": 59,
   "coverUrl": null,
-  "force": false
+  "force": true
 }
