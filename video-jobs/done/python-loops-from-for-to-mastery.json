@@ -1,7 +1,7 @@
 {
   "jobId": "1795910021215",
   "status": "failed",
-  "attempts": 1,
+  "attempts": 2,
   "error": "Video is 24 MB, too big to store in the repo (limit 24 MB for Cloudflare Pages).",
   "title": "Python Loops: From for to Mastery"
 }
