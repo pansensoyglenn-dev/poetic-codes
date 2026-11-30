@@ -1,0 +1,37 @@
+{
+  "facebook_targets": [
+    {
+      "target_id": "fb_main",
+      "label": "Main Page",
+      "page_id_env": "FB_PAGE_ID",
+      "token_env": "FB_PAGE_TOKEN",
+      "posts_per_run": 1,
+      "enabled": true
+    },
+    {
+      "target_id": "fb_partner_1",
+      "label": "Partner Page 1",
+      "page_id_env": "FB_PAGE_ID_2",
+      "token_env": "FB_PAGE_TOKEN_2",
+      "posts_per_run": 1,
+      "enabled": false
+    }
+  ],
+  "youtube_playlist_targets": [
+    {
+      "target_id": "yt_owner_playlists",
+      "label": "Primary Channel Playlists",
+      "token_env": "YOUTUBE_TOKEN_JSON",
+      "posts_per_run": 5,
+      "enabled": true
+    },
+    {
+      "target_id": "yt_user_2",
+      "label": "Second YouTube Account",
+      "token_env": "YOUTUBE_TOKEN_JSON_2",
+      "playlist_id_env": "YT_USER_2_PLAYLIST_ID",
+      "posts_per_run": 1,
+      "enabled": false
+    }
+  ]
+}
