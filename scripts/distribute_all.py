@@ -17,40 +17,74 @@ SCOPES = [
     "https://www.googleapis.com/auth/youtube",
 ]
 
-STATE_FILE = Path("distributed_state.json")
-MAX_EXTERNAL_POSTS_PER_RUN = int(os.environ.get("MAX_EXTERNAL_POSTS_PER_RUN", "3"))
+STATE_FILE = Path(os.environ.get("STATE_FILE", "scripts/distributed_state.json"))
+MAX_EXTERNAL_POSTS_PER_RUN = int(os.environ.get("MAX_EXTERNAL_POSTS_PER_RUN", "2"))
 FB_PAGE_ID = os.environ.get("FB_PAGE_ID", "").strip()
 FB_PAGE_TOKEN = os.environ.get("FB_PAGE_TOKEN", "").strip()
 
-# Map keyword rules to your YouTube Playlist IDs (create these 4 playlists in YouTube Studio first)
+# Replace PL_*_ID values with your actual YouTube playlist IDs (or set via env/config)
 PLAYLIST_RULES = [
-    ("PL_PYTHON_ID", re.compile(r"\b(python|loop|control flow|coding|tutorial|function|list|dict|code)\b", re.I)),
-    ("PL_PH_HISTORY_ID", re.compile(r"\b(philippine|filipino|zamboanga|iloilo|subanen|west philippine|colonizer|ilonggo)\b", re.I)),
-    ("PL_ECONOMY_ESSAYS_ID", re.compile(r"\b(economy|gdp|china|ai|medieval|philosophy|materialism|geopolitics|autonomy)\b", re.I)),
-    ("PL_FARMING_ID", re.compile(r"\b(garden|weeding|sitaw|corn|planting|farm|harvest|crop)\b", re.I)),
+    (
+        os.environ.get("PL_PYTHON_ID", "PL_PYTHON_ID"),
+        re.compile(r"\b(python|loop|control flow|coding|tutorial|function|list|dict|code|pytest|big o)\b", re.I),
+    ),
+    (
+        os.environ.get("PL_PH_HISTORY_ID", "PL_PH_HISTORY_ID"),
+        re.compile(
+            r"\b(philippine|filipino|zamboanga|iloilo|subanen|west philippine|colonizer|ilonggo|negros|basnig|ginamos|kansi|pancit molo|satti)\b",
+            re.I,
+        ),
+    ),
+    (
+        os.environ.get("PL_ECONOMY_ESSAYS_ID", "PL_ECONOMY_ESSAYS_ID"),
+        re.compile(r"\b(economy|gdp|china|ai|medieval|philosophy|materialism|geopolitics|autonomy|curry)\b", re.I),
+    ),
+    (
+        os.environ.get("PL_FARMING_ID", "PL_FARMING_ID"),
+        re.compile(r"\b(garden|weeding|sitaw|string beans|corn|planting|farm|harvest|crop|soil)\b", re.I),
+    ),
 ]
 
 
-def get_youtube(token_json: str = "token.json"):
-    creds = Credentials.from_authorized_user_file(token_json, SCOPES)
+def get_youtube(token_json: str | None = None):
+    resolved_path = (
+        token_json
+        or os.environ.get("TOKEN_PATH", "").strip()
+        or ("/tmp/token.json" if Path("/tmp/token.json").exists() else "token.json")
+    )
+    path_obj = Path(resolved_path)
+    if not path_obj.exists():
+        raise FileNotFoundError(f"YouTube token file not found at '{resolved_path}'")
+    if path_obj.stat().st_size == 0:
+        raise ValueError(f"YouTube token file '{resolved_path}' is empty; check YOUTUBE_TOKEN_JSON secret.")
+
+    creds = Credentials.from_authorized_user_file(str(path_obj), SCOPES)
     if creds.expired and creds.refresh_token:
         creds.refresh(Request())
-        Path(token_json).write_text(creds.to_json(), encoding="utf-8")
+        path_obj.write_text(creds.to_json(), encoding="utf-8")
     return build("youtube", "v3", credentials=creds)
 
 
 def load_state() -> dict:
     if STATE_FILE.exists():
-        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                data.setdefault("playlists_assigned", {})
+                data.setdefault("fb_posted", {})
+                data.setdefault("shorts_created", {})
+                return data
+        except Exception:
+            pass
     return {"playlists_assigned": {}, "fb_posted": {}, "shorts_created": {}}
 
 
 def save_state(state: dict) -> None:
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
     STATE_FILE.write_text(json.dumps(state, indent=2), encoding="utf-8")
 
 
 def fetch_all_channel_videos(yt) -> list[dict]:
-    """Fetches every uploaded video on the authenticated channel via the uploads playlist."""
     ch = yt.channels().list(part="contentDetails", mine=True).execute()
     items = ch.get("items") or []
     if not items:
@@ -83,9 +117,11 @@ def fetch_all_channel_videos(yt) -> list[dict]:
 
 
 def classify_playlist(title: str, description: str) -> str | None:
-    haystack = f"{title} {description[:400]}"
+    haystack = f"{title} {description[:500]}"
     for playlist_id, pattern in PLAYLIST_RULES:
-        if playlist_id.startswith("PL_") and not playlist_id.endswith("_ID") and pattern.search(haystack):
+        if playlist_id and not playlist_id.startswith("PL_") and pattern.search(haystack):
+            return playlist_id
+        if playlist_id.startswith("PL_") and len(playlist_id) > 10 and not playlist_id.endswith("_ID") and pattern.search(haystack):
             return playlist_id
     return None
 
@@ -103,16 +139,14 @@ def assign_to_playlist(yt, video_id: str, playlist_id: str) -> None:
 
 
 def build_fb_hook(video: dict) -> str:
-    """Extracts the opening 2 sentences from the YouTube description so every FB post is unique."""
     lines = [
         ln.strip()
         for ln in video["description"].splitlines()
-        if ln.strip() and not ln.strip().startswith(("http", "#", "📖", "🏠", "▶", "💬", "Written"))
+        if ln.strip()
+        and not ln.strip().startswith(("http", "#", "📖", "🏠", "▶", "💬", "Written"))
     ]
-    hook = " ".join(lines[:2])[:420]
-    if not hook:
-        hook = video["title"]
-    return f"{hook}\n\nWatch the full breakdown:\n{video['url']}"
+    hook = " ".join(lines[:2])[:420].strip() or video["title"]
+    return f"{hook}\n\nWatch the full video:\n{video['url']}"
 
 
 def post_to_facebook_page(video: dict) -> str:
@@ -126,11 +160,11 @@ def post_to_facebook_page(video: dict) -> str:
         timeout=60,
     )
     resp.raise_for_status()
-    return resp.json().get("id", "posted")
+    return str(resp.json().get("id", "posted"))
 
 
 def make_vertical_short(local_mp4: str, out_mp4: str, start_sec: float = 60.0, duration: float = 45.0) -> str:
-    """Converts a 45-second slice of any local horizontal MP4 into a 1080x1920 Short."""
+    Path(out_mp4).parent.mkdir(parents=True, exist_ok=True)
     vf = (
         "split[bg][fg];"
         "[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:4,eq=brightness=-0.15[b];"
@@ -182,7 +216,6 @@ def run():
     videos = fetch_all_channel_videos(yt)
     print(f"Found {len(videos)} total videos on channel.", flush=True)
 
-    # 1. Organize ALL existing + new videos into topic playlists (50 general quota units per add)
     for v in videos:
         vid = v["video_id"]
         if vid in state["playlists_assigned"]:
@@ -193,10 +226,10 @@ def run():
                 assign_to_playlist(yt, vid, pl_id)
                 state["playlists_assigned"][vid] = pl_id
                 print(f"Added '{v['title'][:50]}' to playlist {pl_id}", flush=True)
+                time.sleep(0.5)
             except Exception as e:
                 print(f"Playlist skip ({vid}): {e}", flush=True)
 
-    # 2. Drip-distribute unshared videos to Facebook Page (newest first, capped per run)
     posted_this_run = 0
     if FB_PAGE_ID and FB_PAGE_TOKEN:
         for v in videos:
