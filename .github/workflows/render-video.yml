@@ -1,0 +1,70 @@
+name: Render Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      speech_text:
+        description: "Tagalog line to speak"
+        required: true
+        default: "Tiba-tiba na naman ako."
+      input_media:
+        description: "Path to image or video in repo (e.g., congressman.jpg or clips/clip.mp4)"
+        required: true
+        default: "congressman.jpg"
+      tts_voice:
+        description: "Edge TTS Voice"
+        required: true
+        type: choice
+        default: "fil-PH-AngeloNeural"
+        options:
+          - fil-PH-AngeloNeural
+          - fil-PH-BlessicaNeural
+
+permissions:
+  contents: read
+
+jobs:
+  build-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify input media exists
+        env:
+          INPUT_MEDIA: ${{ github.event.inputs.input_media }}
+        run: |
+          if [ ! -f "$INPUT_MEDIA" ]; then
+            echo "::error::Input media '$INPUT_MEDIA' not found in repository."
+            exit 1
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: "**/requirements*.txt"
+
+      - name: Install FFmpeg and Python dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install --quiet --upgrade edge-tts
+
+      - name: Run video render script
+        env:
+          SPEECH_TEXT: ${{ github.event.inputs.speech_text }}
+          INPUT_MEDIA: ${{ github.event.inputs.input_media }}
+          TTS_VOICE: ${{ github.event.inputs.tts_voice }}
+        run: python scripts/render_video.py
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-video-${{ github.run_number }}
+          path: final_video.mp4
+          if-no-files-found: error
+          retention-days: 7
