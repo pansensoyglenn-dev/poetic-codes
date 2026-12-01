@@ -1,0 +1,49 @@
+name: Render Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      script_path:
+        description: "Path to the Python video script"
+        required: true
+        default: "render_video.py"
+        type: string
+      output_file:
+        description: "Output MP4 filename"
+        required: true
+        default: "final_video.mp4"
+        type: string
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install edge-tts pillow google-genai
+
+      - name: Render video
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python "${{ inputs.script_path }}"
+
+      - name: Upload rendered video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-video
+          path: ${{ inputs.output_file }}
+          if-no-files-found: error
