@@ -141,7 +141,6 @@ def create_scene_image(scene: dict, img_path: str) -> None:
     img = Image.new("RGB", (WIDTH, HEIGHT), scene["bg_top"])
     draw = ImageDraw.Draw(img)
 
-    # Vertical gradient
     r1, g1, b1 = scene["bg_top"]
     r2, g2, b2 = scene["bg_bottom"]
     for y in range(HEIGHT):
