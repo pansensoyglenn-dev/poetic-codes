@@ -1,43 +1,199 @@
 import asyncio
 import os
 import subprocess
+import textwrap
 import edge_tts
+from PIL import Image, ImageDraw, ImageFont
 
-SPEECH_TEXT = os.getenv("SPEECH_TEXT", "Tiba-tiba na naman ako.").strip()
-VOICE = os.getenv("TTS_VOICE", "fil-PH-AngeloNeural").strip()
-INPUT_MEDIA = os.getenv("INPUT_MEDIA", "").strip()
+SCENES = [
+    {
+        "id": "scene_01",
+        "title": "Scene 1: Congressman",
+        "speech": "Tiba-tiba na naman ako.",
+        "voice": "fil-PH-AngeloNeural",
+        "pitch": "-4Hz",
+        "rate": "-5%",
+        "bg_top": (18, 24, 38),
+        "bg_bottom": (48, 34, 18),
+        "accent": (212, 175, 55),
+        "prompt": (
+            "Middle-aged Filipino congressman in formal barong or suit, luxury car showroom "
+            "or expensive SUV, holding thick envelope of cash, cinematic lighting"
+        ),
+    },
+    {
+        "id": "scene_02",
+        "title": "Scene 2: Mayor",
+        "speech": "Ganito ang politika sa ating bansa, puro pera!",
+        "voice": "fil-PH-AngeloNeural",
+        "pitch": "-8Hz",
+        "rate": "-3%",
+        "bg_top": (22, 26, 34),
+        "bg_bottom": (56, 22, 22),
+        "accent": (220, 95, 75),
+        "prompt": (
+            "Filipino mayor in his 50s in formal polo barong at wooden desk in municipal hall, "
+            "putting stack of 1000-peso bills into drawer, dramatic side lighting"
+        ),
+    },
+    {
+        "id": "scene_03",
+        "title": "Scene 3: Vice Mayor",
+        "speech": "Bahala ang mamamayan ang magutom, basta kami ay busog na busog!",
+        "voice": "fil-PH-AngeloNeural",
+        "pitch": "-2Hz",
+        "rate": "+0%",
+        "bg_top": (20, 30, 42),
+        "bg_bottom": (64, 42, 20),
+        "accent": (230, 165, 60),
+        "prompt": (
+            "Filipino vice mayor in formal shirt leaning back in office chair, holding thick "
+            "envelope of cash, municipal office windows overlooking Philippine town"
+        ),
+    },
+    {
+        "id": "scene_04",
+        "title": "Scene 4: ABC President",
+        "speech": "Ang bait talaga ni Congressman!",
+        "voice": "fil-PH-AngeloNeural",
+        "pitch": "+2Hz",
+        "rate": "+5%",
+        "bg_top": (36, 28, 20),
+        "bg_bottom": (68, 50, 28),
+        "accent": (240, 190, 80),
+        "prompt": (
+            "Middle-aged Filipino man, president of Association of Barangay Captains, in formal "
+            "polo counting cash on table, warm indoor lighting"
+        ),
+    },
+    {
+        "id": "scene_05",
+        "title": "Scene 5: Barangay Captain",
+        "speech": "Bahala na ang engineer kung paano pagkasyahin ang natirang 10 million!",
+        "voice": "fil-PH-AngeloNeural",
+        "pitch": "-3Hz",
+        "rate": "+2%",
+        "bg_top": (45, 30, 20),
+        "bg_bottom": (85, 52, 26),
+        "accent": (235, 130, 65),
+        "prompt": (
+            "Filipino barangay captain in casual formal attire near dusty site or barangay hall, "
+            "pocketing money, rural Philippine late afternoon light"
+        ),
+    },
+    {
+        "id": "scene_06",
+        "title": "Scene 6: Contractor",
+        "speech": "Tahimik lang tayo para tuloy ang proyekto.",
+        "voice": "fil-PH-AngeloNeural",
+        "pitch": "-5Hz",
+        "rate": "+0%",
+        "bg_top": (28, 32, 28),
+        "bg_bottom": (62, 54, 34),
+        "accent": (180, 190, 95),
+        "prompt": (
+            "Filipino contractor in polo shirt and hard hat at construction site, pocketing "
+            "wad of cash beside unfinished irrigation canal, documentary style"
+        ),
+    },
+    {
+        "id": "scene_07",
+        "title": "Scene 7: Irrigation Project – 100 Million Pesos",
+        "speech": "Irrigation Project – 100 Million Pesos.",
+        "voice": "fil-PH-AngeloNeural",
+        "pitch": "-6Hz",
+        "rate": "-8%",
+        "bg_top": (58, 46, 28),
+        "bg_bottom": (96, 74, 42),
+        "accent": (225, 185, 110),
+        "prompt": (
+            "Small poorly built concrete canal in dry Philippine rural field with faded sign "
+            "'Irrigation Project - 100 Million Pesos', harsh midday sunlight"
+        ),
+    },
+]
 
 BUILD_DIR = "build"
-AUDIO_FILE = os.path.join(BUILD_DIR, "voice.m4a")
-SUBTITLE_FILE = os.path.join(BUILD_DIR, "captions.srt")
-OUTPUT_FILE = "final_video.mp4"
+FINAL_OUTPUT = "final_video.mp4"
+WIDTH = 1280
+HEIGHT = 720
 
 
-async def generate_audio(text: str, voice: str, output_path: str) -> float:
-    if not text:
-        duration = 3.5
-        subprocess.run(
-            [
-                "ffmpeg",
-                "-y",
-                "-f",
-                "lavfi",
-                "-i",
-                "anullsrc=r=44100:cl=stereo",
-                "-t",
-                str(duration),
-                "-c:a",
-                "aac",
-                "-b:a",
-                "192k",
-                output_path,
-            ],
-            check=True,
+def load_font(size: int, bold: bool = False):
+    candidates = (
+        [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        ]
+        if bold
+        else [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        ]
+    )
+    for path in candidates:
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size=size)
+    return ImageFont.load_default()
+
+
+def create_scene_image(scene: dict, img_path: str) -> None:
+    img = Image.new("RGB", (WIDTH, HEIGHT), scene["bg_top"])
+    draw = ImageDraw.Draw(img)
+
+    # Vertical gradient
+    r1, g1, b1 = scene["bg_top"]
+    r2, g2, b2 = scene["bg_bottom"]
+    for y in range(HEIGHT):
+        t = y / max(HEIGHT - 1, 1)
+        row_color = (
+            int(r1 + (r2 - r1) * t),
+            int(g1 + (g2 - g1) * t),
+            int(b1 + (b2 - b1) * t),
         )
-        return duration
+        draw.line([(0, y), (WIDTH, y)], fill=row_color)
 
-    raw_mp3 = output_path.replace(".m4a", ".mp3")
-    communicate = edge_tts.Communicate(text, voice, rate="-5%", pitch="-2Hz")
+    accent = scene["accent"]
+    draw.rectangle([48, 48, WIDTH - 48, HEIGHT - 48], outline=accent, width=3)
+    draw.rectangle([48, 48, WIDTH - 48, 108], fill=accent)
+
+    title_font = load_font(28, bold=True)
+    quote_font = load_font(38, bold=True)
+    desc_font = load_font(22, bold=False)
+
+    draw.text((72, 62), scene["title"], fill=(15, 18, 24), font=title_font)
+
+    wrapped_quote = "\n".join(textwrap.wrap(f'"{scene["speech"]}"', width=44))
+    draw.multiline_text(
+        (80, 175),
+        wrapped_quote,
+        fill=(255, 255, 255),
+        font=quote_font,
+        spacing=14,
+    )
+
+    draw.line([(80, 380), (WIDTH - 80, 380)], fill=accent, width=2)
+
+    wrapped_prompt = "\n".join(textwrap.wrap(scene["prompt"], width=78))
+    draw.multiline_text(
+        (80, 415),
+        wrapped_prompt,
+        fill=(215, 220, 228),
+        font=desc_font,
+        spacing=10,
+    )
+
+    img.save(img_path, format="PNG")
+
+
+async def generate_audio(scene: dict, audio_path: str) -> float:
+    raw_mp3 = audio_path.replace(".m4a", ".mp3")
+    communicate = edge_tts.Communicate(
+        scene["speech"],
+        scene["voice"],
+        rate=scene.get("rate", "+0%"),
+        pitch=scene.get("pitch", "+0Hz"),
+    )
     await communicate.save(raw_mp3)
 
     subprocess.run(
@@ -56,7 +212,7 @@ async def generate_audio(text: str, voice: str, output_path: str) -> float:
             "aac",
             "-b:a",
             "192k",
-            output_path,
+            audio_path,
         ],
         check=True,
     )
@@ -70,7 +226,7 @@ async def generate_audio(text: str, voice: str, output_path: str) -> float:
             "format=duration",
             "-of",
             "default=noprint_wrappers=1:nokey=1",
-            output_path,
+            audio_path,
         ],
         capture_output=True,
         text=True,
@@ -80,11 +236,6 @@ async def generate_audio(text: str, voice: str, output_path: str) -> float:
 
 
 def create_srt(text: str, duration: float, srt_path: str) -> None:
-    if not text:
-        with open(srt_path, "w", encoding="utf-8") as f:
-            f.write("")
-        return
-
     end_sec = max(duration - 0.15, 1.5)
     hours = int(end_sec // 3600)
     minutes = int((end_sec % 3600) // 60)
@@ -100,58 +251,23 @@ def create_srt(text: str, duration: float, srt_path: str) -> None:
         f.write(srt_content)
 
 
-def render_video(media_path: str, audio_path: str, srt_path: str, has_text: bool, out_mp4: str) -> None:
-    is_video = media_path.lower().endswith((".mp4", ".mov", ".webm", ".mkv"))
-
-    sub_filter = ""
-    if has_text:
-        sub_filter = (
-            f",subtitles={srt_path}:force_style='"
-            f"Fontsize=24,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
-            f"BorderStyle=1,Outline=2,Alignment=2,MarginV=35'"
-        )
-
-    if is_video:
-        vf = (
-            f"scale=1280:720:force_original_aspect_ratio=decrease,"
-            f"pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30"
-            f"{sub_filter},format=yuv420p"
-        )
-        cmd = [
-            "ffmpeg",
-            "-y",
-            "-stream_loop",
-            "-1",
-            "-i",
-            media_path,
-            "-i",
-            audio_path,
-            "-vf",
-            vf,
-            "-c:v",
-            "libx264",
-            "-preset",
-            "medium",
-            "-crf",
-            "20",
-            "-c:a",
-            "copy",
-            "-shortest",
-            out_mp4,
-        ]
-    else:
-        vf = (
-            f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,"
-            f"zoompan=z='min(zoom+0.0008,1.08)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1280x720:fps=30"
-            f"{sub_filter},format=yuv420p"
-        )
-        cmd = [
+def render_scene_clip(img_path: str, audio_path: str, srt_path: str, out_mp4: str) -> None:
+    vf = (
+        f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,"
+        f"zoompan=z='min(zoom+0.0006,1.06)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1280x720:fps=30,"
+        f"subtitles={srt_path}:force_style='"
+        f"Fontsize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
+        f"BorderStyle=1,Outline=2,Alignment=2,MarginV=32',"
+        f"format=yuv420p"
+    )
+    subprocess.run(
+        [
             "ffmpeg",
             "-y",
             "-loop",
             "1",
             "-i",
-            media_path,
+            img_path,
             "-i",
             audio_path,
             "-vf",
@@ -166,22 +282,56 @@ def render_video(media_path: str, audio_path: str, srt_path: str, has_text: bool
             "copy",
             "-shortest",
             out_mp4,
-        ]
+        ],
+        check=True,
+    )
 
-    subprocess.run(cmd, check=True)
+
+def concat_scenes(clip_paths: list[str], final_output: str) -> None:
+    list_file = os.path.join(BUILD_DIR, "concat_list.txt")
+    with open(list_file, "w", encoding="utf-8") as f:
+        for path in clip_paths:
+            abs_path = os.path.abspath(path).replace("'", "'\\''")
+            f.write(f"file '{abs_path}'\n")
+
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            list_file,
+            "-c",
+            "copy",
+            final_output,
+        ],
+        check=True,
+    )
 
 
 async def main() -> None:
-    if not INPUT_MEDIA or not os.path.exists(INPUT_MEDIA):
-        raise FileNotFoundError(
-            f"Input media '{INPUT_MEDIA}' not found. Enter a valid path in input_media (e.g., clips/your_video.mp4)."
-        )
-
     os.makedirs(BUILD_DIR, exist_ok=True)
-    duration = await generate_audio(SPEECH_TEXT, VOICE, AUDIO_FILE)
-    create_srt(SPEECH_TEXT, duration, SUBTITLE_FILE)
-    render_video(INPUT_MEDIA, AUDIO_FILE, SUBTITLE_FILE, bool(SPEECH_TEXT), OUTPUT_FILE)
-    print(f"Successfully rendered {OUTPUT_FILE} ({duration:.2f}s) from {INPUT_MEDIA}")
+    rendered_clips = []
+
+    for scene in SCENES:
+        sid = scene["id"]
+        img_path = os.path.join(BUILD_DIR, f"{sid}.png")
+        audio_path = os.path.join(BUILD_DIR, f"{sid}.m4a")
+        srt_path = os.path.join(BUILD_DIR, f"{sid}.srt")
+        clip_path = os.path.join(BUILD_DIR, f"{sid}.mp4")
+
+        create_scene_image(scene, img_path)
+        duration = await generate_audio(scene, audio_path)
+        create_srt(scene["speech"], duration, srt_path)
+        render_scene_clip(img_path, audio_path, srt_path, clip_path)
+        rendered_clips.append(clip_path)
+        print(f"Rendered {sid} ({duration:.2f}s)")
+
+    concat_scenes(rendered_clips, FINAL_OUTPUT)
+    print(f"Successfully created {FINAL_OUTPUT}")
 
 
 if __name__ == "__main__":
