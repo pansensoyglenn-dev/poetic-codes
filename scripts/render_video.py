@@ -5,6 +5,13 @@ import textwrap
 import edge_tts
 from PIL import Image, ImageDraw, ImageFont
 
+try:
+    from google import genai
+    from google.genai import types
+except ImportError:
+    genai = None
+    types = None
+
 SCENES = [
     {
         "id": "scene_01",
@@ -16,6 +23,7 @@ SCENES = [
         "bg_top": (18, 24, 38),
         "bg_bottom": (48, 34, 18),
         "accent": (212, 175, 55),
+        "image": "assets/scene_01.png",
         "prompt": (
             "Middle-aged Filipino congressman in formal barong or suit, luxury car showroom "
             "or expensive SUV, holding thick envelope of cash, cinematic lighting"
@@ -31,6 +39,7 @@ SCENES = [
         "bg_top": (22, 26, 34),
         "bg_bottom": (56, 22, 22),
         "accent": (220, 95, 75),
+        "image": "assets/scene_02.png",
         "prompt": (
             "Filipino mayor in his 50s in formal polo barong at wooden desk in municipal hall, "
             "putting stack of 1000-peso bills into drawer, dramatic side lighting"
@@ -46,6 +55,7 @@ SCENES = [
         "bg_top": (20, 30, 42),
         "bg_bottom": (64, 42, 20),
         "accent": (230, 165, 60),
+        "image": "assets/scene_03.png",
         "prompt": (
             "Filipino vice mayor in formal shirt leaning back in office chair, holding thick "
             "envelope of cash, municipal office windows overlooking Philippine town"
@@ -61,6 +71,7 @@ SCENES = [
         "bg_top": (36, 28, 20),
         "bg_bottom": (68, 50, 28),
         "accent": (240, 190, 80),
+        "image": "assets/scene_04.png",
         "prompt": (
             "Middle-aged Filipino man, president of Association of Barangay Captains, in formal "
             "polo counting cash on table, warm indoor lighting"
@@ -76,6 +87,7 @@ SCENES = [
         "bg_top": (45, 30, 20),
         "bg_bottom": (85, 52, 26),
         "accent": (235, 130, 65),
+        "image": "assets/scene_05.png",
         "prompt": (
             "Filipino barangay captain in casual formal attire near dusty site or barangay hall, "
             "pocketing money, rural Philippine late afternoon light"
@@ -91,6 +103,7 @@ SCENES = [
         "bg_top": (28, 32, 28),
         "bg_bottom": (62, 54, 34),
         "accent": (180, 190, 95),
+        "image": "assets/scene_06.png",
         "prompt": (
             "Filipino contractor in polo shirt and hard hat at construction site, pocketing "
             "wad of cash beside unfinished irrigation canal, documentary style"
@@ -106,6 +119,7 @@ SCENES = [
         "bg_top": (58, 46, 28),
         "bg_bottom": (96, 74, 42),
         "accent": (225, 185, 110),
+        "image": "assets/scene_07.png",
         "prompt": (
             "Small poorly built concrete canal in dry Philippine rural field with faded sign "
             "'Irrigation Project - 100 Million Pesos', harsh midday sunlight"
@@ -124,11 +138,13 @@ def load_font(size: int, bold: bool = False):
         [
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
             "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+            "C:/Windows/Fonts/arialbd.ttf",
         ]
         if bold
         else [
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+            "C:/Windows/Fonts/arial.ttf",
         ]
     )
     for path in candidates:
@@ -137,7 +153,7 @@ def load_font(size: int, bold: bool = False):
     return ImageFont.load_default()
 
 
-def create_scene_image(scene: dict, img_path: str) -> None:
+def create_fallback_card(scene: dict, img_path: str) -> None:
     img = Image.new("RGB", (WIDTH, HEIGHT), scene["bg_top"])
     draw = ImageDraw.Draw(img)
 
@@ -183,6 +199,60 @@ def create_scene_image(scene: dict, img_path: str) -> None:
     )
 
     img.save(img_path, format="PNG")
+
+
+def fit_to_canvas(src_path: str, dst_path: str) -> None:
+    with Image.open(src_path) as im:
+        rgb = im.convert("RGB")
+        src_w, src_h = rgb.size
+        target_ratio = WIDTH / HEIGHT
+        src_ratio = src_w / src_h
+
+        if src_ratio > target_ratio:
+            new_h = HEIGHT
+            new_w = int(round(new_h * src_ratio))
+        else:
+            new_w = WIDTH
+            new_h = int(round(new_w / src_ratio))
+
+        resized = rgb.resize((new_w, new_h), Image.Resampling.LANCZOS)
+        left = (new_w - WIDTH) // 2
+        top = (new_h - HEIGHT) // 2
+        cropped = resized.crop((left, top, left + WIDTH, top + HEIGHT))
+        cropped.save(dst_path, format="PNG")
+
+
+def create_scene_image(scene: dict, img_path: str, client=None) -> None:
+    # 1. Use local pre-made image if available
+    local_img = scene.get("image")
+    if local_img and os.path.exists(local_img):
+        fit_to_canvas(local_img, img_path)
+        return
+
+    # 2. Otherwise generate via Google GenAI / Imagen if configured
+    if client is not None and types is not None and os.getenv("GEMINI_API_KEY"):
+        try:
+            result = client.models.generate_images(
+                model="imagen-3.0-generate-002",
+                prompt=scene["prompt"],
+                config=types.GenerateImagesConfig(
+                    number_of_images=1,
+                    aspect_ratio="16:9",
+                    output_mime_type="image/png",
+                ),
+            )
+            if result.generated_images:
+                raw_gen = img_path + ".raw.png"
+                with open(raw_gen, "wb") as f:
+                    f.write(result.generated_images[0].image.image_bytes)
+                fit_to_canvas(raw_gen, img_path)
+                os.remove(raw_gen)
+                return
+        except Exception as exc:
+            print(f"[WARN] Image generation failed for {scene['id']}: {exc}")
+
+    # 3. Fallback to styled text card
+    create_fallback_card(scene, img_path)
 
 
 async def generate_audio(scene: dict, audio_path: str) -> float:
@@ -241,20 +311,25 @@ def create_srt(text: str, duration: float, srt_path: str) -> None:
     seconds = int(end_sec % 60)
     millis = int((end_sec - int(end_sec)) * 1000)
 
+    wrapped_lines = "\n".join(textwrap.wrap(text, width=48))
     srt_content = (
         f"1\n"
         f"00:00:00,000 --> {hours:02d}:{minutes:02d}:{seconds:02d},{millis:03d}\n"
-        f"{text}\n"
+        f"{wrapped_lines}\n"
     )
     with open(srt_path, "w", encoding="utf-8") as f:
         f.write(srt_content)
 
 
-def render_scene_clip(img_path: str, audio_path: str, srt_path: str, out_mp4: str) -> None:
+def render_scene_clip(
+    img_path: str, audio_path: str, srt_path: str, duration: float, out_mp4: str
+) -> None:
+    frames = max(int(duration * 30) + 30, 90)
+    safe_srt = srt_path.replace("\\", "/").replace(":", "\\:")
     vf = (
         f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,"
-        f"zoompan=z='min(zoom+0.0006,1.06)':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1280x720:fps=30,"
-        f"subtitles={srt_path}:force_style='"
+        f"zoompan=z='min(zoom+0.0005,1.08)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1280x720:fps=30,"
+        f"subtitles='{safe_srt}':force_style='"
         f"Fontsize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
         f"BorderStyle=1,Outline=2,Alignment=2,MarginV=32',"
         f"format=yuv420p"
@@ -313,6 +388,10 @@ def concat_scenes(clip_paths: list[str], final_output: str) -> None:
 
 async def main() -> None:
     os.makedirs(BUILD_DIR, exist_ok=True)
+    client = None
+    if genai is not None and os.getenv("GEMINI_API_KEY"):
+        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+
     rendered_clips = []
 
     for scene in SCENES:
@@ -322,10 +401,10 @@ async def main() -> None:
         srt_path = os.path.join(BUILD_DIR, f"{sid}.srt")
         clip_path = os.path.join(BUILD_DIR, f"{sid}.mp4")
 
-        create_scene_image(scene, img_path)
+        create_scene_image(scene, img_path, client=client)
         duration = await generate_audio(scene, audio_path)
         create_srt(scene["speech"], duration, srt_path)
-        render_scene_clip(img_path, audio_path, srt_path, clip_path)
+        render_scene_clip(img_path, audio_path, srt_path, duration, clip_path)
         rendered_clips.append(clip_path)
         print(f"Rendered {sid} ({duration:.2f}s)")
 
