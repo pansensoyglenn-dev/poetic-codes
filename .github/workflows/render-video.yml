@@ -35,8 +35,8 @@ jobs:
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
           pip install --quiet --upgrade edge-tts pillow
 
-      - name: Run story video render script
-        run: python scripts/render_story.py
+      - name: Run render_video.py
+        run: python scripts/render_video.py
 
       - name: Upload rendered MP4
         uses: actions/upload-artifact@v4
