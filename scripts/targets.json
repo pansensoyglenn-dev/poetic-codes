@@ -330,7 +330,7 @@
       "target_id": "yt_05",
       "label": "YouTube Target 05",
       "posts_per_run": 1,
-      "enabled": ftrue
+      "enabled": true
     },
     {
       "target_id": "yt_06",
