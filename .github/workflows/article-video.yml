@@ -29,6 +29,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -39,6 +41,20 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
           pip install --quiet edge-tts pillow requests
+
+      - name: Keep only the job files from this push
+        if: github.event_name == 'push'
+        run: |
+          git diff --name-only --diff-filter=AM "${{ github.event.before }}" "${{ github.sha }}" -- 'video-jobs/*.json' > /tmp/changed.txt || true
+          echo "Job files in this push:"
+          cat /tmp/changed.txt
+          if [ -s /tmp/changed.txt ]; then
+            for f in video-jobs/*.json; do
+              grep -qxF "$f" /tmp/changed.txt || rm -f "$f"
+            done
+          fi
+          echo "Job files left for this run:"
+          ls video-jobs/*.json 2>/dev/null || true
 
       - name: Make videos for pending jobs
         env:
