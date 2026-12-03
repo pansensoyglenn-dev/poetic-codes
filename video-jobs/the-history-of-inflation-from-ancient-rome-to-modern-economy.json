@@ -1,6 +1,6 @@
 {
-  "jobId": "1796260778182",
-  "createdAt": "2026-12-03T01:19:38.182Z",
+  "jobId": "1796260974154",
+  "createdAt": "2026-12-03T01:22:54.154Z",
   "title": "The History of Inflation: From Ancient Rome to Modern Economy",
   "author": "Glenn Junsay Pansensoy",
   "category": "Global Politics",
@@ -11,17 +11,11 @@
     "ancient coinage",
     "currency debasement",
     "hyperinflation",
-    "Weimar Germany",
-    "price revolution",
-    "Great Inflation",
-    "inflation causes",
-    "monetary policy",
-    "supply shocks",
-    "inflation expectations",
-    "central banks"
+    "weimar germany",
+    "price revolution"
   ],
   "slug": "the-history-of-inflation-from-ancient-rome-to-modern-economy",
   "articleId": 61,
   "coverUrl": null,
-  "force": false
+  "force": true
 }
