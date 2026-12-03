@@ -1,0 +1,7 @@
+{
+  "jobId": "1796267465507",
+  "status": "failed",
+  "attempts": 1,
+  "error": "Video is 25 MB, too big to store in the repo (limit 24 MB for Cloudflare Pages).",
+  "title": "The History of Inflation: From Ancient Rome to Modern Economy"
+}
