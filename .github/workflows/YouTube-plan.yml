@@ -1,0 +1,64 @@
+name: YouTube plan
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "Steps to run (1-9 or 5,7,8)"
+        required: true
+        default: "1-9"
+      niche:
+        description: "Niche (empty = phone-friendly Python projects)"
+        required: false
+      video_title:
+        description: "Video title (optional)"
+        required: false
+      redo:
+        description: "Overwrite existing step files"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: youtube-plan
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: pip install beautifulsoup4 edge-tts pillow google-genai
+
+      - name: Generate plan
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          STEPS: ${{ inputs.steps }}
+          NICHE: ${{ inputs.niche }}
+          TITLE: ${{ inputs.video_title }}
+          REDO: ${{ inputs.redo }}
+        run: |
+          extra=()
+          if [ "$REDO" = "true" ]; then extra+=(--force); fi
+          python scripts/html_to_video.py --plan --steps "$STEPS" --niche "$NICHE" --video-title "$TITLE" "${extra[@]}"
+
+      - name: Save plan to the repo
+        if: always()
+        run: |
+          [ -d plan ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add plan
+          git diff --cached --quiet && exit 0
+          git commit -m "Update YouTube plan"
+          git pull --rebase
+          git push
