@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Hoe to Run Python on Your Android Phone</title>
+    <link>https://poetic-codes.pages.dev/articles/hoe-to-run-python-on-your-android-phone.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/hoe-to-run-python-on-your-android-phone.html</guid>
+    <pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>Run Python on Your Android Phone, and Build A Small Savings Calculator</description>
+  </item>
+  <item>
     <title>The History of Inflation: From Ancient Rome to Modern Economy</title>
     <link>https://poetic-codes.pages.dev/articles/the-history-of-inflation-from-ancient-rome-to-modern-economy.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/the-history-of-inflation-from-ancient-rome-to-modern-economy.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Thu, 29 Oct 2026 12:00:00 GMT</pubDate>
     <category>AI</category>
     <description>Expose AI's hidden climate cost: energy, water, emissions, and environmental justice.</description>
-  </item>
-  <item>
-    <title>Balbacua: The Filipino Oxtail Soup That Carries Centuries of History</title>
-    <link>https://poetic-codes.pages.dev/articles/balbacua-the-filipino-oxtail-soup-that-carries-centuries-of-history.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/balbacua-the-filipino-oxtail-soup-that-carries-centuries-of-history.html</guid>
-    <pubDate>Thu, 29 Oct 2026 12:00:00 GMT</pubDate>
-    <category>Culinary</category>
-    <description>Discover balbacua: the rich Filipino oxtail soup carrying centuries of history and flavor.</description>
   </item>
 </channel>
 </rss>
