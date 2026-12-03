@@ -1,0 +1,7 @@
+- name: Install Gemini API CLI
+  run: curl -fsSL https://raw.githubusercontent.com/google-gemini/gemini-api-cli/main/scripts/install.sh | bash
+
+- name: Run Gemini CLI Command
+  env:
+    GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  run: gemini-api generate "Summarize today's updates"
