@@ -1,6 +1,6 @@
 {
-  "jobId": "1796340541213",
-  "createdAt": "2026-12-03T23:29:01.213Z",
+  "jobId": "1796340576671",
+  "createdAt": "2026-12-03T23:29:36.671Z",
   "title": "Hoe to Run Python on Your Android Phone",
   "author": "Glenn Junsay Pansensoy",
   "category": "Programming",
@@ -16,5 +16,5 @@
   "slug": "hoe-to-run-python-on-your-android-phone",
   "articleId": 62,
   "coverUrl": null,
-  "force": false
+  "force": true
 }
