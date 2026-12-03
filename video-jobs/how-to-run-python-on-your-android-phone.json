@@ -1,0 +1,20 @@
+{
+  "jobId": "1796340622787",
+  "createdAt": "2026-12-03T23:30:22.787Z",
+  "title": "How to Run Python on Your Android Phone",
+  "author": "Glenn Junsay Pansensoy",
+  "category": "Programming",
+  "excerpt": "Run Python on Your Android Phone, and Build A Small Savings Calculator",
+  "body": "Many people wait to learn coding until they can afford a computer. Your first programs don't need one. In this lesson, I show you how to run Python on an Android phone and build something useful with it. Open Google Play, search for Pydroid 3, and install it. It has a free version. When you open it, you will see an editor where you write your instructions. Type this line, then tap the run button. print(\"Hello from my phone!\") Suppose you want a school bag that costs 1,500 pesos, and you can save 40 pesos a day. How long will it take? Make a guess before you run the program. import math item = input(\"What are you saving for? \") price = float(input(\"How much does it cost? \")) daily = float(input(\"How much can you save per day? \")) days = math.ceil(price / daily) print(f\"You can buy your {item} in {days} days.\") if days > 30: print(\"Be patient. Small steps add up.\") else: print(\"That is about a month or less!\") The math module gives us extra math tools. The input function asks a question and returns your answer as text. The float function turns that text into a number that can have decimals. The ceil function rounds up, so 37.5 days becomes 38 days. The if statement chooses which message to show. If you delete the spaces before the message under the if statement, Python raises an IndentationError. Spaces at the start of a line carry meaning. Put back four spaces and run the program again. Enter zero as your daily savings and the program crashes, because we cannot divide by zero. Can you use an if statement to show a friendly message instead?",
+  "tags": [
+    "python",
+    "android",
+    "pydroid 3",
+    "beginners",
+    "coding on phone"
+  ],
+  "slug": "how-to-run-python-on-your-android-phone",
+  "articleId": 62,
+  "coverUrl": null,
+  "force": true
+}
