@@ -1,0 +1,73 @@
+name: Make video
+
+on:
+  workflow_dispatch:
+    inputs:
+      html_file:
+        description: "HTML file path (e.g. python-lists.html)"
+        required: true
+      topic:
+        description: "Words after 'another interesting' (optional)"
+        required: false
+      voice:
+        description: "edge-tts voice"
+        required: true
+        default: "en-US-AndrewNeural"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: make-video
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu fonts-liberation
+          pip install beautifulsoup4 edge-tts pillow google-genai
+
+      - name: Restore earlier scenes
+        uses: actions/cache@v6
+        with:
+          path: build
+          key: video-build-${{ github.run_id }}
+          restore-keys: video-build-
+
+      - name: Render video
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          HTML_FILE: ${{ inputs.html_file }}
+          TOPIC: ${{ inputs.topic }}
+          VOICE: ${{ inputs.voice }}
+        run: python scripts/html_to_video.py "$HTML_FILE" --topic "$TOPIC" --voice "$VOICE"
+
+      - name: Save narration scripts to the repo
+        if: always()
+        run: |
+          [ -d narration ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add narration
+          git diff --cached --quiet && exit 0
+          git commit -m "Update video narration"
+          git pull --rebase
+          git push
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: video
+          path: output/*.mp4
+          if-no-files-found: error
+          retention-days: 7
