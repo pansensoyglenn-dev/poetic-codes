@@ -62,6 +62,10 @@ PLAN_RULES = (
     "from a phone and iPad. Answer in concise Markdown."
 )
 
+VIDEO_EXTS = {".mp4", ".mov", ".webm"}
+IMAGE_EXTS = {".png", ".jpg", ".jpeg"}
+MAX_SPEEDUP = 4.0
+
 PALETTES = [
     {"bg_top": (18, 24, 38), "bg_bottom": (48, 34, 18), "accent": (212, 175, 55)},
     {"bg_top": (20, 32, 44), "bg_bottom": (32, 54, 68), "accent": (95, 185, 220)},
@@ -275,7 +279,9 @@ def scene_fingerprint(scene: dict) -> str:
     data = dict(scene)
     if os.path.exists(scene["image"]):
         data["image_hash"] = hashlib.sha256(Path(scene["image"]).read_bytes()).hexdigest()
-    data["render_version"] = 2
+    if scene.get("media"):
+        data["media_hash"] = hashlib.sha256(Path(scene["media"]).read_bytes()).hexdigest()
+    data["render_version"] = 3
     raw = json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
 
@@ -599,6 +605,187 @@ def render_scene_clip(
     )
 
 
+def find_media(scene: dict) -> str:
+    """Return your recording or screenshot for this scene, preferring video."""
+    base = Path(scene["image"])
+    files = [f for f in base.parent.glob(f"{base.stem}.*") if f.suffix.lower() in VIDEO_EXTS | IMAGE_EXTS]
+    files.sort(key=lambda f: (f.suffix.lower() not in VIDEO_EXTS, f.name))
+    return str(files[0]) if files else ""
+
+
+def probe_duration(path: str) -> float:
+    probe = run_cmd(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of",
+         "default=noprint_wrappers=1:nokey=1", path]
+    )
+    return float(probe.stdout.strip())
+
+
+def media_size(path: str, work_png: str) -> tuple[int, int]:
+    """Read the upright size of a recording or screenshot from its first frame."""
+    run_cmd(["ffmpeg", "-y", "-i", path, "-frames:v", "1", work_png])
+    with Image.open(work_png) as im:
+        size = im.size
+    os.remove(work_png)
+    return size
+
+
+def encode_phone_clip(
+    inputs: list[str], graph: str, audio_path: str, srt_path: str, duration: float, out_mp4: str,
+    preset: str,
+) -> None:
+    safe_srt = srt_path.replace("\\", "/").replace(":", "\\:")
+    audio_index = inputs.count("-i")
+    graph += (
+        f",subtitles='{safe_srt}':force_style='Fontsize=14,PrimaryColour=&H00FFFFFF,"
+        f"OutlineColour=&H00000000,BorderStyle=1,Outline=2,Alignment=2,MarginV=12',"
+        f"setsar=1,format=yuv420p[v]"
+    )
+    run_cmd(
+        ["ffmpeg", "-y", *inputs, "-i", audio_path, "-filter_complex", graph,
+         "-map", "[v]", "-map", f"{audio_index}:a", "-t", f"{duration:.3f}", "-r", "30",
+         "-c:v", "libx264", "-preset", preset, "-crf", "20", "-c:a", "copy", out_mp4]
+    )
+
+
+def render_media_clip(
+    scene: dict, media: str, img_path: str, audio_path: str, srt_path: str, duration: float,
+    out_mp4: str, preset: str,
+) -> None:
+    """Show your own screen recording or screenshot inside a phone frame."""
+    src_w, src_h = media_size(media, img_path + ".first.png")
+    portrait = src_h > src_w
+    max_w, max_h = (420, 540) if portrait else (1080, 520)
+    scale = min(max_w / src_w, max_h / src_h)
+    w, h = int(src_w * scale) // 2 * 2, int(src_h * scale) // 2 * 2
+    x = 360 - w // 2 if portrait else (WIDTH - w) // 2
+    y = 40 + (540 - h) // 2
+
+    bg = Image.new("RGB", (WIDTH, HEIGHT), tuple(scene["bg_top"]))
+    draw = ImageDraw.Draw(bg)
+    accent = tuple(scene["accent"])
+    draw.rounded_rectangle([x - 16, y - 28, x + w + 16, y + h + 22], radius=34,
+                           fill=(8, 10, 14), outline=accent, width=3)
+    draw.ellipse([x + w // 2 - 5, y - 19, x + w // 2 + 5, y - 9], fill=(60, 66, 76))
+    if portrait:
+        title = "\n".join(textwrap.wrap(scene["title"], width=22))
+        draw.multiline_text((650, 200), title, fill=(245, 247, 250),
+                            font=load_font(42, bold=True), spacing=18)
+        draw.rectangle([650, 170, 770, 178], fill=accent)
+    bg.save(img_path, format="PNG")
+
+    if Path(media).suffix.lower() in VIDEO_EXTS:
+        length = probe_duration(media)
+        speed = min(max(length / duration, 1.0), MAX_SPEEDUP)
+        if length / speed > duration + 0.5:
+            print(f"  [WARN] {os.path.basename(media)} is too long; its ending is cut off")
+        source = ["-i", media]
+        prep = f"setpts=(PTS-STARTPTS)/{speed:.4f},fps=30,tpad=stop_mode=clone:stop_duration={duration:.3f},"
+    else:
+        source = ["-loop", "1", "-i", media]
+        prep = "fps=30,"
+    graph = f"[1:v]{prep}scale={w}:{h}[screen];[0:v][screen]overlay={x}:{y}"
+    encode_phone_clip(["-loop", "1", "-framerate", "30", "-i", img_path, *source], graph,
+                      audio_path, srt_path, duration, out_mp4, preset)
+
+
+def draw_phone_editor(scene: dict, typed: str, font) -> Image.Image:
+    """Draw a generic landscape phone with a code editor. It is not a copy of any real app."""
+    accent = tuple(scene["accent"])
+    img = Image.new("RGB", (WIDTH, HEIGHT), tuple(scene["bg_top"]))
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle([50, 18, 1230, 602], radius=44, fill=(8, 10, 14), outline=accent, width=3)
+    draw.ellipse([68, 304, 82, 318], fill=(60, 66, 76))
+    draw.rectangle([100, 36, 1200, 584], fill=(11, 18, 28))
+    draw.rectangle([100, 36, 1200, 86], fill=(27, 38, 54))
+    header = textwrap.shorten(scene["title"], width=64, placeholder="...")
+    draw.text((122, 49), header, fill=(245, 247, 250), font=load_font(21, bold=True))
+    draw.ellipse([1136, 520, 1184, 568], fill=accent)
+    draw.polygon([(1154, 532), (1154, 556), (1174, 544)], fill=(11, 18, 28))
+    lines = typed.split("\n")
+    for i, line in enumerate(lines):
+        y = 102 + i * 29
+        draw.text((116, y), f"{i + 1:>2}", fill=(100, 116, 140), font=font)
+        draw.text((166, y), line, fill=(232, 238, 245), font=font)
+    cursor_x = 166 + font.getlength(lines[-1])
+    cursor_y = 102 + (len(lines) - 1) * 29
+    draw.rectangle([cursor_x + 2, cursor_y, cursor_x + 5, cursor_y + 23], fill=accent)
+    return img
+
+
+def render_typing_clip(
+    scene: dict, work_dir: Path, audio_path: str, srt_path: str, duration: float, out_mp4: str,
+    preset: str,
+) -> None:
+    """Animate the code being typed on a drawn phone."""
+    code = scene["code"]
+    mono_paths = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+        "C:/Windows/Fonts/consola.ttf",
+    ]
+    mono = next((m for m in mono_paths if os.path.exists(m)), None)
+    size = 23
+    while True:
+        font = ImageFont.truetype(mono, size) if mono else ImageFont.load_default(size)
+        if max(font.getlength(line) for line in code.split("\n")) <= 950 or size <= 12:
+            break
+        size -= 1
+
+    typing_time = max(min(duration * 0.7, len(code) / 14), 1.0)
+    steps = max(min(len(code), int(typing_time * 12)), 1)
+    frames_dir = work_dir / f"{scene['id']}_typing"
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    entries = []
+    for step in range(1, steps + 1):
+        frame = frames_dir / f"{step:04d}.png"
+        draw_phone_editor(scene, code[: round(len(code) * step / steps)], font).save(frame)
+        entries.append(f"file '{frame.name}'\nduration {typing_time / steps:.4f}\n")
+    entries.append(f"file '{steps:04d}.png'\n")
+    list_file = frames_dir / "frames.txt"
+    list_file.write_text("".join(entries), encoding="utf-8")
+
+    graph = f"[0:v]fps=30,tpad=stop_mode=clone:stop_duration={duration:.3f}"
+    encode_phone_clip(["-f", "concat", "-safe", "0", "-i", str(list_file)], graph,
+                      audio_path, srt_path, duration, out_mp4, preset)
+    for f in frames_dir.iterdir():
+        f.unlink()
+    frames_dir.rmdir()
+
+
+def render_visuals(
+    scene: dict, build_dir: Path, img_path: str, audio_path: str, srt_path: str, duration: float,
+    clip_path: str, args: argparse.Namespace, client,
+) -> None:
+    media = scene.get("media", "")
+    if media:
+        is_video = Path(media).suffix.lower() in VIDEO_EXTS
+        width, height = media_size(media, img_path + ".first.png")
+        if is_video or height > width:
+            render_media_clip(scene, media, img_path, audio_path, srt_path, duration, clip_path, args.preset)
+            return
+        fit_to_canvas(media, img_path)
+    elif scene["kind"] == "code" and not args.no_phone:
+        render_typing_clip(scene, build_dir, audio_path, srt_path, duration, clip_path, args.preset)
+        return
+    else:
+        create_scene_image(scene, img_path, client=client if args.ai_images else None)
+    render_scene_clip(img_path, audio_path, srt_path, duration, clip_path, args.preset,
+                      zoom=scene["kind"] != "code")
+
+
+def write_shot_list(scenes: list[dict], build_dir: Path) -> None:
+    """List which scenes still lack your own recording."""
+    lines = []
+    for scene in scenes:
+        status = f"uses {scene['media']}" if scene["media"] else (
+            f"no recording (add {Path(scene['image']).with_suffix('.mp4')})"
+        )
+        lines.append(f"{scene['id']} | {scene['title']} | {status}")
+    (build_dir / "shotlist.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(f"  [SHOT] {line}" for line in lines))
+
+
 def concat_scenes(clip_paths: list[str], build_dir: Path, final_output: Path) -> None:
     final_output.parent.mkdir(parents=True, exist_ok=True)
     list_file = build_dir / "concat_list.txt"
@@ -654,6 +841,11 @@ async def process_html_file(html_path: Path, args: argparse.Namespace, client) -
         json.dumps(scenes, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
+    for scene in scenes:
+        scene["media"] = find_media(scene)
+        scene["phone"] = not args.no_phone
+    write_shot_list(scenes, build_dir)
+
     manifest_path = build_dir / "manifest.json"
     manifest = {}
     if manifest_path.exists() and not args.force:
@@ -683,10 +875,9 @@ async def process_html_file(html_path: Path, args: argparse.Namespace, client) -
             rendered_clips.append(clip_path)
             continue
 
-        create_scene_image(scene, img_path, client=client if args.ai_images else None)
         duration = await generate_audio(scene, audio_path, sem)
         create_srt(scene["speech"], duration, srt_path)
-        render_scene_clip(img_path, audio_path, srt_path, duration, clip_path, args.preset, zoom=scene["kind"] != "code")
+        render_visuals(scene, build_dir, img_path, audio_path, srt_path, duration, clip_path, args, client)
 
         manifest[sid] = {"fingerprint": fp, "duration": duration}
         manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -790,6 +981,7 @@ async def main() -> None:
     parser.add_argument("--topic", default="", help="Words that finish 'another interesting ...'")
     parser.add_argument("--no-rewrite", action="store_true", help="Skip the Gemini narration rewrite")
     parser.add_argument("--ai-images", action="store_true", help="Generate Gemini images (paid)")
+    parser.add_argument("--no-phone", action="store_true", help="Use flat code cards, not the phone")
     parser.add_argument("--force", action="store_true", help="Rebuild all scenes from scratch")
     parser.add_argument("--plan", action="store_true", help="Generate the 9-step YouTube plan")
     parser.add_argument("--steps", default="1-9", help="Plan steps to run, e.g. 1-9 or 5,7,8")
