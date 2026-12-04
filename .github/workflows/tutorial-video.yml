@@ -74,13 +74,13 @@ jobs:
           set -e
           echo "Running tutorial video generator..."
           python scripts/tutorial_video.py "$PAGE"
-          
-          if ls out/*-for-youtube.mp4 out/*.mp4 1>/dev/null 2>&1; then
-            echo "work=1" >> $GITHUB_OUTPUT
+
+          if ls out/*.mp4 1>/dev/null 2>&1; then
+            echo "work=1" >> "$GITHUB_OUTPUT"
             ls -lh out/
           else
             echo "No video produced"
-            echo "work=0" >> $GITHUB_OUTPUT
+            echo "work=0" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Create downloadable release
@@ -93,22 +93,25 @@ jobs:
             [ -f "$VIDEO" ] || continue
             NAME=$(basename "$VIDEO" .mp4)
             TAG="video-${NAME}-${GITHUB_RUN_NUMBER}"
-            
-            FILES="$VIDEO"
+
+            FILES=("$VIDEO")
             for EXTRA in srt chapters.txt description.txt script.txt youtube_description.txt; do
-              [ -f "out/${NAME}.${EXTRA}" ] && FILES="$FILES out/${NAME}.${EXTRA}"
+              SIDE="out/${NAME}.${EXTRA}"
+              [ -f "$SIDE" ] && FILES+=("$SIDE")
             done
 
             echo "Creating release: $TAG"
-            gh release create "$TAG" $FILES \
+            gh release create "$TAG" "${FILES[@]}" \
               --title "$NAME (download for YouTube)" \
               --notes "Full-quality video ready for YouTube Studio.
 
               Download the .mp4, then upload it.
               Title, chapters, captions and script are included in the other files."
 
-            echo "### $NAME" >> $GITHUB_STEP_SUMMARY
-            echo "https://github.com/${GITHUB_REPOSITORY}/releases/tag/$TAG" >> $GITHUB_STEP_SUMMARY
+            {
+              echo "### $NAME"
+              echo "https://github.com/${GITHUB_REPOSITORY}/releases/tag/$TAG"
+            } >> "$GITHUB_STEP_SUMMARY"
           done
 
       - name: Upload artifacts
