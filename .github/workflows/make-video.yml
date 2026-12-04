@@ -51,7 +51,13 @@ jobs:
           HTML_FILE: ${{ inputs.html_file }}
           TOPIC: ${{ inputs.topic }}
           VOICE: ${{ inputs.voice }}
-        run: python scripts/html_to_video.py "$HTML_FILE" --topic "$TOPIC" --voice "$VOICE"
+        run: |
+          set -o pipefail
+          if ! python -u scripts/html_to_video.py "$HTML_FILE" --topic "$TOPIC" --voice "$VOICE" 2>&1 | tee render.log; then
+            summary=$(tail -n 15 render.log | awk '{gsub(/%/,"%25"); printf "%s%%0A",$0}')
+            echo "::error title=Render failed::$summary"
+            exit 1
+          fi
 
       - name: Save narration scripts to the repo
         if: always()
