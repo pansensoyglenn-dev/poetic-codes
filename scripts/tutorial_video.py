@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-04-tutorial-v5"
+SCRIPT_VERSION = "2026-12-04-tutorial-v6"
 import asyncio
 import html as htmllib
 import os
@@ -218,7 +218,7 @@ class Builder:
                 if label:
                     speech = LOOK_LEADS[len(self.scenes) % len(LOOK_LEADS)].format(speak_clean(label))
                 else:
-                    speech = WRITE_LEADS[len(self.scenes) % len(WRITE_LEADS)].format(speak_clean(name)) if name else "Let's write this code."
+                    speech = write_lead(name, len(self.scenes)) if name else "Let's write this code."
             else:
                 speech = NEXT_LEADS[len(self.scenes) % len(NEXT_LEADS)]
             last_page = k == len(pages) - 1
@@ -317,6 +317,17 @@ def file_name(name, lang="python"):
     return (base.rstrip("_") or "example") + EXT.get(lang, ".txt")
 
 
+def write_lead(name, n):
+    spoken = speak_clean(name)
+    m = re.match(r"(?i)^(build|create|make|write|code|type|run|fix|add|print|read|save|test|install)\s+((?:a|an|the|your|my|our)\b.*)$", spoken)
+    if m:
+        verb = m.group(1).lower()
+        rest = m.group(2)
+        tail = " step by step" if verb in ("build", "create", "make", "write", "code", "type") else ""
+        return f"Let's {verb} {rest[0].lower()}{rest[1:].rstrip(' .!?')}{tail}."
+    return WRITE_LEADS[n % len(WRITE_LEADS)].format(spoken)
+
+
 def page_code(lines):
     pages, cur, start, n = [], [], 1, 0
     for ln in lines:
@@ -348,6 +359,10 @@ def _answer(p):
     q = str(p).lower()
     if any(k in q for k in ("password", "passcode", "secret", "pin ")): return "secret123"
     if "email" in q: return "alice@example.com"
+    if _re.search(r"\\b(saving for|want to buy|item|product)\\b", q) and not _re.search(r"how (much|many)|price|cost|quantity", q): return "school bag"
+    if _re.search(r"\\bcost\\b", q): return "1500"
+    if _re.search(r"how much\\b.*\\bsav", q): return "40"
+    if _re.search(r"how (much|many)", q): return next(_nums)
     if "name" in q: return "Alice"
     if _re.search(r"\\b(age|old)\\b", q) or "year" in q: return "25"
     if any(k in q for k in ("city", "country", "where", "address")): return "Manila"
