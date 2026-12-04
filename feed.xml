@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Python For Beginners: Start Your Coding Journey</title>
+    <link>https://poetic-codes.pages.dev/articles/python-for-beginners-start-your-coding-journey.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-for-beginners-start-your-coding-journey.html</guid>
+    <pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>Eighteen Short Python Examples, Typed and Run One by One, From the first Print Function to Classes and Files.</description>
+  </item>
+  <item>
     <title>Python on ATM</title>
     <link>https://poetic-codes.pages.dev/articles/python-on-atm.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-on-atm.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Fri, 30 Oct 2026 12:00:00 GMT</pubDate>
     <category>Programming</category>
     <description>Build a production-ready Python ATM while mastering encapsulation, security, patterns, and testing.</description>
-  </item>
-  <item>
-    <title>The Dual Challenge of AI: Humanity's Risks and Environmental Cost</title>
-    <link>https://poetic-codes.pages.dev/articles/the-dual-challenge-of-ai-humanity-s-risks-and-environmental-cost.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/the-dual-challenge-of-ai-humanity-s-risks-and-environmental-cost.html</guid>
-    <pubDate>Fri, 30 Oct 2026 12:00:00 GMT</pubDate>
-    <category>AI</category>
-    <description>Explore AI's dual threat: human safety risks and massive environmental infrastructure costs.</description>
   </item>
 </channel>
 </rss>
