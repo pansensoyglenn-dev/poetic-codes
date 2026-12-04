@@ -7,9 +7,17 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
-    <title>Hoe to Run Python on Your Android Phone</title>
-    <link>https://poetic-codes.pages.dev/articles/hoe-to-run-python-on-your-android-phone.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/hoe-to-run-python-on-your-android-phone.html</guid>
+    <title>History of Algorithms – From Ancient Times to AI</title>
+    <link>https://poetic-codes.pages.dev/articles/history-of-algorithms-from-ancient-times-to-ai.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/history-of-algorithms-from-ancient-times-to-ai.html</guid>
+    <pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>From Euclid’s greatest common divisor to transformers and quantum algorithms, this is the long story of how step-by-step methods became the engines of modern co</description>
+  </item>
+  <item>
+    <title>How to Run Python on Your Android Phone</title>
+    <link>https://poetic-codes.pages.dev/articles/how-to-run-python-on-your-android-phone.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/how-to-run-python-on-your-android-phone.html</guid>
     <pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
     <category>Programming</category>
     <description>Run Python on Your Android Phone, and Build A Small Savings Calculator</description>
@@ -397,14 +405,6 @@
     <pubDate>Thu, 29 Oct 2026 12:00:00 GMT</pubDate>
     <category>Local Politics</category>
     <description>Explore how taxes follow Filipinos from birth to death—and where the money goes.</description>
-  </item>
-  <item>
-    <title>Powering the AI Revolution: The Hidden Climate Cost of Artificial Intelligence</title>
-    <link>https://poetic-codes.pages.dev/articles/powering-the-ai-revolution-the-hidden-climate-cost-of-artificial-intelligence.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/powering-the-ai-revolution-the-hidden-climate-cost-of-artificial-intelligence.html</guid>
-    <pubDate>Thu, 29 Oct 2026 12:00:00 GMT</pubDate>
-    <category>AI</category>
-    <description>Expose AI's hidden climate cost: energy, water, emissions, and environmental justice.</description>
   </item>
 </channel>
 </rss>
