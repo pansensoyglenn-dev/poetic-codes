@@ -1,6 +1,6 @@
 {
-  "jobId": "1796353405753",
-  "createdAt": "2026-12-04T03:03:25.753Z",
+  "jobId": "1796353428996",
+  "createdAt": "2026-12-04T03:03:48.996Z",
   "title": "Python on ATM",
   "author": "Glenn Junsay Pansensoy",
   "category": "Programming",
@@ -16,5 +16,5 @@
   "slug": "python-on-atm",
   "articleId": 64,
   "coverUrl": null,
-  "force": false
+  "force": true
 }
