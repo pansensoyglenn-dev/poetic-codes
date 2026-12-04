@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Python on ATM</title>
+    <link>https://poetic-codes.pages.dev/articles/python-on-atm.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-on-atm.html</guid>
+    <pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>This is a python tutorial on how the atm works in python.</description>
+  </item>
+  <item>
     <title>History of Algorithms – From Ancient Times to AI</title>
     <link>https://poetic-codes.pages.dev/articles/history-of-algorithms-from-ancient-times-to-ai.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/history-of-algorithms-from-ancient-times-to-ai.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Fri, 30 Oct 2026 12:00:00 GMT</pubDate>
     <category>AI</category>
     <description>Explore AI's dual threat: human safety risks and massive environmental infrastructure costs.</description>
-  </item>
-  <item>
-    <title>Every Move You Make, The Government Takes a Cut: The Republic of Tax Philippines 2026</title>
-    <link>https://poetic-codes.pages.dev/articles/every-move-you-make-the-government-takes-a-cut-the-republic-of-tax-philippines-2026.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/every-move-you-make-the-government-takes-a-cut-the-republic-of-tax-philippines-2026.html</guid>
-    <pubDate>Thu, 29 Oct 2026 12:00:00 GMT</pubDate>
-    <category>Local Politics</category>
-    <description>Explore how taxes follow Filipinos from birth to death—and where the money goes.</description>
   </item>
 </channel>
 </rss>
