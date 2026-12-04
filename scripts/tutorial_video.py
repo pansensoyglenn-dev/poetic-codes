@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-11-28-tutorial-v4"
+SCRIPT_VERSION = "2026-12-04-tutorial-v5"
 import asyncio
 import html as htmllib
 import os
@@ -19,8 +19,8 @@ from pygments.lexers import TextLexer, get_lexer_by_name
 from pygments.token import Token
 
 W, H, FPS = 1280, 720, 25
-VOICE = os.environ.get("TTS_VOICE", "en-PH-JamesNeural")
-VOICE_FALLBACKS = ["en-PH-RosaNeural", "en-US-ChristopherNeural"]
+VOICE = os.environ.get("TTS_VOICE", "").strip() or "en-US-AndrewNeural"
+VOICE_FALLBACKS = ["en-US-ChristopherNeural", "en-PH-JamesNeural"]
 RATE = os.environ.get("TTS_RATE", "+0%")
 MAX_WORDS = int(os.environ.get("MAX_WORDS", "2500"))
 PAGE_LINES = int(os.environ.get("PAGE_LINES", "16"))
