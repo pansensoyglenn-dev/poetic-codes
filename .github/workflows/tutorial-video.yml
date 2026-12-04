@@ -1,0 +1,127 @@
+name: Tutorial Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      page:
+        description: "Full URL of the lesson page (required)"
+        required: true
+        type: string
+      title:
+        description: "Optional override for the video title"
+        required: false
+        default: ""
+      redo:
+        description: "Force regeneration even if a video already exists"
+        required: false
+        default: "no"
+        type: choice
+        options:
+          - "no"
+          - "yes"
+      split:
+        description: "Split long lessons into multiple videos"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - "auto"
+          - "1"
+          - "0"
+
+  schedule:
+    - cron: "17 */4 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tutorial-video
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    env:
+      PAGE: ${{ github.event.inputs.page || '' }}
+      TITLE: ${{ github.event.inputs.title || '' }}
+      FORCE: ${{ github.event.inputs.redo == 'yes' && '1' || '0' }}
+      SPLIT: ${{ github.event.inputs.split || 'auto' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+
+      - name: Install Python packages
+        run: |
+          pip install --quiet edge-tts pillow pygments beautifulsoup4 lxml requests
+
+      - name: Generate video
+        id: generate
+        run: |
+          set -e
+          echo "Running tutorial video generator..."
+          python scripts/tutorial_video.py "$PAGE"
+          
+          if ls out/*-for-youtube.mp4 out/*.mp4 1>/dev/null 2>&1; then
+            echo "work=1" >> $GITHUB_OUTPUT
+            ls -lh out/
+          else
+            echo "No video produced"
+            echo "work=0" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create downloadable release
+        if: steps.generate.outputs.work == '1'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for VIDEO in out/*.mp4; do
+            [ -f "$VIDEO" ] || continue
+            NAME=$(basename "$VIDEO" .mp4)
+            TAG="video-${NAME}-${GITHUB_RUN_NUMBER}"
+            
+            FILES="$VIDEO"
+            for EXTRA in srt chapters.txt description.txt script.txt youtube_description.txt; do
+              [ -f "out/${NAME}.${EXTRA}" ] && FILES="$FILES out/${NAME}.${EXTRA}"
+            done
+
+            echo "Creating release: $TAG"
+            gh release create "$TAG" $FILES \
+              --title "$NAME (download for YouTube)" \
+              --notes "Full-quality video ready for YouTube Studio.
+
+              Download the .mp4, then upload it.
+              Title, chapters, captions and script are included in the other files."
+
+            echo "### $NAME" >> $GITHUB_STEP_SUMMARY
+            echo "https://github.com/${GITHUB_REPOSITORY}/releases/tag/$TAG" >> $GITHUB_STEP_SUMMARY
+          done
+
+      - name: Upload artifacts
+        if: always() && steps.generate.outputs.work == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorial-video
+          path: |
+            out/*.mp4
+            out/*.srt
+            out/*.chapters.txt
+            out/*.description.txt
+            out/*.script.txt
+            out/*.youtube_description.txt
+          if-no-files-found: ignore
+          retention-days: 14
