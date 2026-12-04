@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-11-16-cinema-v2"
+SCRIPT_VERSION = "2026-11-16-cinema-v2-andrew"
 import asyncio
 import glob
 import html
@@ -52,15 +52,15 @@ AI_IMAGE_MAX = int(os.environ.get("AI_IMAGE_MAX", "60"))
 
 CLOUDFLARE_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
 CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
-VOICE = os.environ.get("TTS_VOICE", "en-PH-JamesNeural")
-VOICE_FALLBACKS = ["en-PH-RosaNeural", "en-US-ChristopherNeural"]
+VOICE = os.environ.get("TTS_VOICE", "").strip() or "en-US-AndrewNeural"
+VOICE_FALLBACKS = ["en-US-ChristopherNeural", "en-PH-JamesNeural"]
 RATE = os.environ.get("TTS_RATE", "+0%")
 MAX_WORDS = int(os.environ.get("MAX_WORDS", "6000"))
 SLIDE_WORDS = int(os.environ.get("SLIDE_WORDS", "45"))
 INTRO_TITLE = os.environ.get("INTRO_TITLE", "0") != "0"
 
 
-INTRO_LIVELY = os.environ.get("INTRO_LIVELY", "1") != "0"
+INTRO_LIVELY = os.environ.get("INTRO_LIVELY", "0") != "0"
 INTRO_RATE_BOOST = int(os.environ.get("INTRO_RATE_BOOST", "4"))
 INTRO_PITCH = os.environ.get("INTRO_PITCH", "+6Hz")
 NARRATION_GREETING = os.environ.get("NARRATION_GREETING", ("Hello, everyone! Welcome back to Poetic Codes, where curiosity comes first! "
