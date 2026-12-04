@@ -1,6 +1,6 @@
 {
-  "jobId": "1796345956296",
-  "createdAt": "2026-12-04T00:59:16.296Z",
+  "jobId": "1796345981313",
+  "createdAt": "2026-12-04T00:59:41.313Z",
   "title": "History of Algorithms – From Ancient Times to AI",
   "author": "Glenn Junsay Pansensoy",
   "category": "Programming",
@@ -9,18 +9,13 @@
   "tags": [
     "algorithms",
     "history of algorithms",
-    "Euclid",
-    "Eratosthenes",
-    "Al-Khwarizmi",
-    "Dijkstra",
-    "RSA",
-    "machine learning",
-    "transformers",
-    "quantum algorithms",
-    "computer science"
+    "euclid",
+    "eratosthenes",
+    "al-khwarizmi",
+    "dijkstra"
   ],
   "slug": "history-of-algorithms-from-ancient-times-to-ai",
   "articleId": 63,
   "coverUrl": null,
-  "force": false
+  "force": true
 }
