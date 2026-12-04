@@ -43,6 +43,12 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://poetic-codes.pages.dev/articles/python-on-atm.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://poetic-codes.pages.dev/articles/history-of-algorithms-from-ancient-times-to-ai.html</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
