@@ -1,6 +1,7 @@
-SCRIPT_VERSION = "2026-12-04-tutorial-v6"
+SCRIPT_VERSION = "2026-12-05-tutorial-v7-demo"
 import asyncio
 import html as htmllib
+import json
 import os
 import re
 import shutil
@@ -541,8 +542,243 @@ def flat_sections(soup, root):
     return out
 
 
+DEMO_HARNESS = r'''
+import json, os, sys, time, traceback
+import tkinter as tk
+from PIL import ImageGrab
+
+STEPS = []
+STATE = {"root": None, "n": 0}
+
+
+def pump(wait=0.25):
+    root = STATE["root"]
+    root.update_idletasks()
+    root.update()
+    time.sleep(wait)
+    root.update()
+
+
+def _box(path):
+    root = STATE["root"]
+    x, y, w, h = (int(root.tk.call("winfo", k, path)) for k in ("rootx", "rooty", "width", "height"))
+    return x, y, x + w, y + h
+
+
+def grab(dialog=None):
+    box = _box(".")
+    if dialog:
+        other = _box(dialog)
+        box = (min(box[0], other[0]), min(box[1], other[1]), max(box[2], other[2]), max(box[3], other[3]))
+    STATE["n"] += 1
+    name = "shot%03d.png" % STATE["n"]
+    ImageGrab.grab(bbox=box, xdisplay=os.environ.get("DISPLAY")).convert("RGB").save(name)
+    return name
+
+
+def _add(frames, narration):
+    STEPS.append({"frames": frames, "say": narration, "title": STATE["root"].title()})
+
+
+def start(factory):
+    root = tk.Tk()
+    STATE["root"] = root
+    app = factory(root)
+    root.geometry("+380+150")
+    pump(0.8)
+    return app
+
+
+def say(narration):
+    pump()
+    _add([grab()], narration)
+
+
+def type_text(widget, text, narration, parts=10):
+    widget.delete("1.0", "end")
+    frames, done = [], 0
+    for k in range(1, parts + 1):
+        cut = len(text) * k // parts
+        widget.insert("end", text[done:cut])
+        done = cut
+        pump(0.1)
+        frames.append(grab())
+    _add(frames, narration)
+
+
+def _find_button(widget, label):
+    for child in widget.winfo_children():
+        try:
+            if str(child.cget("text")) == label:
+                return child
+        except Exception:
+            pass
+        found = _find_button(child, label)
+        if found is not None:
+            return found
+    return None
+
+
+def click(label, narration):
+    root = STATE["root"]
+    button = _find_button(root, label)
+    if button is None:
+        raise RuntimeError("button not found: " + label)
+    dialog = ".__tk__messagebox"
+    seen = {"ok": False, "tries": 0}
+
+    def handle():
+        seen["tries"] += 1
+        if not int(root.tk.call("winfo", "exists", dialog)) or not int(root.tk.call("winfo", "ismapped", dialog)):
+            if seen["tries"] < 30:
+                root.after(300, handle)
+            return
+        root.update_idletasks()
+        _add([grab(dialog)], narration)
+        seen["ok"] = True
+        root.tk.call(dialog + ".ok", "invoke")
+
+    job = root.after(900, handle)
+    button.invoke()
+    if not seen["ok"]:
+        root.after_cancel(job)
+        pump()
+        _add([grab()], narration)
+
+
+def show_file(path, heading, narration):
+    with open(path, encoding="utf-8") as fh:
+        lines = [ln.rstrip() for ln in fh if ln.strip()]
+    STEPS.append({"file": lines[:6], "heading": heading, "say": narration})
+
+
+namespace = {"__name__": "video_app"}
+exec(compile(open("app.py", encoding="utf-8").read(), "app.py", "exec"), namespace)
+namespace.update(start=start, say=say, type_text=type_text, click=click, show_file=show_file, pump=pump)
+exec(compile(open("demo.py", encoding="utf-8").read(), "demo.py", "exec"), namespace)
+with open("steps.json", "w", encoding="utf-8") as fh:
+    json.dump(STEPS, fh)
+if STATE["root"] is not None:
+    STATE["root"].destroy()
+'''
+
+
+_DEMO_CACHE = {}
+
+
+def run_demo(source, driver):
+    key = (source, driver)
+    if key in _DEMO_CACHE:
+        return _DEMO_CACHE[key]
+    d = tempfile.mkdtemp(prefix="demo_")
+    Path(d, "app.py").write_text(source, encoding="utf-8")
+    Path(d, "demo.py").write_text(driver, encoding="utf-8")
+    Path(d, "harness.py").write_text(DEMO_HARNESS, encoding="utf-8")
+    env = {"PATH": os.environ.get("PATH", ""), "HOME": d, "LANG": "C.UTF-8", "PYTHONIOENCODING": "utf-8",
+           "PYTHONDONTWRITEBYTECODE": "1", "TZ": os.environ.get("TZ") or "Asia/Manila"}
+    cmd = [sys.executable, "harness.py"]
+    if os.environ.get("DISPLAY"):
+        env["DISPLAY"] = os.environ["DISPLAY"]
+        if os.environ.get("XAUTHORITY"):
+            env["XAUTHORITY"] = os.environ["XAUTHORITY"]
+    elif shutil.which("xvfb-run"):
+        cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x800x24"] + cmd
+    else:
+        raise SystemExit("::error title=App demo failed::xvfb is not installed. Update tutorial-video.yml.")
+    try:
+        p = subprocess.run(cmd, cwd=d, env=env, capture_output=True, timeout=120)
+        failed = p.returncode != 0 or not Path(d, "steps.json").exists()
+        detail = (p.stderr or p.stdout).decode("utf-8", "replace")[-900:]
+    except subprocess.TimeoutExpired:
+        failed, detail = True, "the app did not finish within 120 seconds"
+    if failed:
+        raise SystemExit("::error title=App demo failed::" + detail.strip().replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
+    steps = json.loads(Path(d, "steps.json").read_text(encoding="utf-8"))
+    for st in steps:
+        if "frames" in st:
+            st["frames"] = [str(Path(d, f)) for f in st["frames"]]
+    log(f"  ran the finished app: {len(steps)} demo steps captured")
+    _DEMO_CACHE[key] = steps
+    return steps
+
+
+def demo_scenes(steps):
+    out = []
+    for k, st in enumerate(steps):
+        if "file" in st:
+            out.append(dict(kind="text", heading=st["heading"], items=st["file"], speech=st["say"]))
+        else:
+            out.append(dict(kind="demo", frames=st["frames"], title=st["title"], speech=st["say"],
+                            chapter="See the app working" if k == 0 else ""))
+    return out
+
+
+def demo_frame(sc, path, idx, total):
+    img = laptop_setup([""], "app is running", 1)["base"].copy()
+    d = ImageDraw.Draw(img)
+    d.rectangle([154, 32, 1126, 522], fill=(37, 52, 74))
+    shot = Image.open(path).convert("RGB")
+    bar = 30
+    scale = min(960 / shot.width, (478 - bar) / shot.height)
+    shot = shot.resize((int(shot.width * scale), int(shot.height * scale)), Image.LANCZOS)
+    x, y = (W - shot.width) // 2, 38 + (478 - bar - shot.height) // 2
+    d.rectangle([x, y, x + shot.width, y + bar], fill=(226, 230, 236))
+    for k, c in enumerate(((239, 68, 68), (245, 158, 11), (16, 185, 129))):
+        d.ellipse([x + 10 + k * 18, y + 9, x + 22 + k * 18, y + 21], fill=c)
+    d.text((x + 72, y + 7), sc["title"][:48], font=load_font(14, True), fill=(30, 41, 59))
+    img.paste(shot, (x, y + bar))
+    size = 24
+    while True:
+        font = load_font(size)
+        rows = wrap(d, sc["speech"], font, W - 200)
+        if len(rows) * int(size * 1.35) <= 108 or size <= 15:
+            break
+        size -= 1
+    d.rounded_rectangle([60, 576, W - 60, 704], radius=10, fill=PANEL, outline=(40, 64, 96), width=2)
+    d.rectangle([60, 584, 66, 696], fill=GOLD)
+    ty = 640 - len(rows) * int(size * 1.35) // 2
+    for ln in rows:
+        d.text((90, ty), ln, font=font, fill=TEXT)
+        ty += int(size * 1.35)
+    d.rectangle([0, H - 8, W, H], fill=(6, 12, 20))
+    d.rectangle([0, H - 8, int(W * (idx + 1) / total), H], fill=BLUE_LT)
+    return img
+
+
+def demo_clip(sc, idx, total, mp3, out, tmp):
+    frames = sc["frames"]
+    dur = probe_duration(mp3) + (1.4 if len(frames) == 1 else 1.8)
+    if len(frames) == 1:
+        times = [dur]
+    else:
+        step = min(0.45, (dur - 1.8) / len(frames))
+        times = [step] * (len(frames) - 1) + [dur - step * (len(frames) - 1)]
+    listing = tmp / f"d{idx}.txt"
+    paths = []
+    for k, f in enumerate(frames):
+        pth = tmp / f"d{idx}_{k}.png"
+        demo_frame(sc, f, idx, total).save(pth)
+        paths.append(pth)
+    with open(listing, "w", encoding="utf-8") as fh:
+        for pth, secs in zip(paths, times):
+            fh.write(f"file '{pth}'\nduration {secs:.3f}\n")
+        fh.write(f"file '{paths[-1]}'\n")
+    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-i", str(mp3),
+         "-af", f"apad=whole_dur={dur:.2f}", "-t", f"{dur:.2f}", "-vf", f"fps={FPS},format=yuv420p",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-r", str(FPS),
+         "-c:a", "aac", "-b:a", "64k", "-ar", "24000", "-ac", "1", str(out)])
+    return dur
+
+
 def build_scenes(page_html, page_url, limit=None):
     soup = BeautifulSoup(page_html, "html.parser")
+    demo_tag = soup.find("script", id="video-demo")
+    demo = []
+    if demo_tag is not None and os.environ.get("APP_DEMO", "1") != "0":
+        source = soup.find(id=demo_tag.get("data-source") or "full")
+        if source is None:
+            raise SystemExit("::error title=App demo failed::the page has a demo but no full source code block")
+        demo = run_demo(source.get_text(), demo_tag.string or "")
     for t in soup(["script", "style", "noscript"]):
         t.decompose()
     h1 = soup.find("h1")
@@ -608,6 +844,16 @@ def build_scenes(page_html, page_url, limit=None):
                         speech=f"In this lesson, we will cover {spoken}. Every example is typed on the laptop, and when it "
                                f"prints something, you will see the output in the terminal. Let's get started.")
         scenes.insert(1, overview)
+    if demo:
+        shots = demo_scenes(demo)
+        ready = [s for s in shots if s["kind"] == "demo"]
+        preview = os.environ.get("DEMO_PREVIEW", "").strip()
+        best = next((s for s in ready if "unlocked" in s["speech"].lower()), ready[-1] if ready else None)
+        if best is not None:
+            scenes.insert(1, dict(best, frames=[best["frames"][-1]], chapter="",
+                                  speech=preview or "Before we write any code, here is the finished app we are going to build. "
+                                                    "Stay to the end, and you will see it working step by step."))
+        scenes += shots
     b.scenes = scenes
     b.add(kind="end", title="Try the code live", url=link or BRAND,
           speech=f"Thank you for watching, and I will see you in the next lesson. Try the live code on {BRAND}. The link is in the description.", chapter="Try it yourself")
@@ -1059,7 +1305,7 @@ def cinema_plan(scenes, durs):
     for gi, g in enumerate(groups):
         frames = [max(1, round(durs[i] * FPS)) for i in g["idx"]]
         total = sum(frames)
-        if g["kind"] == "laptop":
+        if g["kind"] in ("laptop", "demo"):
             z0, z1 = 1.0, 1.0 + CINEMA_ZOOM * 0.6
             dx, dy = 0.006, 0.004
         elif gi % 2 == 0:
@@ -1116,6 +1362,8 @@ def render_video(scenes, stem, title, desc, link):
                 cues.append((t, probe_duration(mp3), sc["speech"]))
             if sc["kind"] == "code":
                 d_ = typing_clip(sc, i, len(scenes), mp3, clip, tmp)
+            elif sc["kind"] == "demo":
+                d_ = demo_clip(sc, i, len(scenes), mp3, clip, tmp)
             else:
                 RENDER[sc["kind"]](sc, i, len(scenes)).save(png)
                 d_ = make_clip(png, mp3, clip, sc.get("pad", 0.9))
