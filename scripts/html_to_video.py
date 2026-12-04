@@ -1010,4 +1010,8 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except subprocess.CalledProcessError as exc:
+        details = "\n".join((exc.stderr or "").strip().splitlines()[-8:])
+        raise SystemExit(f"{exc.cmd[0]} failed:\n{details}")
