@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>The Province Isn’t “Simple.” It’s a Daily Calculation.</title>
+    <link>https://poetic-codes.pages.dev/articles/the-province-isn-t-simple-it-s-a-daily-calculation.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/the-province-isn-t-simple-it-s-a-daily-calculation.html</guid>
+    <pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Farming</category>
+    <description>Rural life in the Philippines is not an escape from pressure. It is precarious, skilled, and often invisible.</description>
+  </item>
+  <item>
     <title>Python Letters to My Future Self App</title>
     <link>https://poetic-codes.pages.dev/articles/python-letters-to-my-future-self-app.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-letters-to-my-future-self-app.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Fri, 30 Oct 2026 12:00:00 GMT</pubDate>
     <category>History</category>
     <description>Explore 300 years of Spanish rule in the Philippines: conquest, culture, and legacy.</description>
-  </item>
-  <item>
-    <title>Automation</title>
-    <link>https://poetic-codes.pages.dev/articles/automation.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/automation.html</guid>
-    <pubDate>Fri, 30 Oct 2026 12:00:00 GMT</pubDate>
-    <category>Programming</category>
-    <description>This is an automation program utilizing Python.</description>
   </item>
 </channel>
 </rss>
