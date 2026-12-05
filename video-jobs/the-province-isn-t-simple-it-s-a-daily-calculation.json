@@ -1,6 +1,6 @@
 {
-  "jobId": "1796441895215",
-  "createdAt": "2026-12-05T03:38:15.215Z",
+  "jobId": "1796441905850",
+  "createdAt": "2026-12-05T03:38:25.850Z",
   "title": "The Province Isn’t “Simple.” It’s a Daily Calculation.",
   "author": "Glenn Junsay Pansensoy",
   "category": "Farming",
@@ -9,11 +9,11 @@
   "tags": [
     "rural areas",
     "rural communities",
-    "rural Philippines",
+    "rural philippines",
     "farming"
   ],
   "slug": "the-province-isn-t-simple-it-s-a-daily-calculation",
   "articleId": 67,
   "coverUrl": null,
-  "force": false
+  "force": true
 }
