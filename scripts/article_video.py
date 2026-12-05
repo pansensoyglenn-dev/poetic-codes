@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-11-26-narration-match-v7-andrew"
+SCRIPT_VERSION = "2026-12-05-agnes-v9-andrew"
 import asyncio
 import glob
 import html
@@ -168,6 +168,20 @@ KLING_NEG = os.environ.get(
     "still photo, frozen pose, static image, text, watermark, logo, cartoon, illustration, low quality",
 )
 _KLING_NEG_BASE = KLING_NEG
+
+# Agnes Video: AI moving clips made from the narration (text-to-video). Off unless AGNES_ENABLED=1 and AGNES_API_KEY are set.
+AGNES_ENABLED = os.environ.get("AGNES_ENABLED", "0") == "1"
+AGNES_API_KEY = os.environ.get("AGNES_API_KEY", "").strip()
+AGNES_BASE = (os.environ.get("AGNES_BASE", "").strip() or "https://apihub.agnes-ai.com").rstrip("/")
+AGNES_FREE_MODEL = "agnes-video-2.5-flash"  # $0 "for a limited time" (list price $0.025 a second): check before relying on it
+AGNES_MODEL = os.environ.get("AGNES_MODEL", "").strip() or AGNES_FREE_MODEL
+AGNES_ALLOW_PAID = os.environ.get("AGNES_ALLOW_PAID", "0") == "1"  # needed to use any other (possibly billed) model
+AGNES_MAX_CLIPS = int(os.environ.get("AGNES_MAX_CLIPS", "4"))
+AGNES_BUDGET = float(os.environ.get("AGNES_BUDGET_SECONDS", "900"))  # total waiting time allowed per video
+AGNES_CLIP_TIMEOUT = float(os.environ.get("AGNES_CLIP_TIMEOUT", "420"))
+AGNES_GAP = float(os.environ.get("AGNES_GAP_SECONDS", "65"))  # the free level runs about one video request a minute
+AGNES_POLL = float(os.environ.get("AGNES_POLL_SECONDS", "6"))
+AGNES = {"used": 0, "fails": 0, "dead": False, "last": 0.0, "spent": 0.0}
 USER_PHOTOS_FIRST = os.environ.get("USER_PHOTOS_FIRST", "0") == "1"  # 1 = pictures you supply win over narration-matched pictures
 
 
@@ -1815,6 +1829,118 @@ def gen_kling_clip(img, prompt, duration, out_mp4):
         return None
 
 
+def agnes_ready() -> bool:
+    return bool(AGNES_ENABLED and AGNES_API_KEY and (AGNES_MODEL == AGNES_FREE_MODEL or AGNES_ALLOW_PAID))
+
+
+def agnes_prompt(seg, job) -> str:
+    # the picture prompt asks for a "still"; this one is for moving video
+    text = re.sub(r"(?i)documentary still from a cinematic film", "documentary footage", scene_prompt(seg, job))
+    return (text[:1500] + " Live-action documentary footage, natural movement of people and surroundings, "
+            "slow steady camera, realistic physics, natural light, no text, no captions, no logos.")
+
+
+def _agnes_video_url(body) -> str | None:
+    meta = body.get("metadata") if isinstance(body.get("metadata"), dict) else {}
+    # documented as the top-level "url"; the others are a safety net
+    for u in (body.get("url"), meta.get("url"), body.get("video_url")):
+        if isinstance(u, str) and u.startswith("http"):
+            return u
+    return None
+
+
+def _agnes_request(prompt, out_mp4, deadline):
+    headers = {"Authorization": f"Bearer {AGNES_API_KEY}", "Content-Type": "application/json"}
+    payload = {"model": AGNES_MODEL, "prompt": prompt, "mode": "text", "seconds": "5",
+               "size": "720P", "aspect_ratio": "16:9", "n": 1}
+    while True:
+        wait = AGNES["last"] + AGNES_GAP - time.time() if AGNES["last"] else 0
+        if wait > 0:
+            if time.time() + wait >= deadline:
+                raise RuntimeError("no time left to wait for the next request slot")
+            time.sleep(wait)
+        AGNES["last"] = time.time()
+        r = requests.post(f"{AGNES_BASE}/v1/videos", headers=headers, json=payload, timeout=60)
+        if r.status_code in (429, 503) and time.time() + max(AGNES_GAP, 1) < deadline:
+            log(f"  Agnes is busy (HTTP {r.status_code}); trying again shortly")
+            time.sleep(0.1)
+            continue
+        break
+    if r.status_code in (401, 402, 403):
+        AGNES["dead"] = True
+        raise RuntimeError(f"HTTP {r.status_code}: check the AGNES_API_KEY secret and your Agnes account: {(r.text or '')[:200]}")
+    if not r.ok:
+        raise RuntimeError(f"submit HTTP {r.status_code}: {(r.text or '')[:250]}")
+    data = r.json()
+    video_id, task_id = data.get("video_id"), data.get("task_id") or data.get("id")
+    if video_id:
+        poll, params = f"{AGNES_BASE}/agnesapi", {"video_id": video_id, "model_name": AGNES_MODEL}
+    elif task_id:
+        poll, params = f"{AGNES_BASE}/v1/videos/{task_id}", None
+    else:
+        raise RuntimeError(f"no video id in reply: {str(data)[:250]}")
+    while time.time() < deadline:
+        time.sleep(AGNES_POLL)
+        try:
+            st = requests.get(poll, headers=headers, params=params, timeout=30)
+        except requests.RequestException:
+            continue
+        if st.status_code in (401, 402, 403):
+            AGNES["dead"] = True
+            raise RuntimeError(f"status HTTP {st.status_code}")
+        if not st.ok:
+            continue
+        try:
+            body = st.json()
+        except ValueError:
+            continue
+        status = str(body.get("status") or "").lower()
+        if status == "completed":
+            url = _agnes_video_url(body)
+            if not url:
+                raise RuntimeError(f"finished but no video link: {str(body)[:300]}")
+            v = requests.get(url, timeout=180, headers={"User-Agent": UA})  # the API key is not sent to the file host
+            v.raise_for_status()
+            if len(v.content) < 5000:
+                raise RuntimeError("downloaded video is empty")
+            Path(out_mp4).write_bytes(v.content)
+            if probe_duration(out_mp4) < 1:
+                raise RuntimeError("downloaded file is not a playable video")
+            return out_mp4
+        if status == "failed":
+            raise RuntimeError(f"generation failed: {str(body.get('error'))[:250]}")
+    raise RuntimeError("timed out waiting for the clip")
+
+
+def gen_agnes_clip(seg, job, out_mp4):
+    """One AI clip for a slide, or None (the slide then uses footage or pictures as before). Never raises."""
+    if not agnes_ready() or AGNES["dead"]:
+        return None
+    left = AGNES_BUDGET - AGNES["spent"]
+    if left <= 30:
+        AGNES["dead"] = True
+        log("  Agnes time budget used up; the remaining slides use pictures or footage")
+        return None
+    t0 = time.time()
+    try:
+        got = _agnes_request(agnes_prompt(seg, job), out_mp4, t0 + min(left, AGNES_CLIP_TIMEOUT))
+        AGNES["used"] += 1
+        AGNES["fails"] = 0
+        log(f"    Agnes clip made in {time.time() - t0:.0f}s")
+        return got
+    except Exception as e:
+        AGNES["fails"] += 1
+        Path(out_mp4).unlink(missing_ok=True)
+        log(f"  Agnes failed: {str(e)[:300]}")
+        if AGNES["fails"] >= 3:
+            AGNES["dead"] = True
+        if AGNES["dead"]:
+            log("  Agnes switched off for the rest of this video")
+        return None
+    finally:
+        AGNES["spent"] += time.time() - t0
+
+
 def probe_size(path) -> tuple[int, int]:
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
                         "-of", "csv=p=0", str(path)], capture_output=True, text=True)
@@ -2521,6 +2647,7 @@ def _build_video(job, tmp):
     QUOTA_HIT[0] = False
     FALLBACK_STATE.update(fails=0, dead=False, used=0, announced=False)
     LOCAL.update(used=0, fails=0)
+    AGNES.update(used=0, shown=0, fails=0, dead=False, spent=0.0)  # "last" is kept: the request limit spans videos
     photos = load_photos(job)
     PROFILE[0] = load_profile(job)
     load_user_clips(job, tmp)
@@ -2569,6 +2696,15 @@ def _build_video(job, tmp):
     kling_used, kling_t0 = 0, time.time()
     kling_slides = pick_kling_slides(segs, KLING_MAX_CLIPS) if (KLING_ENABLED and KLING_API_KEY) else set()
     stock_slides, stock_used, stock_count = set(), set(), 0
+    agnes_slides = pick_kling_slides(segs, AGNES_MAX_CLIPS) if agnes_ready() else set()
+    if AGNES_ENABLED:
+        if not AGNES_API_KEY:
+            log("  AGNES_ENABLED but there is no AGNES_API_KEY secret - Agnes is off")
+        elif not agnes_ready():
+            log(f"  Agnes is off: model {AGNES_MODEL!r} may be billed (set AGNES_ALLOW_PAID=1 to use it)")
+        else:
+            log(f"  Agnes video on ({AGNES_MODEL}): up to {len(agnes_slides)} AI clips, "
+                f"waiting at most {AGNES_BUDGET:.0f}s in all")
     if ARCHIVE_VIDEO:
         stock_slides = pick_kling_slides(segs, STOCK_MAX_CLIPS)
         log("  archival film on (Wikimedia Commons + Internet Archive) for slides set before 2000")
@@ -2645,6 +2781,13 @@ def _build_video(job, tmp):
             vid_path = USER_CLIPS[((body_seen - 1) // (2 if USER_PHOTOS else 1)) % len(USER_CLIPS)]
             vid_pos, vid_cleanup = 0, False
 
+        used_agnes = False
+        if vid_path is None and i in agnes_slides:
+            aclip = tmp / f"g{i}.mp4"
+            if gen_agnes_clip(seg, job, aclip):
+                vid_path, vid_pos, vid_cleanup, used_agnes = aclip, 0, True, True
+                src_note = "Agnes AI clip"
+
         fallback_clip = (seg.get("kind") == "body" and not matched and not user_pic
                          and clip_fallback_ok and fallback_clips < STOCK_MAX_CLIPS)
         if vid_path is None and (i in stock_slides or fallback_clip):
@@ -2686,6 +2829,8 @@ def _build_video(job, tmp):
                 else:
                     total_dur += make_clip_from_video(vid_path, ovp, mp3s[i], clip, caps, vkbps=vkbps)
                 used_kling = True
+                if used_agnes:
+                    AGNES["shown"] = AGNES.get("shown", 0) + 1
                 if is_kling:
                     kling_used += 1
             except Exception as e:
@@ -2727,6 +2872,8 @@ def _build_video(job, tmp):
         log(f"  faster cuts: {multi_count} slide(s) split into shots of about {SHOT_SECONDS:.0f}s ({move_ctr} shots in all)")
     if kling_used:
         log(f"  Kling animated {kling_used} slide(s)")
+    if agnes_ready():
+        log(f"  Agnes AI clips used on {AGNES.get('shown', 0)} slide(s)")
     if stock_count:
         log(f"  moving footage (archival or stock) used on {stock_count} slide(s)")
         log(f"  stock footage used on {stock_count} slide(s)")
