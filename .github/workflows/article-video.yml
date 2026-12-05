@@ -80,6 +80,12 @@ jobs:
           KLING_PROVIDER: "fal"
           KLING_MAX_CLIPS: "6"
           FAL_KEY: ${{ secrets.FAL_KEY }}
+          # AI video clips from Agnes. Free "for a limited time" - check the price first. Needs the AGNES_API_KEY secret. "0" = off.
+          AGNES_ENABLED: "1"
+          AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
+          AGNES_MODEL: "agnes-video-2.5-flash"
+          AGNES_MAX_CLIPS: "4"
+          AGNES_BUDGET_SECONDS: "900"
           # Gemini writes the picture prompts and makes the pictures (free Google AI Studio key saved as a secret)
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           MAX_WORDS: "3000"
