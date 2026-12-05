@@ -1,0 +1,68 @@
+name: Documentary video
+
+on:
+  workflow_dispatch:
+    inputs:
+      match:
+        description: 'A word found in exactly one video-jobs file name'
+        required: true
+      resolution:
+        description: 'Picture size'
+        type: choice
+        options: [landscape720, landscape, vertical720, vertical]
+        default: landscape720
+      ai_clips:
+        description: 'Most Agnes AI clips (check the Agnes price first; 0 = none)'
+        default: '12'
+      place:
+        description: 'Where the story happens'
+        default: 'the rural Philippines'
+      letterbox:
+        description: 'Cinema bars'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: documentary-video
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+          pip install --quiet -r videoapp/requirements.txt
+      - name: Make the video
+        env:
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
+          MATCH: ${{ inputs.match }}
+          RESOLUTION: ${{ inputs.resolution }}
+          AI_CLIPS: ${{ inputs.ai_clips }}
+          PLACE: ${{ inputs.place }}
+          LETTERBOX: ${{ inputs.letterbox }}
+        run: |
+          extra=()
+          if [ "$LETTERBOX" = "true" ]; then extra+=(--letterbox); fi
+          python videoapp/app.py make --match "$MATCH" --resolution "$RESOLUTION" --ai-clips "$AI_CLIPS" --place "$PLACE" "${extra[@]}"
+      - name: Download copy
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentary-video
+          path: out/*
+          retention-days: 7
