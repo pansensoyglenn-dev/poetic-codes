@@ -67,7 +67,7 @@ jobs:
           AI_IMAGE_MAX: "59"
           # FREE moving people: real stock footage from Pexels (free key at pexels.com/api, saved as a secret)
           # Real old film (public domain) for stories set before 2000, from Wikimedia Commons + Internet Archive (no key needed)
-          ARCHIVE_VIDEO: "1"
+          ARCHIVE_VIDEO: "0"
           ARCHIVE_ANY_ERA: "1"
           STOCK_VIDEO: "1"
           STOCK_MAX_CLIPS: "30"
@@ -88,7 +88,7 @@ jobs:
           AGNES_BUDGET_SECONDS: "900"
           # Gemini writes the picture prompts and makes the pictures (free Google AI Studio key saved as a secret)
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          MAX_WORDS: "3000"
+          MAX_WORDS: "4500"
           TTS_RATE: "+0%"
           ONLY_JOB: ${{ github.event.inputs.only }}
           FORCE_REDO: ${{ github.event.inputs.redo }}
