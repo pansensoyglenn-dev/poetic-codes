@@ -1,7 +1,7 @@
 {
-  "jobId": "1796507204808",
+  "jobId": "1796519926858",
   "status": "failed",
   "attempts": 1,
-  "error": "Video is 25 MB, too big to store in the repo (limit 24 MB for Cloudflare Pages).",
+  "error": "Video is 26 MB, too big to store in the repo (limit 24 MB for Cloudflare Pages).",
   "title": "The Chain That Binds: Poverty, Power, and Loyalty in the Philippines"
 }
