@@ -25,11 +25,11 @@ from PIL import Image, ImageDraw, ImageOps
 
 from config import AppError, Settings
 
-UA = "DocumentaryMaker/1.0 (educational video; contact via site)"
+UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-06-relevance-parallel"
+GENERATOR_VERSION = "2026-12-06-reviewed"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 STOP = set("""a an and are as at be because been but by can could do does for from had has have he her here his how i if in into
@@ -83,7 +83,6 @@ class Scene:
     kind: str = "still"
     source: str = "card"
     credit: str = ""
-    weak: bool = False
     concept: str = "nation"
     extra: list = field(default_factory=list)
 
@@ -93,6 +92,8 @@ def retry(what: str, fn, cfg: Settings, log):
     for attempt in range(1, cfg.retries + 1):
         try:
             return fn()
+        except ImportError:
+            raise
         except Exception as e:
             status = getattr(getattr(e, "response", None), "status_code", None)
             fatal = status is not None and 400 <= status < 500 and status not in (408, 429)
@@ -107,7 +108,9 @@ def _short(e) -> str:
     r = getattr(e, "response", None)
     if r is not None:
         return f"HTTP {r.status_code}"
-    return type(e).__name__ if isinstance(e, requests.RequestException) else str(e)[:200]
+    # error texts can contain a full web address, so hide anything after "?" (API keys travel there)
+    text = re.sub(r"\?[^\s'\")]+", "?...", str(e))
+    return text[:200] or type(e).__name__
 
 
 def run(cmd: list, what: str, timeout: float = FFMPEG_TIMEOUT) -> str:
@@ -169,7 +172,10 @@ def load_script(path: str | Path) -> dict:
     p = Path(path)
     if not p.is_file():
         raise AppError(f"Input file not found: {p}")
-    raw = p.read_text(encoding="utf-8", errors="replace")
+    try:
+        raw = p.read_text(encoding="utf-8", errors="replace")
+    except OSError as e:
+        raise AppError(f"Cannot read {p}: {e.strerror}")
     if p.suffix.lower() == ".json":
         try:
             job = json.loads(raw)
@@ -179,10 +185,16 @@ def load_script(path: str | Path) -> dict:
             raise AppError(f"{p.name} must contain one job object.")
     else:
         title = p.stem.replace("-", " ").replace("_", " ").title()
-        m = re.search(r"<(?:title|h1)[^>]*>(.*?)</(?:title|h1)>", raw, re.S | re.I)
+        body = raw
+        m = (re.search(r"<(h1)\b[^>]*>(.*?)</\1\s*>", raw, re.S | re.I)
+             or re.search(r"<(title)\b[^>]*>(.*?)</\1\s*>", raw, re.S | re.I))
         if m:
-            title = BeautifulSoup(m.group(1), "html.parser").get_text(" ", strip=True) or title
-        job = {"title": title, "body": raw}
+            title = BeautifulSoup(m.group(2), "html.parser").get_text(" ", strip=True) or title
+        # the title is announced in the greeting, so do not read the heading or <title> again
+        body = re.sub(r"<title\b[^>]*>.*?</title\s*>", " ", body, flags=re.S | re.I)
+        if m and m.group(1).lower() == "h1":
+            body = body.replace(m.group(0), " ", 1)
+        job = {"title": title, "body": body}
     title = str(job.get("title") or "").strip()
     body = html_to_text(str(job.get("body") or "")).strip()
     if not title:
@@ -197,7 +209,10 @@ def load_script(path: str | Path) -> dict:
 def split_scenes(job: dict, cfg: Settings) -> list[Scene]:
     intro = job.get("intro") or (f"Hello everyone and I wish you all a very good day. Hi, my name is {cfg.narrator} "
                                  f"and I welcome you to another interesting story: {job['title']}")
-    text = intro.rstrip(". ") + ".\n" + job["body"]
+    intro = intro.rstrip()
+    if not intro.rstrip("\"'”’)").endswith((".", "!", "?", "…")):
+        intro += "."
+    text = intro + "\n" + job["body"]
     count = len(text.split())
     if count > cfg.max_words:
         raise AppError(f"The script has {count} words; the limit is {cfg.max_words}.",
@@ -353,7 +368,21 @@ CONCEPTS = [
 ]
 BY_NAME = {c[0]: c for c in CONCEPTS}
 DEFAULT_ROTATION = ("nation", "village", "city", "vendor")
-PLACE_WORDS = {"philippines", "philippine", "manila", "filipino", "asia", "asian"}
+# A picture counts as Philippine only if its own description says so.
+PH_WORDS = set("""philippines philippine filipino filipinos filipina pilipinas pinoy manila quezon makati taguig pasig
+cebu cebuano davao iloilo bacolod negros panay cagayan zamboanga sibugay dipolog pagadian palawan luzon visayas
+mindanao baguio tarlac pampanga bulacan cavite laguna batangas rizal pangasinan ilocos vigan bicol albay legazpi
+leyte samar tacloban bohol siquijor dumaguete boracay aklan siargao surigao butuan cotabato marawi iligan mindoro
+marinduque romblon masbate catanduanes ifugao banaue benguet bukidnon camiguin batanes jeepney jeepneys""".split())
+FOREIGN_WORDS = set("""africa african kenya nigeria ghana uganda tanzania ethiopia egypt morocco senegal europe european
+england britain london france paris germany berlin italy rome spain madrid poland russia ukraine greece turkey usa
+america american canada mexico brazil peru colombia india indian pakistan bangladesh nepal china chinese japan japanese
+korea korean thailand bangkok vietnam hanoi cambodia laos myanmar indonesia bali jakarta malaysia singapore dubai
+arab australia""".split())
+# Real, identifiable officials must not illustrate lines about bribery, fear or poverty.
+OFFICIAL_WORDS = set("""president senator mayor governor congressman congresswoman secretary representative portrait
+duterte marcos aquino arroyo estrada robredo""".split())
+NOT_PICTURES = set("""map maps logo seal chart diagram flagmap coat poster stamp signature screenshot locator""".split())
 REJECT_TAGS = {"animation", "animated", "3d", "render", "cartoon", "greenscreen", "chroma", "christmas", "intro",
                "template", "particles", "abstract", "europe", "usa", "america", "london", "paris", "snow", "winter"}
 
@@ -362,12 +391,39 @@ def tag_words(*parts) -> set[str]:
     return set(w for w in re.split(r"[\W_\d]+", _meta_blob(*parts)) if w)
 
 
-def match_score(tags: set[str], must: set[str]) -> int:
+def match_score(tags: set[str], must: set[str], place: set[str] = frozenset()) -> int:
     """0 means the clip is not about this scene and must not be used."""
     if tags & REJECT_TAGS:
         return 0
     hits = len(tags & must)
-    return hits * 10 + (6 if tags & PLACE_WORDS else 0) if hits else 0
+    return hits * 10 + (6 if tags & place else 0) if hits else 0
+
+
+def is_philippine_story(place: str) -> bool:
+    words = tag_words(place)
+    return not words or bool(words & PH_WORDS)
+
+
+def local_score(tags: set[str], must: set[str]) -> int:
+    """For Philippine stories: 0 unless the picture is on subject AND says it is from the Philippines."""
+    if not tags & PH_WORDS or tags & FOREIGN_WORDS or tags & REJECT_TAGS:
+        return 0
+    hits = len(tags & (must - PH_WORDS - {"people", "crowd"}))
+    if not hits and must & PH_WORDS:  # general scenes: any Philippine view will do
+        hits = 1
+    return hits * 10 + 1 if hits else 0
+
+
+def free_license(name: str) -> bool:
+    words = re.sub(r"[-_]+", " ", name.lower()).split()
+    text = " ".join(words)
+    allowed = text.startswith(("cc0", "cc 0", "public domain", "cc by")) or words[:1] == ["pd"]
+    return allowed and not {"nc", "nd", "noncommercial", "noderivs", "noderivatives"} & set(words)
+
+
+def local_file_for(stem: str, index: int) -> bool:
+    """scene1, scene_01, clip-001 or 001 all mean scene 1."""
+    return bool(re.fullmatch(rf"(?:scene|clip)?[_\-\s]?0*{index + 1}", stem, re.I))
 
 
 def plan_visuals(scenes: list) -> None:
@@ -447,9 +503,11 @@ def _meta_blob(*parts) -> str:
 class Library:
     def __init__(self, cfg: Settings, tmp: Path, log, place: str):
         self.cfg, self.tmp, self.log, self.place = cfg, tmp, log, place or cfg.place
+        self.ph_only = is_philippine_story(self.place)
         self.used: set[str] = set()
         self.off: set[str] = set()
         self.fails: dict[str, int] = {}
+        self.misses: dict[str, int] = {}
         self.searches: dict[tuple, object] = {}
         self.pool: dict[str, list] = {}   # concept -> media already found, for relevant re-use
         self.recent: list = []
@@ -462,6 +520,8 @@ class Library:
         picture = BY_NAME[s.concept][4]
         also = "".join(f", with a hint of {BY_NAME[n][4]}" for n in s.extra[:1])
         shot = ("wide establishing shot", "medium shot", "close-up detail shot", "low-angle shot")[s.index % 4]
+        if self.ph_only:
+            place = "the Philippines, Southeast Asia, tropical Philippine houses, plants and streets"
         return (f"Cinematic documentary photograph, {shot}, in {place}: {picture}{also}. "
                 f"Ordinary anonymous {self.cfg.people} people where people appear, no famous or recognizable persons. "
                 "Natural light, realistic, no text, no captions, no logos, respectful.")
@@ -473,9 +533,29 @@ class Library:
             qs = BY_NAME[name][2]
             turn = s.index % len(qs)
             ordered = qs[turn:] + qs[:turn]
-            first = ordered[0] if "philippine" in ordered[0] or "manila" in ordered[0] else f"{ordered[0]} philippines"
-            out += [(first, name)] + [(q, name) for q in ordered[:2]]
+            if self.ph_only:
+                for q in ordered[:2]:
+                    q = " ".join(w for w in q.split() if w not in ("asia", "asian", "philippines", "philippine"))
+                    out.append((f"{q} philippines".strip(), name))
+            else:
+                # a story set elsewhere searches for its own place, never for the Philippines
+                here = re.sub(r"^the\s+", "", self.place.strip(), flags=re.I)
+                plain = [" ".join(w for w in q.split() if w not in ("philippines", "philippine", "manila", "asia", "asian"))
+                         for q in ordered[:2]]
+                plain = [q for q in plain if q] or ["street"]
+                out += [(f"{plain[0]} {here}".strip(), name)] + [(q, name) for q in plain]
+        if self.ph_only:  # still Philippine when the exact subject cannot be found
+            backups = [("philippines village", "village"), ("manila street", "city"), ("philippines market", "vendor"),
+                       ("philippines province", "village")]
+            turn = s.index % len(backups)
+            out += (backups[turn:] + backups[:turn])[:2]
         return list(dict.fromkeys(out))
+
+    def score(self, tags: set[str], concept: str) -> int:
+        must = BY_NAME[concept][3]
+        if self.ph_only:
+            return local_score(tags, must)
+        return match_score(tags, must, tag_words(self.place) - {"the", "rural"})
 
     def search(self, key: tuple, fn):
         if key not in self.searches:
@@ -485,13 +565,13 @@ class Library:
     def _out(self, s: Scene, ext: str) -> Path:
         return self.tmp / f"m{s.index:04d}{ext}"
 
-    def _take(self, s, path, kind, source, credit, weak: bool = False):
+    def _take(self, s, path, kind, source, credit):
         if kind == "video" and duration_of(path) < 1:
             raise RuntimeError("not a playable video")
         if kind == "still":
             with Image.open(path) as im:
                 im.load()
-        s.media, s.kind, s.source, s.credit, s.weak = path, kind, source, credit, weak
+        s.media, s.kind, s.source, s.credit = path, kind, source, credit
         return True
 
     def local_(self, s):
@@ -499,8 +579,7 @@ class Library:
         if not free:
             return False
 
-        pick = next((p for p in free if re.fullmatch(
-            rf"(?:scene|clip)?[_\-\s]?0*{s.index + 1}", p.stem, re.I)), None)
+        pick = next((p for p in free if local_file_for(p.stem, s.index)), None)
         if pick:
             self.used.add(str(pick))
             return self._take(s, pick,
@@ -538,6 +617,8 @@ class Library:
         ranked.sort(key=lambda x: -x[0])
         for score, key, url, credit in ranked[:3]:
             try:
+                if source == "commons":
+                    time.sleep(0.5)  # be polite to Wikimedia, which limits fast downloads
                 path = download(url, self._out(s, ext), max_mb=90)
                 self.used.add(key)
                 return self._take(s, path, kind, source, credit)
@@ -564,7 +645,7 @@ class Library:
                     continue
                 # Pexels describes a clip in its page address, e.g. /video/a-busy-street-market-123/
                 slug = str(v.get("url", "")).rstrip("/").rsplit("/", 1)[-1]
-                score = match_score(tag_words(slug, v.get("tags") or ""), BY_NAME[concept][3])
+                score = self.score(tag_words(slug, v.get("tags") or ""), concept)
                 if not score:
                     continue
                 best = min(files, key=lambda f: (f["width"] < w, abs(f["width"] - w)))
@@ -589,7 +670,7 @@ class Library:
                 files = [f for f in (v.get("videos") or {}).values() if f.get("url") and f.get("width")]
                 if key in self.used or not files or v.get("duration", 0) < 3:
                     continue
-                score = match_score(tag_words(v.get("tags", "")), BY_NAME[concept][3])
+                score = self.score(tag_words(v.get("tags", "")), concept)
                 if not score:
                     continue
                 best = min(files, key=lambda f: (f["width"] < w, abs(f["width"] - w)))
@@ -625,9 +706,11 @@ class Library:
                 key = f"photo{p.get('id')}"
                 if key in self.used:
                     continue
-                score = match_score(tag_words(p.get("alt", "")), BY_NAME[concept][3])
-                if score:
-                    ranked.append((score, key, p["src"]["large2x"],
+                score = self.score(tag_words(p.get("alt", ""), str(p.get("url", "")).rstrip("/").rsplit("/", 1)[-1]), concept)
+                src = p.get("src") or {}
+                link = src.get("large2x") or src.get("original") or src.get("large")
+                if score and link:
+                    ranked.append((score, key, link,
                                    f"Photo by {p.get('photographer')} on Pexels {p.get('url', '')}"))
             if self._first_good(s, "pexels_photo", "still", ".jpg", ranked):
                 return True
@@ -644,15 +727,16 @@ class Library:
                 info = (page.get("imageinfo") or [{}])[0]
                 meta = info.get("extmetadata", {})
                 lic = meta.get("LicenseShortName", {}).get("value", "")
-                low = lic.lower()
-                if not (low.startswith(("cc0", "public domain", "cc by")) and "nc" not in low and "nd" not in low):
+                if not free_license(lic):
                     continue
                 title = page.get("title", "")
                 if title in self.used or info.get("width", 0) < 900 or not info.get("thumburl"):
                     continue
-                score = match_score(tag_words(title.removeprefix("File:").rsplit(".", 1)[0],
-                                              meta.get("Categories", {}).get("value", "").replace("|", " ")),
-                                    BY_NAME[concept][3])
+                tags = tag_words(title.removeprefix("File:").rsplit(".", 1)[0],
+                                 meta.get("Categories", {}).get("value", "").replace("|", " "))
+                if tags & (OFFICIAL_WORDS | NOT_PICTURES):
+                    continue
+                score = self.score(tags, concept)
                 if not score:
                     continue
                 who = BeautifulSoup(meta.get("Artist", {}).get("value", "unknown"), "html.parser").get_text(" ", strip=True)
@@ -688,27 +772,32 @@ class Library:
         im.save(out)
         return self._take(s, out, "still", "card", "")
 
-    def agnes_clips(self, scenes: list[Scene]) -> dict[int, Path]:
+    def agnes_clips(self, scenes: list[Scene], cancel: threading.Event | None = None) -> dict[int, Path]:
         c = self.cfg
         if not c.agnes_ready:
             return {}
-        own = {p.stem.lstrip("0") for p in self.local} if "local" in c.sources else set()
-        open_ = [s for s in scenes if str(s.index + 1) not in own]
+        own = self.local if "local" in c.sources else []
+        open_ = [s for s in scenes if not any(local_file_for(p.stem, s.index) for p in own)]
         n = min(c.agnes_clips, len(open_))
         if n == 0:
             return {}
         chosen = [open_[int(i * len(open_) / n)] for i in range(n)]
         end, last, fails, made = time.time() + c.agnes_budget, 0.0, 0, {}
         head = {"Authorization": f"Bearer {c.agnes_key}"}
+        cancel = cancel or threading.Event()
+
+        def pause(seconds):
+            if cancel.wait(seconds):
+                raise InterruptedError("stopped")
         for s in chosen:
-            if time.time() >= end or fails >= 3:
+            if cancel.is_set() or time.time() >= end or fails >= 3:
                 break
             try:
                 wait = last + c.agnes_gap - time.time() if last else 0
                 if wait > 0:
                     if time.time() + wait >= end:
                         break
-                    time.sleep(wait)
+                    pause(wait)
                 w, h = c.size
 
                 def submit():
@@ -725,7 +814,7 @@ class Library:
                 except requests.HTTPError as e:
                     if e.response.status_code != 429 or time.time() + c.agnes_gap >= end:
                         raise
-                    time.sleep(c.agnes_gap)
+                    pause(c.agnes_gap)
                     last = time.time()
                     data = submit()
                 vid = data.get("video_id")
@@ -734,7 +823,7 @@ class Library:
                 stop = min(end, time.time() + c.agnes_clip_timeout)
                 url = None
                 while time.time() < stop and not url:
-                    time.sleep(c.agnes_poll)
+                    pause(c.agnes_poll)
                     try:
                         body = get(f"{c.agnes_base}/agnesapi", headers=head, timeout=30,
                                    params={"video_id": vid, "model_name": c.agnes_model}).json()
@@ -758,6 +847,8 @@ class Library:
                     raise RuntimeError("clip is not playable")
                 made[s.index], fails = path, 0
                 self.log(f"Agnes clip {len(made)}/{n} ready (scene {s.index + 1})")
+            except InterruptedError:
+                break
             except Exception as e:
                 fails += 1
                 self.log(f"Agnes failed on scene {s.index + 1}: {_short(e)}")
@@ -767,12 +858,20 @@ class Library:
         return made
 
     def fetch(self, s: Scene) -> None:
-        for name in self.cfg.sources:
+        order = list(self.cfg.sources)
+        if self.ph_only and "commons" in order and "cloudflare" in order:
+            order.remove("commons")
+            order.insert(order.index("cloudflare"), "commons")
+        for name in order:
             if name in ("agnes", "card") or name in self.off:
                 continue
             method = getattr(self, "local_" if name == "local" else name)
             try:
-                if retry(name, lambda: method(s), self.cfg, self.log):
+                found = retry(name, lambda: method(s), self.cfg, self.log)
+                self.misses[name] = 0 if found else self.misses.get(name, 0) + 1
+                if self.misses[name] == 25 and name != "local":
+                    self.log(f"{name}: nothing suitable for the last 25 tries")
+                if found:
                     self.fails[name] = 0
                     self.pool.setdefault(s.concept, []).append((s.media, s.kind, s.source, s.credit))
                     self.recent.append(s.media)
@@ -964,7 +1063,7 @@ def render_scene(s: Scene, cfg: Settings, tmp: Path, prev_tail: Path | None) -> 
             for frame in frames_in:
                 p.stdin.write(frame.tobytes())
             p.stdin.close()
-        except (BrokenPipeError, OSError):
+        except OSError:  # includes a broken pipe; the exit code is checked below
             pass
         except BaseException:
             p.kill()
@@ -978,7 +1077,10 @@ def render_scene(s: Scene, cfg: Settings, tmp: Path, prev_tail: Path | None) -> 
 
 
 def render_all(scenes: list, cfg: Settings, tmp: Path, lib, progress, log) -> list[Path]:
-    workers = int(os.getenv("RENDER_WORKERS") or 0) or max(1, min(4, os.cpu_count() or 1))
+    raw = os.getenv("RENDER_WORKERS", "").strip()
+    if raw and not raw.isdigit():
+        raise AppError(f"RENDER_WORKERS must be a whole number, but it is {raw!r}.")
+    workers = int(raw or 0) or max(1, min(4, os.cpu_count() or 1))
     with ThreadPoolExecutor(max_workers=workers) as threads:
         tails = list(threads.map(lambda s: make_tail(s, cfg, tmp), scenes))
     log(f"Rendering {len(scenes)} scenes, {workers} at a time")
@@ -997,10 +1099,23 @@ def render_all(scenes: list, cfg: Settings, tmp: Path, lib, progress, log) -> li
             if done % 5 == 0 or done == len(scenes):
                 left = (time.time() - start) / done * (len(scenes) - done)
                 log(f"rendered {done}/{len(scenes)} scenes, about {left / 60:.0f} min left")
+    redo = set()
     for s, e in failed:
         log(f"Scene {s.index + 1}: {s.source} file could not be rendered; using a title card ({str(e)[:120]})")
         lib.card(s)
-        segments[s.index] = render_scene(s, cfg, tmp, tails[s.index - 1] if s.index else None)
+        tails[s.index] = make_tail(s, cfg, tmp)
+        redo.add(s.index)
+        if s.index + 1 < len(scenes):
+            redo.add(s.index + 1)  # its opening dissolve used the broken picture
+    for i in sorted(redo):
+        prev = tails[i - 1] if i else None
+        try:
+            segments[i] = render_scene(scenes[i], cfg, tmp, prev)
+        except (AppError, OSError):
+            if scenes[i].source == "card":
+                raise
+            lib.card(scenes[i])
+            segments[i] = render_scene(scenes[i], cfg, tmp, prev)
     return segments
 
 
@@ -1090,20 +1205,25 @@ def generate(source: str | Path, cfg: Settings,
             log(f"MAX_MB={cfg.max_mb:g} allows only {cfg._kbps} kbps for "
                 f"{total / 60:.0f} minutes; pictures will look soft")
         lib = Library(cfg, tmp, log, job_info["place"])
+        cancel = threading.Event()
         with ThreadPoolExecutor(max_workers=1) as pool:
-            ai = pool.submit(lib.agnes_clips, scenes)
-            for i, s in enumerate(scenes):
-                lib.fetch(s)
-                progress("Footage and pictures", i + 1, len(scenes))
-            if cfg.agnes_ready:
-                log("Waiting for AI video clips")
-            src_rank = {name: i for i, name in enumerate(cfg.sources)}
-            agnes_rank = src_rank.get("agnes", 999)
-            for index, path in ai.result().items():
-                s = scenes[index]
-                if s.source != "local" and agnes_rank < src_rank.get(s.source, 999):
-                    s.media, s.kind, s.source = path, "video", "agnes"
-                    s.credit = f"AI-generated video ({cfg.agnes_model})"
+            ai = pool.submit(lib.agnes_clips, scenes, cancel)
+            try:
+                for i, s in enumerate(scenes):
+                    lib.fetch(s)
+                    progress("Footage and pictures", i + 1, len(scenes))
+                if cfg.agnes_ready:
+                    log("Waiting for AI video clips")
+                src_rank = {name: i for i, name in enumerate(cfg.sources)}
+                agnes_rank = src_rank.get("agnes", 999)
+                for index, path in ai.result().items():
+                    s = scenes[index]
+                    if s.source != "local" and agnes_rank < src_rank.get(s.source, 999):
+                        s.media, s.kind, s.source = path, "video", "agnes"
+                        s.credit = f"AI-generated video ({cfg.agnes_model})"
+            except BaseException:
+                cancel.set()  # otherwise leaving this block would wait for the whole AI time budget
+                raise
         segments = render_all(scenes, cfg, tmp, lib, progress, log)
         log("Joining the scenes and mixing the sound")
         assemble(segments, scenes, cfg, tmp, out)
