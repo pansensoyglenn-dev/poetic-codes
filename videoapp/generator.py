@@ -29,7 +29,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-07-closing"
+GENERATOR_VERSION = "2026-12-07-closing-abroad"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 STOP = set("""a an and are as at be because been but by can could do does for from had has have he her here his how i if in into
@@ -85,6 +85,7 @@ class Scene:
     credit: str = ""
     concept: str = "nation"
     extra: list = field(default_factory=list)
+    abroad: str = ""      # a scene about another country (Vietnam...) in a Philippine story
     spoken: str = ""      # what the voice says when it differs from the caption text
     hold: float = 0.0     # extra seconds to stay on the last picture
 
@@ -417,6 +418,41 @@ REJECT_TAGS = {"animation", "animated", "3d", "render", "cartoon", "greenscreen"
                "template", "particles", "abstract", "europe", "usa", "america", "london", "paris", "snow", "winter"}
 
 
+# Scenes about another country may show that country, even inside a Philippine story.
+# key: (name for searches, words in the narration, words a picture's own description must contain)
+COUNTRIES = {
+    "vietnam": ("Vietnam", {"vietnam", "vietnamese", "hanoi", "saigon"},
+                {"vietnam", "vietnamese", "hanoi", "saigon", "halong", "danang", "hue", "mekong"}),
+    "indonesia": ("Indonesia", {"indonesia", "indonesian", "jakarta", "suharto", "sulawesi", "java"},
+                  {"indonesia", "indonesian", "jakarta", "java", "javanese", "sulawesi", "bali", "sumatra",
+                   "surabaya", "bandung", "borneo"}),
+    "malaysia": ("Malaysia", {"malaysia", "malaysian", "kuala", "penang"},
+                 {"malaysia", "malaysian", "kuala", "lumpur", "penang", "johor", "selangor", "malacca"}),
+    "thailand": ("Thailand", {"thailand", "thai", "bangkok"}, {"thailand", "thai", "bangkok", "phuket", "chiang"}),
+    "singapore": ("Singapore", {"singapore"}, {"singapore"}),
+    "china": ("China", {"china", "chinese", "beijing", "shanghai"}, {"china", "chinese", "beijing", "shanghai"}),
+    "japan": ("Japan", {"japan", "japanese", "tokyo"}, {"japan", "japanese", "tokyo", "osaka", "kyoto"}),
+    "korea": ("Korea", {"korea", "korean", "seoul"}, {"korea", "korean", "seoul"}),
+}
+
+
+def abroad_of(text: str, before: str = "") -> str:
+    """The foreign country a scene is about, or '' for the Philippines or no particular place.
+
+    A country counts when the scene names it twice or opens with it. A scene that names no country strongly, and
+    says nothing about the Philippines, carries on with the country of the scene before it."""
+    words = re.findall(r"[a-z]+", text.lower())
+    if any(w in PH_WORDS for w in words):
+        return ""
+    named = {key: sum(w in said for w in words) for key, (_n, said, _t) in COUNTRIES.items()}
+    named = {k: n for k, n in named.items() if n}
+    if len(named) == 1:
+        key, n = next(iter(named.items()))
+        if n >= 2 or any(w in COUNTRIES[key][1] for w in words[:8]):
+            return key
+    return before   # no country, several countries, or only a passing mention
+
+
 def tag_words(*parts) -> set[str]:
     return set(w for w in re.split(r"[\W_\d]+", _meta_blob(*parts)) if w)
 
@@ -442,6 +478,17 @@ def local_score(tags: set[str], must: set[str]) -> int:
     if not hits and must & PH_WORDS:  # general scenes: any Philippine view will do
         hits = 1
     return hits * 10 + 1 if hits else 0
+
+
+def abroad_score(tags: set[str], must: set[str], country: str) -> int:
+    """A picture for a foreign scene must say it is from that country, and from no other place."""
+    own = COUNTRIES[country][2]
+    if not tags & own or tags & PH_WORDS or tags & REJECT_TAGS:
+        return 0
+    if tags & (FOREIGN_WORDS - own):
+        return 0
+    hits = len(tags & (must - {"people", "crowd"})) or 1   # a general view of the country will do
+    return hits * 10 + 1
 
 
 def free_license(name: str) -> bool:
@@ -473,6 +520,7 @@ def plan_visuals(scenes: list) -> None:
         if not pick:
             pick = last or DEFAULT_ROTATION[s.index % len(DEFAULT_ROTATION)]
         s.concept = pick
+        s.abroad = abroad_of(s.text, scenes[s.index - 1].abroad if s.index else "")
         s.extra = [n for n in names if n != pick][:2]
         recent.append(pick)
         last = pick
@@ -542,16 +590,26 @@ class Library:
         self.searches: dict[tuple, object] = {}
         self.pool: dict[str, list] = {}   # concept -> media already found, for relevant re-use
         self.recent: list = []
+        self.cur: Scene | None = None
         root = Path(cfg.footage_dir)
         self.local = sorted(p for p in root.rglob("*") if p.suffix.lower() in VIDEO_EXT | IMAGE_EXT) if root.is_dir() else []
+
+    def ph(self, s) -> bool:
+        """Philippine footage rules apply to this scene."""
+        return self.ph_only and not (s is not None and s.abroad)
+
+    def pkey(self, name: str, s: Scene) -> str:
+        return f"{name}@{s.abroad}" if self.ph_only and s.abroad else name
 
     def prompt(self, s: Scene) -> str:
         # Built from the subject, never from raw narration, so real people are not named or imitated.
         place = self.place or "the Philippines"
+        if self.ph_only and s.abroad:
+            place = COUNTRIES[s.abroad][0]
         picture = BY_NAME[s.concept][4]
         also = "".join(f", with a hint of {BY_NAME[n][4]}" for n in s.extra[:1])
         shot = ("wide establishing shot", "medium shot", "close-up detail shot", "low-angle shot")[s.index % 4]
-        if self.ph_only:
+        if self.ph(s):
             place = "the Philippines, Southeast Asia, tropical Philippine houses, plants and streets"
         return (f"Cinematic documentary photograph, {shot}, in {place}: {picture}{also}. "
                 f"Ordinary anonymous {self.cfg.people} people where people appear, no famous or recognizable persons. "
@@ -564,18 +622,18 @@ class Library:
             qs = BY_NAME[name][2]
             turn = s.index % len(qs)
             ordered = qs[turn:] + qs[:turn]
-            if self.ph_only:
+            if self.ph(s):
                 for q in ordered[:2]:
                     q = " ".join(w for w in q.split() if w not in ("asia", "asian", "philippines", "philippine"))
                     out.append((f"{q} philippines".strip(), name))
             else:
                 # a story set elsewhere searches for its own place, never for the Philippines
-                here = re.sub(r"^the\s+", "", self.place.strip(), flags=re.I)
+                here = COUNTRIES[s.abroad][0] if self.ph_only and s.abroad else re.sub(r"^the\s+", "", self.place.strip(), flags=re.I)
                 plain = [" ".join(w for w in q.split() if w not in ("philippines", "philippine", "manila", "asia", "asian"))
                          for q in ordered[:2]]
                 plain = [q for q in plain if q] or ["street"]
                 out += [(f"{plain[0]} {here}".strip(), name)] + [(q, name) for q in plain]
-        if self.ph_only:  # still Philippine when the exact subject cannot be found
+        if self.ph(s):  # still Philippine when the exact subject cannot be found
             backups = [("philippines village", "village"), ("manila street", "city"), ("philippines market", "vendor"),
                        ("philippines province", "village")]
             turn = s.index % len(backups)
@@ -584,6 +642,8 @@ class Library:
 
     def score(self, tags: set[str], concept: str) -> int:
         must = BY_NAME[concept][3]
+        if self.ph_only and self.cur is not None and self.cur.abroad:
+            return abroad_score(tags, must, self.cur.abroad)
         if self.ph_only:
             return local_score(tags, must)
         return match_score(tags, must, tag_words(self.place) - {"the", "rural"})
@@ -780,7 +840,7 @@ class Library:
     def reuse(self, s):
         """Better to show a fitting picture twice than an unrelated one once."""
         for name in [s.concept, *s.extra]:
-            options = [m for m in self.pool.get(name, []) if m[0] not in self.recent[-8:]]
+            options = [m for m in self.pool.get(self.pkey(name, s), []) if m[0] not in self.recent[-8:]]
             if options:
                 s.media, s.kind, s.source, s.credit = options[s.index % len(options)]
                 return True
@@ -889,6 +949,7 @@ class Library:
         return made
 
     def fetch(self, s: Scene) -> None:
+        self.cur = s
         order = list(self.cfg.sources)
         if self.ph_only and "commons" in order and "cloudflare" in order:
             order.remove("commons")
@@ -904,7 +965,7 @@ class Library:
                     self.log(f"{name}: nothing suitable for the last 25 tries")
                 if found:
                     self.fails[name] = 0
-                    self.pool.setdefault(s.concept, []).append((s.media, s.kind, s.source, s.credit))
+                    self.pool.setdefault(self.pkey(s.concept, s), []).append((s.media, s.kind, s.source, s.credit))
                     self.recent.append(s.media)
                     return
             except Exception as e:
