@@ -62,7 +62,7 @@ NEXT_LEADS = ["Now the next part.", "Let's continue.", "And now, the rest of the
 SKIP_TAGS = {"script", "style", "button", "svg", "i", "nav", "form", "input", "textarea", "select", "iframe",
              "noscript", "canvas", "audio", "video", "footer", "header"}
 SKIP_CLASS = re.compile(r"(^|\s)(tags|desc-meta|code-header|code-actions|section-label|hero|nav-bar|toc|ad-slot|"
-                        r"quiz|runner|output|output-panel|console|breadcrumb|ad-container|ad-label|faq-toggle)(\s|$)")
+                        r"quiz|runner|output|output-panel|console|breadcrumb|ad-container|ad-label|faq-toggle|line-notes)(\s|$)")
 SKIP_SECTION = re.compile(r"quiz|knowledge|question|comment|share|newsletter|subscribe|related|footer|follow|social|connect|\btoc\b|table of contents", re.I)
 EMOJI = re.compile("[\U00010000-\U0010ffff\u2300-\u23ff\u2600-\u27bf\u2b00-\u2bff\u2190-\u21ff\ufe0f\u200d]")
 
