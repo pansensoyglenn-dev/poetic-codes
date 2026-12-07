@@ -29,7 +29,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-06-reviewed"
+GENERATOR_VERSION = "2026-12-07-closing"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 STOP = set("""a an and are as at be because been but by can could do does for from had has have he her here his how i if in into
@@ -85,6 +85,8 @@ class Scene:
     credit: str = ""
     concept: str = "nation"
     extra: list = field(default_factory=list)
+    spoken: str = ""      # what the voice says when it differs from the caption text
+    hold: float = 0.0     # extra seconds to stay on the last picture
 
 
 # ---------------------------------------------------------------- helpers
@@ -203,7 +205,8 @@ def load_script(path: str | Path) -> dict:
         raise AppError("The script is empty or too short.", "Provide at least a few sentences in the body.")
     loc = job.get("location")
     place = (loc.get("name") if isinstance(loc, dict) else loc) or ""
-    return {"title": title, "body": body, "intro": str(job.get("intro") or "").strip(), "place": str(place).strip()}
+    return {"title": title, "body": body, "intro": str(job.get("intro") or "").strip(),
+            "outro": (False if job.get("outro") is False else str(job.get("outro") or "").strip()), "place": str(place).strip()}
 
 
 def split_scenes(job: dict, cfg: Settings) -> list[Scene]:
@@ -248,7 +251,34 @@ def split_scenes(job: dict, cfg: Settings) -> list[Scene]:
             flush()
 
     flush()
-    return [Scene(i, t) for i, t in enumerate(scenes)]
+    out = [Scene(i, t) for i, t in enumerate(scenes)]
+    out.extend(closing_scenes(job, cfg, len(out)))
+    return out
+
+
+SIGN_OFF = ("This has been Glenn Junsay Pansensoy. For more stories and lessons, visit Poetic Codes at "
+            "poetic-codes.pages.dev, and Poetic Bytes at poetic-bytes.vercel.app. "
+            "Until next time, take care, and keep learning.")
+
+
+def closing_scenes(job: dict, cfg: Settings, start: int) -> list[Scene]:
+    """A closing narration, then the sign-off that points viewers to both websites."""
+    title = job["title"].strip().rstrip(".!?")
+    outro = job.get("outro")
+    if outro is False:
+        return []
+    body = str(outro or "").strip() or (
+        f"And so our story, {title}, comes to its quiet close. "
+        "Every place, every name and every hard-won change we have remembered today is a thread "
+        "in a much larger tapestry, and by watching, you have helped keep that thread alive. "
+        "Carry it with you. Share it with someone who has not heard it yet, and ask what it still has to teach us. "
+        "Thank you for spending this time with me.")
+    scenes = [Scene(start, body)]
+    sign = Scene(start + 1, SIGN_OFF, hold=3.0)
+    sign.spoken = (SIGN_OFF.replace("poetic-codes.pages.dev", "poetic codes dot pages dot dev")
+                   .replace("poetic-bytes.vercel.app", "poetic bytes dot vercel dot app"))
+    scenes.append(sign)
+    return scenes
 
 
 def keywords(text: str, n: int = 4) -> str:
@@ -451,13 +481,14 @@ def plan_visuals(scenes: list) -> None:
 # ---------------------------------------------------------------- narration
 def synth(scene: Scene, cfg: Settings, tmp: Path, log) -> None:
     wav = tmp / f"a{scene.index:04d}.wav"
+    say = scene.spoken or scene.text
     if cfg.tts == "silent":
-        secs = max(1.2, len(scene.text.split()) / 2.6)
+        secs = max(1.2, len(say.split()) / 2.6)
         run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"anullsrc=r={RATE}:cl=mono", "-t", f"{secs:.3f}",
              "-c:a", "pcm_s16le", wav], "Making silence")
     elif cfg.tts == "espeak":
         raw = tmp / f"a{scene.index:04d}.es.wav"
-        run(["espeak-ng", "-s", "155", "-w", raw, "--", scene.text], "Narration (espeak)")
+        run(["espeak-ng", "-s", "155", "-w", raw, "--", say], "Narration (espeak)")
         run(["ffmpeg", "-y", "-v", "error", "-i", raw, "-ar", RATE, "-ac", "1", "-c:a", "pcm_s16le", wav], "Converting voice")
     else:
         mp3 = tmp / f"a{scene.index:04d}.mp3"
@@ -467,7 +498,7 @@ def synth(scene: Scene, cfg: Settings, tmp: Path, log) -> None:
             mp3.unlink(missing_ok=True)
 
             async def go():
-                await asyncio.wait_for(edge_tts.Communicate(scene.text, cfg.voice, rate=cfg.rate).save(str(mp3)), 90)
+                await asyncio.wait_for(edge_tts.Communicate(say, cfg.voice, rate=cfg.rate).save(str(mp3)), 90)
             asyncio.run(go())
             if not mp3.is_file() or mp3.stat().st_size < 500:
                 raise RuntimeError("the voice service returned no audio")
@@ -478,7 +509,7 @@ def synth(scene: Scene, cfg: Settings, tmp: Path, log) -> None:
             raise AppError(f"Narration failed on scene {scene.index + 1}: {_short(e)}",
                            "Check the voice name and connection, or use --tts espeak for a robotic offline voice.")
         run(["ffmpeg", "-y", "-v", "error", "-i", mp3, "-ar", RATE, "-ac", "1", "-c:a", "pcm_s16le", wav], "Converting voice")
-    secs = duration_of(wav) + 0.35
+    secs = duration_of(wav) + 0.35 + scene.hold
     scene.frames = max(int(math.ceil(secs * cfg.fps)), cfg.fps)
     exact = tmp / f"a{scene.index:04d}.fit.wav"
     samples = round(scene.frames * RATE / cfg.fps)
