@@ -1,0 +1,7 @@
+{
+  "jobId": "1796602816823",
+  "status": "failed",
+  "attempts": 1,
+  "error": "Video is 38 MB, too big to store in the repo (limit 24 MB for Cloudflare Pages).",
+  "title": "python-sibugay-buyers-gui"
+}
