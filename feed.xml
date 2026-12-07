@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>python-sibugay-buyers-gui</title>
+    <link>https://poetic-codes.pages.dev/articles/python-sibugay-buyers-gui.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-sibugay-buyers-gui.html</guid>
+    <pubDate>Mon, 07 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>Build a Python Tkinter and SQLite app that matches Zamboanga Sibugay coconut and rice farmers with buyers, explained line by line.</description>
+  </item>
+  <item>
     <title>The Chain That Binds: Poverty, Power, and Loyalty in the Philippines</title>
     <link>https://poetic-codes.pages.dev/articles/the-chain-that-binds-poverty-power-and-loyalty-in-the-philippines.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/the-chain-that-binds-poverty-power-and-loyalty-in-the-philippines.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Sat, 31 Oct 2026 12:00:00 GMT</pubDate>
     <category>Global Politics</category>
     <description>Israel's election deadlocked: Netanyahu 53 seats, Eisenkot 48, Arab parties decisive.</description>
-  </item>
-  <item>
-    <title>China Market Collapse: AI Boom's $2.4 Trillion Reckoning</title>
-    <link>https://poetic-codes.pages.dev/articles/china-market-collapse-ai-boom-s-2-4-trillion-reckoning.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/china-market-collapse-ai-boom-s-2-4-trillion-reckoning.html</guid>
-    <pubDate>Sat, 31 Oct 2026 12:00:00 GMT</pubDate>
-    <category>Global Politics</category>
-    <description>China's AI stock rally collapsed, erasing $480 billion—but the economy still grows.</description>
   </item>
 </channel>
 </rss>
