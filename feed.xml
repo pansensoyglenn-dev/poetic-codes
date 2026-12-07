@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Python Tkinter Temperature Converter: Build It Line by Line</title>
+    <link>https://poetic-codes.pages.dev/articles/python-tkinter-temperature-converter-build-it-line-by-line.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-tkinter-temperature-converter-build-it-line-by-line.html</guid>
+    <pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>Build a Python Tkinter temperature converter with input checks and clear errors, explained line by line for beginners.</description>
+  </item>
+  <item>
     <title>A Balanced Perspective on Family Obligations, Marriage, Governance, and Economic Development in the Philippines</title>
     <link>https://poetic-codes.pages.dev/articles/a-balanced-perspective-on-family-obligations-marriage-governance-and-economic-development-in-the-philippines.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/a-balanced-perspective-on-family-obligations-marriage-governance-and-economic-development-in-the-philippines.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Sun, 01 Nov 2026 12:00:00 GMT</pubDate>
     <category>Culture</category>
     <description>From anito to aswang: how Filipino spirits survived colonialism and faith.</description>
-  </item>
-  <item>
-    <title>Philippines Falling Behind: Wages, Commutes, Survival</title>
-    <link>https://poetic-codes.pages.dev/articles/philippines-falling-behind-wages-commutes-survival.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/philippines-falling-behind-wages-commutes-survival.html</guid>
-    <pubDate>Sat, 31 Oct 2026 12:00:00 GMT</pubDate>
-    <category>Local Politics</category>
-    <description>Filipinos work hard yet survive on low wages and brutal commutes.</description>
   </item>
 </channel>
 </rss>
