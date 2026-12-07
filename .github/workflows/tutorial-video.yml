@@ -49,6 +49,7 @@ jobs:
       TITLE: ${{ github.event.inputs.title || '' }}
       FORCE: ${{ github.event.inputs.redo == 'yes' && '1' || '0' }}
       SPLIT: ${{ github.event.inputs.split || 'auto' }}
+      MAX_WORDS: "6000"
 
     steps:
       - name: Checkout
