@@ -29,7 +29,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-07-closing-abroad"
+GENERATOR_VERSION = "2026-12-07-varied"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 STOP = set("""a an and are as at be because been but by can could do does for from had has have he her here his how i if in into
@@ -580,8 +580,10 @@ def _meta_blob(*parts) -> str:
 
 
 class Library:
-    def __init__(self, cfg: Settings, tmp: Path, log, place: str):
+    def __init__(self, cfg: Settings, tmp: Path, log, place: str, seed: str = ""):
         self.cfg, self.tmp, self.log, self.place = cfg, tmp, log, place or cfg.place
+        # Two stories on the same subject must not get the same pictures: each story shuffles its own choices.
+        self.seed = int(hashlib.sha256(seed.encode()).hexdigest()[:8], 16) if seed else 0
         self.ph_only = is_philippine_story(self.place)
         self.used: set[str] = set()
         self.off: set[str] = set()
@@ -620,7 +622,7 @@ class Library:
         out = []
         for name in [s.concept, *s.extra[:1]]:
             qs = BY_NAME[name][2]
-            turn = s.index % len(qs)
+            turn = (s.index + self.seed) % len(qs)
             ordered = qs[turn:] + qs[:turn]
             if self.ph(s):
                 for q in ordered[:2]:
@@ -636,7 +638,7 @@ class Library:
         if self.ph(s):  # still Philippine when the exact subject cannot be found
             backups = [("philippines village", "village"), ("manila street", "city"), ("philippines market", "vendor"),
                        ("philippines province", "village")]
-            turn = s.index % len(backups)
+            turn = (s.index + self.seed) % len(backups)
             out += (backups[turn:] + backups[:turn])[:2]
         return list(dict.fromkeys(out))
 
@@ -706,6 +708,10 @@ class Library:
     def _first_good(self, s, source, kind, ext, ranked):
         """ranked: (score, key, url, credit). Download the best one that works."""
         ranked.sort(key=lambda x: -x[0])
+        if ranked:   # among equally good pictures, take a different one for each story and scene
+            near = [r for r in ranked if r[0] >= ranked[0][0] - 5]
+            k = (self.seed + s.index) % len(near)
+            ranked = near[k:] + near[:k] + ranked[len(near):]
         for score, key, url, credit in ranked[:3]:
             try:
                 if source == "commons":
@@ -1296,7 +1302,7 @@ def generate(source: str | Path, cfg: Settings,
         if cfg._kbps and cfg._kbps < 900:
             log(f"MAX_MB={cfg.max_mb:g} allows only {cfg._kbps} kbps for "
                 f"{total / 60:.0f} minutes; pictures will look soft")
-        lib = Library(cfg, tmp, log, job_info["place"])
+        lib = Library(cfg, tmp, log, job_info["place"], job_info["title"])
         cancel = threading.Event()
         with ThreadPoolExecutor(max_workers=1) as pool:
             ai = pool.submit(lib.agnes_clips, scenes, cancel)
