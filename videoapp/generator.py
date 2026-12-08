@@ -1,6 +1,3 @@
-"""Core engine: script -> narration -> moving pictures -> captioned H.264/AAC MP4."""
-from __future__ import annotations
-
 import asyncio
 import base64
 import hashlib
@@ -29,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-07-varied"
+GENERATOR_VERSION = "2026-12-08-narration-match"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 STOP = set("""a an and are as at be because been but by can could do does for from had has have he her here his how i if in into
@@ -88,6 +85,7 @@ class Scene:
     abroad: str = ""      # a scene about another country (Vietnam...) in a Philippine story
     spoken: str = ""      # what the voice says when it differs from the caption text
     hold: float = 0.0     # extra seconds to stay on the last picture
+    visual_terms: list = field(default_factory=list)  # concrete words from this scene's narration
 
 
 # ---------------------------------------------------------------- helpers
@@ -214,7 +212,7 @@ def split_scenes(job: dict, cfg: Settings) -> list[Scene]:
     intro = job.get("intro") or (f"Hello everyone and I wish you all a very good day. Hi, my name is {cfg.narrator} "
                                  f"and I welcome you to another interesting story: {job['title']}")
     intro = intro.rstrip()
-    if not intro.rstrip("\"'”’)").endswith((".", "!", "?", "…")):
+    if not intro.rstrip("\"'ââ)").endswith((".", "!", "?", "â¦")):
         intro += "."
     text = intro + "\n" + job["body"]
     count = len(text.split())
@@ -231,13 +229,13 @@ def split_scenes(job: dict, cfg: Settings) -> list[Scene]:
             buf.clear()
 
     for para in filter(None, (re.sub(r"\s+", " ", x).strip() for x in text.split("\n"))):
-        for sent in re.split(r"(?<=[.!?…])[\"”’)]*\s+(?=\S)", para):
+        for sent in re.split(r"(?<=[.!?â¦])[\"ââ)]*\s+(?=\S)", para):
             words = sent.split()
             while len(words) > target * 2:
                 window = words[: target + 10]
                 cut = next(
                     (i + 1 for i in range(len(window) - 1, 8, -1)
-                     if window[i].endswith((",", ";", ":", "—", "–"))),
+                     if window[i].endswith((",", ";", ":", "â", "â"))),
                     target
                 )
                 flush()
@@ -282,7 +280,13 @@ def closing_scenes(job: dict, cfg: Settings, start: int) -> list[Scene]:
     return scenes
 
 
-def keywords(text: str, n: int = 4) -> str:
+def keywords(text: str, n: int = 6) -> str:
+    """Extract the most visually useful words from a scene's narration.
+
+    Prefers concrete visual nouns (from VISUAL_BOOST), proper names, and early
+    content words. Used both for local-file matching and to enrich stock-search
+    queries so footage tracks the spoken line more closely.
+    """
     raw = re.findall(r"[A-Za-z][A-Za-z'-]{2,}", text)
     words = [w for w in raw
              if w.lower() not in STOP and w.lower() not in ABSTRACT]
@@ -299,13 +303,37 @@ def keywords(text: str, n: int = 4) -> str:
 
     def rank(w: str) -> tuple:
         low = w.lower()
-        visual = 2 if low in VISUAL_BOOST else 0
-        proper = 1 if w[0].isupper() else 0
-        return (visual + proper, -seen.index(w))
+        visual = 3 if low in VISUAL_BOOST else 0
+        proper = 2 if w[0].isupper() else 0
+        # slight preference for words that appear early (they are usually the subject)
+        position = max(0, 8 - seen.index(w))
+        return (visual + proper + position // 3, -seen.index(w))
 
     winners = set(w for w, _ in sorted(((w, rank(w)) for w in seen), key=lambda x: x[1], reverse=True)[:n])
     ordered = [w for w in seen if w in winners]
     return " ".join(ordered)
+
+
+def scene_visual_terms(text: str, limit: int = 5) -> list[str]:
+    """Return a short list of concrete search terms drawn from the narration itself.
+
+    These are injected into stock queries and AI prompts so the picture is driven
+    by what is actually being said, not only by the high-level concept bucket.
+    """
+    # Extra weak verbs/adjectives that rarely help a visual search.
+    weak = {"signed", "new", "old", "said", "says", "told", "called", "known",
+            "began", "ended", "made", "took", "gave", "came", "went", "still",
+            "already", "almost", "nearly", "quite", "rather", "really"}
+    kw = keywords(text, n=limit + 4)
+    terms = []
+    for t in kw.split():
+        low = t.lower()
+        if len(t) <= 2 or low in ABSTRACT or low in weak:
+            continue
+        terms.append(t)
+        if len(terms) >= limit:
+            break
+    return terms
 
 
 
@@ -504,15 +532,25 @@ def local_file_for(stem: str, index: int) -> bool:
 
 
 def plan_visuals(scenes: list) -> None:
-    """Give every scene a concrete subject. Scenes with no clear subject stay on the recent one."""
+    """Give every scene a concrete subject and extract narration-specific visual terms.
+
+    Scenes with no clear subject stay on the recent one. The extracted terms are
+    later mixed into stock-search queries and AI prompts so the picture tracks
+    the spoken words more closely than a pure concept label would allow.
+    """
     recent: list[str] = []
     last = ""
     for s in scenes:
         found = []
+        # Look at the whole scene, but give extra weight when a concept appears in the first half
+        # (usually the subject of the sentence being spoken).
+        half = s.text[: max(40, len(s.text) // 2)]
         for order, (name, rx, *_rest) in enumerate(CONCEPTS):
             hits = len(rx.findall(s.text))
             if hits:
-                weight = hits * (1 if name in ("nation", "city", "village", "home", "power") else 2)
+                early = 1 if rx.search(half) else 0
+                # Prefer more specific concepts over broad ones when both match.
+                weight = hits * (1 if name in ("nation", "city", "village", "home", "power") else 2) + early
                 found.append((-weight, order, name))
         names = [n for _, _, n in sorted(found)]
         fresh = [n for n in names if n not in recent[-2:]]
@@ -522,6 +560,8 @@ def plan_visuals(scenes: list) -> None:
         s.concept = pick
         s.abroad = abroad_of(s.text, scenes[s.index - 1].abroad if s.index else "")
         s.extra = [n for n in names if n != pick][:2]
+        # Store concrete terms from this scene's own narration for later search enrichment.
+        s.visual_terms = scene_visual_terms(s.text, limit=5)
         recent.append(pick)
         last = pick
 
@@ -604,7 +644,8 @@ class Library:
         return f"{name}@{s.abroad}" if self.ph_only and s.abroad else name
 
     def prompt(self, s: Scene) -> str:
-        # Built from the subject, never from raw narration, so real people are not named or imitated.
+        # Built from the subject + concrete terms from the narration.
+        # Never copy raw proper names of living officials so we do not imitate real people.
         place = self.place or "the Philippines"
         if self.ph_only and s.abroad:
             place = COUNTRIES[s.abroad][0]
@@ -613,17 +654,52 @@ class Library:
         shot = ("wide establishing shot", "medium shot", "close-up detail shot", "low-angle shot")[s.index % 4]
         if self.ph(s):
             place = "the Philippines, Southeast Asia, tropical Philippine houses, plants and streets"
-        return (f"Cinematic documentary photograph, {shot}, in {place}: {picture}{also}. "
+
+        # Inject the most visual words spoken in this exact scene so the AI image
+        # is driven by the narration rather than only the concept template.
+        spoken_bits = []
+        for term in getattr(s, "visual_terms", []) or scene_visual_terms(s.text, 4):
+            low = term.lower()
+            if low in OFFICIAL_WORDS or low in REJECT_TAGS:
+                continue
+            spoken_bits.append(term)
+        detail = ""
+        if spoken_bits:
+            detail = f" Key elements from the narration: {', '.join(spoken_bits[:4])}."
+
+        return (f"Cinematic documentary photograph, {shot}, in {place}: {picture}{also}.{detail} "
                 f"Ordinary anonymous {self.cfg.people} people where people appear, no famous or recognizable persons. "
                 "Natural light, realistic, no text, no captions, no logos, respectful.")
 
     def queries(self, s: Scene) -> list[tuple[str, str]]:
-        """(search words, concept) pairs, most specific first."""
+        """(search words, concept) pairs, most specific first.
+
+        First tries queries that mix the concept with concrete words taken from
+        the scene's own narration, then falls back to the static concept queries.
+        This makes stock footage track what is actually being said.
+        """
         out = []
+        terms = getattr(s, "visual_terms", None) or scene_visual_terms(s.text, 5)
+        # Keep only terms that are useful for visual search (drop very common fillers).
+        useful = [t for t in terms if t.lower() not in ("philippines", "philippine", "filipino", "people", "story")]
+
         for name in [s.concept, *s.extra[:1]]:
             qs = BY_NAME[name][2]
             turn = (s.index + self.seed) % len(qs)
             ordered = qs[turn:] + qs[:turn]
+
+            # 1) Narration-enriched queries (highest priority)
+            if useful:
+                core = " ".join(useful[:3])
+                if self.ph(s):
+                    out.append((f"{core} philippines", name))
+                    out.append((f"{core} {name} philippines", name))
+                else:
+                    here = COUNTRIES[s.abroad][0] if self.ph_only and s.abroad else re.sub(r"^the\s+", "", self.place.strip(), flags=re.I)
+                    out.append((f"{core} {here}".strip(), name))
+                    out.append((f"{core} {name}", name))
+
+            # 2) Classic concept queries
             if self.ph(s):
                 for q in ordered[:2]:
                     q = " ".join(w for w in q.split() if w not in ("asia", "asian", "philippines", "philippine"))
@@ -635,6 +711,7 @@ class Library:
                          for q in ordered[:2]]
                 plain = [q for q in plain if q] or ["street"]
                 out += [(f"{plain[0]} {here}".strip(), name)] + [(q, name) for q in plain]
+
         if self.ph(s):  # still Philippine when the exact subject cannot be found
             backups = [("philippines village", "village"), ("manila street", "city"), ("philippines market", "vendor"),
                        ("philippines province", "village")]
@@ -645,10 +722,24 @@ class Library:
     def score(self, tags: set[str], concept: str) -> int:
         must = BY_NAME[concept][3]
         if self.ph_only and self.cur is not None and self.cur.abroad:
-            return abroad_score(tags, must, self.cur.abroad)
-        if self.ph_only:
-            return local_score(tags, must)
-        return match_score(tags, must, tag_words(self.place) - {"the", "rural"})
+            base = abroad_score(tags, must, self.cur.abroad)
+        elif self.ph_only:
+            base = local_score(tags, must)
+        else:
+            base = match_score(tags, must, tag_words(self.place) - {"the", "rural"})
+
+        if base == 0:
+            return 0
+
+        # Bonus when the clip's tags overlap with concrete words from this scene's narration.
+        # This is the main mechanism that makes footage depict what is actually being said.
+        if self.cur is not None:
+            scene_terms = set(t.lower() for t in (getattr(self.cur, "visual_terms", None) or []))
+            if scene_terms:
+                overlap = len(tags & scene_terms)
+                if overlap:
+                    base += overlap * 4   # each matching narration word is worth more than a generic concept hit
+        return base
 
     def search(self, key: tuple, fn):
         if key not in self.searches:
@@ -679,7 +770,9 @@ class Library:
                               "video" if pick.suffix.lower() in VIDEO_EXT else "still",
                               "local", "")
 
-        scene_words = set(keywords(s.text, 8).lower().split())
+        # Prefer terms extracted specifically for this scene; fall back to a wider keyword set.
+        terms = getattr(s, "visual_terms", None) or scene_visual_terms(s.text, 6)
+        scene_words = set(t.lower() for t in terms) or set(keywords(s.text, 8).lower().split())
         if not scene_words:
             return False
 
@@ -693,7 +786,7 @@ class Library:
                     break
                 folder_words |= set(re.split(r"[\W_]+", parent.name.lower()))
             overlap = len(scene_words & (name_words | folder_words))
-            score = overlap * 10 + (3 if p.suffix.lower() in VIDEO_EXT else 0)
+            score = overlap * 12 + (4 if p.suffix.lower() in VIDEO_EXT else 0)
             if score > best_score:
                 best, best_score = p, score
 
