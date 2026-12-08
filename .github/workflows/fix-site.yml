@@ -1,6 +1,6 @@
 name: Fix site
-# Put this file in the poetic-codes repo (the one Vercel deploys).
-# It also reads the articles that live in pansensoyglenn-dev.github.io/poetic-codes.
+# Put this file in the poetic-codes repo. The articles are in this same repo
+# (pansensoyglenn-dev.github.io/poetic-codes is served from it), so no second checkout.
 on:
   workflow_dispatch:
     inputs:
@@ -13,12 +13,6 @@ on:
       old_host:
         description: "Host to remove from canonical tags"
         default: "poetic-codes.pages.dev"
-      articles_repo:
-        description: "Repo that holds the published articles"
-        default: "pansensoyglenn-dev/pansensoyglenn-dev.github.io"
-      articles_dir:
-        description: "Folder inside that repo"
-        default: "poetic-codes"
 permissions:
   contents: write
 jobs:
@@ -26,10 +20,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.inputs.articles_repo }}
-          path: _articles_src
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -37,18 +27,17 @@ jobs:
         run: |
           FLAG=""
           if [ "${{ github.event.inputs.write }}" = "true" ]; then FLAG="--write"; fi
-          python scripts/fix_site.py $FLAG \
+          python scripts/fix_site.py $FLAG --from-dir . \
             --site "${{ github.event.inputs.site }}" \
-            --old-host "${{ github.event.inputs.old_host }}" \
-            --from-dir "_articles_src/${{ github.event.inputs.articles_dir }}" | tee fix_out.txt
+            --old-host "${{ github.event.inputs.old_host }}" | tee fix_out.txt
           cat fix_out.txt >> "$GITHUB_STEP_SUMMARY"
+          rm -f fix_out.txt
       - name: Commit
         if: ${{ github.event.inputs.write == 'true' }}
         run: |
-          rm -rf _articles_src fix_out.txt
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add -A
           git diff --cached --quiet && echo "nothing to commit" && exit 0
-          git commit -m "Fix site: static article pages, sitemap, canonicals"
+          git commit -m "Fix site: sitemap, category pages, canonicals"
           for i in 1 2 3; do git pull --rebase origin main && git push && break || sleep 5; done
