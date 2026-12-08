@@ -26,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-08-narration-match"
+GENERATOR_VERSION = "2026-12-08-narration-match-v2"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 STOP = set("""a an and are as at be because been but by can could do does for from had has have he her here his how i if in into
@@ -214,7 +214,7 @@ def split_scenes(job: dict, cfg: Settings) -> list[Scene]:
     intro = job.get("intro") or (f"Hello everyone and I wish you all a very good day. Hi, my name is {cfg.narrator} "
                                  f"and I welcome you to another interesting story: {job['title']}")
     intro = intro.rstrip()
-    if not intro.rstrip("\"'ââ)").endswith((".", "!", "?", "â¦")):
+    if not intro.rstrip("\"'”’)\u2026").endswith((".", "!", "?", "\u2026")):
         intro += "."
     text = intro + "\n" + job["body"]
     count = len(text.split())
@@ -231,13 +231,13 @@ def split_scenes(job: dict, cfg: Settings) -> list[Scene]:
             buf.clear()
 
     for para in filter(None, (re.sub(r"\s+", " ", x).strip() for x in text.split("\n"))):
-        for sent in re.split(r"(?<=[.!?â¦])[\"ââ)]*\s+(?=\S)", para):
+        for sent in re.split(r"(?<=[.!?\u2026])[\"”’)]*\s+(?=\S)", para):
             words = sent.split()
             while len(words) > target * 2:
                 window = words[: target + 10]
                 cut = next(
                     (i + 1 for i in range(len(window) - 1, 8, -1)
-                     if window[i].endswith((",", ";", ":", "â", "â"))),
+                     if window[i].endswith((",", ";", ":", "\u2014", "\u2013"))),
                     target
                 )
                 flush()
@@ -283,12 +283,7 @@ def closing_scenes(job: dict, cfg: Settings, start: int) -> list[Scene]:
 
 
 def keywords(text: str, n: int = 6) -> str:
-    """Extract the most visually useful words from a scene's narration.
-
-    Prefers concrete visual nouns (from VISUAL_BOOST), proper names, and early
-    content words. Used both for local-file matching and to enrich stock-search
-    queries so footage tracks the spoken line more closely.
-    """
+    """Extract the most visually useful words from a scene's narration."""
     raw = re.findall(r"[A-Za-z][A-Za-z'-]{2,}", text)
     words = [w for w in raw
              if w.lower() not in STOP and w.lower() not in ABSTRACT]
@@ -307,7 +302,6 @@ def keywords(text: str, n: int = 6) -> str:
         low = w.lower()
         visual = 3 if low in VISUAL_BOOST else 0
         proper = 2 if w[0].isupper() else 0
-        # slight preference for words that appear early (they are usually the subject)
         position = max(0, 8 - seen.index(w))
         return (visual + proper + position // 3, -seen.index(w))
 
@@ -317,17 +311,11 @@ def keywords(text: str, n: int = 6) -> str:
 
 
 def scene_visual_terms(text: str, limit: int = 5) -> list[str]:
-    """Return a short list of concrete search terms drawn from the narration itself.
-
-    These are injected into stock queries and AI prompts so the picture is driven
-    by what is actually being said, not only by the high-level concept bucket.
-    """
-    # Extra weak verbs/adjectives that rarely help a visual search.
+    """Return a short list of concrete search terms drawn from the narration itself."""
     weak = {"signed", "new", "old", "said", "says", "told", "called", "known",
             "began", "ended", "made", "took", "gave", "came", "went", "still",
             "already", "almost", "nearly", "quite", "rather", "really",
             "placing", "marked", "waiting", "waited", "outside", "under", "while"}
-    # Words that appear in any concept's "must" tags are especially valuable for search.
     concept_must = set()
     for _name, _rx, _qs, must, _pic in CONCEPTS:
         concept_must |= must
@@ -338,7 +326,6 @@ def scene_visual_terms(text: str, limit: int = 5) -> list[str]:
         low = t.lower()
         if len(t) <= 2 or low in ABSTRACT or low in weak:
             continue
-        # Rank: concept-must words first, then visual-boost, then everything else
         priority = 0
         if low in concept_must:
             priority = 2
@@ -346,7 +333,6 @@ def scene_visual_terms(text: str, limit: int = 5) -> list[str]:
             priority = 1
         candidates.append((priority, t))
 
-    # Stable sort: higher priority first, preserve original order among equals
     candidates.sort(key=lambda x: -x[0])
     terms = []
     seen = set()
@@ -361,9 +347,7 @@ def scene_visual_terms(text: str, limit: int = 5) -> list[str]:
     return terms
 
 
-
 # ---------------------------------------------------------------- what to show
-# (name, words in the narration, stock searches, words a clip's tags must contain, AI picture description)
 def _c(name, triggers, queries, must, picture):
     return (name, re.compile(r"\b(?:" + triggers + r")\b", re.I), queries.split("|"), set(must.split()), picture)
 
@@ -452,7 +436,6 @@ CONCEPTS = [
 ]
 BY_NAME = {c[0]: c for c in CONCEPTS}
 DEFAULT_ROTATION = ("nation", "village", "city", "vendor")
-# A picture counts as Philippine only if its own description says so.
 PH_WORDS = set("""philippines philippine filipino filipinos filipina pilipinas pinoy manila quezon makati taguig pasig
 cebu cebuano davao iloilo bacolod negros panay cagayan zamboanga sibugay dipolog pagadian palawan luzon visayas
 mindanao baguio tarlac pampanga bulacan cavite laguna batangas rizal pangasinan ilocos vigan bicol albay legazpi
@@ -463,16 +446,12 @@ england britain london france paris germany berlin italy rome spain madrid polan
 america american canada mexico brazil peru colombia india indian pakistan bangladesh nepal china chinese japan japanese
 korea korean thailand bangkok vietnam hanoi cambodia laos myanmar indonesia bali jakarta malaysia singapore dubai
 arab australia""".split())
-# Real, identifiable officials must not illustrate lines about bribery, fear or poverty.
 OFFICIAL_WORDS = set("""president senator mayor governor congressman congresswoman secretary representative portrait
 duterte marcos aquino arroyo estrada robredo""".split())
 NOT_PICTURES = set("""map maps logo seal chart diagram flagmap coat poster stamp signature screenshot locator""".split())
 REJECT_TAGS = {"animation", "animated", "3d", "render", "cartoon", "greenscreen", "chroma", "christmas", "intro",
                "template", "particles", "abstract", "europe", "usa", "america", "london", "paris", "snow", "winter"}
 
-
-# Scenes about another country may show that country, even inside a Philippine story.
-# key: (name for searches, words in the narration, words a picture's own description must contain)
 COUNTRIES = {
     "vietnam": ("Vietnam", {"vietnam", "vietnamese", "hanoi", "saigon"},
                 {"vietnam", "vietnamese", "hanoi", "saigon", "halong", "danang", "hue", "mekong"}),
@@ -490,10 +469,6 @@ COUNTRIES = {
 
 
 def abroad_of(text: str, before: str = "") -> str:
-    """The foreign country a scene is about, or '' for the Philippines or no particular place.
-
-    A country counts when the scene names it twice or opens with it. A scene that names no country strongly, and
-    says nothing about the Philippines, carries on with the country of the scene before it."""
     words = re.findall(r"[a-z]+", text.lower())
     if any(w in PH_WORDS for w in words):
         return ""
@@ -503,7 +478,7 @@ def abroad_of(text: str, before: str = "") -> str:
         key, n = next(iter(named.items()))
         if n >= 2 or any(w in COUNTRIES[key][1] for w in words[:8]):
             return key
-    return before   # no country, several countries, or only a passing mention
+    return before
 
 
 def tag_words(*parts) -> set[str]:
@@ -511,7 +486,6 @@ def tag_words(*parts) -> set[str]:
 
 
 def match_score(tags: set[str], must: set[str], place: set[str] = frozenset()) -> int:
-    """0 means the clip is not about this scene and must not be used."""
     if tags & REJECT_TAGS:
         return 0
     hits = len(tags & must)
@@ -524,23 +498,21 @@ def is_philippine_story(place: str) -> bool:
 
 
 def local_score(tags: set[str], must: set[str]) -> int:
-    """For Philippine stories: 0 unless the picture is on subject AND says it is from the Philippines."""
     if not tags & PH_WORDS or tags & FOREIGN_WORDS or tags & REJECT_TAGS:
         return 0
     hits = len(tags & (must - PH_WORDS - {"people", "crowd"}))
-    if not hits and must & PH_WORDS:  # general scenes: any Philippine view will do
+    if not hits and must & PH_WORDS:
         hits = 1
     return hits * 10 + 1 if hits else 0
 
 
 def abroad_score(tags: set[str], must: set[str], country: str) -> int:
-    """A picture for a foreign scene must say it is from that country, and from no other place."""
     own = COUNTRIES[country][2]
     if not tags & own or tags & PH_WORDS or tags & REJECT_TAGS:
         return 0
     if tags & (FOREIGN_WORDS - own):
         return 0
-    hits = len(tags & (must - {"people", "crowd"})) or 1   # a general view of the country will do
+    hits = len(tags & (must - {"people", "crowd"})) or 1
     return hits * 10 + 1
 
 
@@ -552,29 +524,19 @@ def free_license(name: str) -> bool:
 
 
 def local_file_for(stem: str, index: int) -> bool:
-    """scene1, scene_01, clip-001 or 001 all mean scene 1."""
     return bool(re.fullmatch(rf"(?:scene|clip)?[_\-\s]?0*{index + 1}", stem, re.I))
 
 
 def plan_visuals(scenes: list) -> None:
-    """Give every scene a concrete subject and extract narration-specific visual terms.
-
-    Scenes with no clear subject stay on the recent one. The extracted terms are
-    later mixed into stock-search queries and AI prompts so the picture tracks
-    the spoken words more closely than a pure concept label would allow.
-    """
     recent: list[str] = []
     last = ""
     for s in scenes:
         found = []
-        # Look at the whole scene, but give extra weight when a concept appears in the first half
-        # (usually the subject of the sentence being spoken).
         half = s.text[: max(40, len(s.text) // 2)]
         for order, (name, rx, *_rest) in enumerate(CONCEPTS):
             hits = len(rx.findall(s.text))
             if hits:
                 early = 1 if rx.search(half) else 0
-                # Prefer more specific concepts over broad ones when both match.
                 weight = hits * (1 if name in ("nation", "city", "village", "home", "power") else 2) + early
                 found.append((-weight, order, name))
         names = [n for _, _, n in sorted(found)]
@@ -585,7 +547,6 @@ def plan_visuals(scenes: list) -> None:
         s.concept = pick
         s.abroad = abroad_of(s.text, scenes[s.index - 1].abroad if s.index else "")
         s.extra = [n for n in names if n != pick][:2]
-        # Store concrete terms from this scene's own narration for later search enrichment.
         s.visual_terms = scene_visual_terms(s.text, limit=5)
         recent.append(pick)
         last = pick
@@ -647,7 +608,6 @@ def _meta_blob(*parts) -> str:
 class Library:
     def __init__(self, cfg: Settings, tmp: Path, log, place: str, seed: str = ""):
         self.cfg, self.tmp, self.log, self.place = cfg, tmp, log, place or cfg.place
-        # Two stories on the same subject must not get the same pictures: each story shuffles its own choices.
         self.seed = int(hashlib.sha256(seed.encode()).hexdigest()[:8], 16) if seed else 0
         self.ph_only = is_philippine_story(self.place)
         self.used: set[str] = set()
@@ -655,22 +615,19 @@ class Library:
         self.fails: dict[str, int] = {}
         self.misses: dict[str, int] = {}
         self.searches: dict[tuple, object] = {}
-        self.pool: dict[str, list] = {}   # concept -> media already found, for relevant re-use
+        self.pool: dict[str, list] = {}
         self.recent: list = []
         self.cur: Scene | None = None
         root = Path(cfg.footage_dir)
         self.local = sorted(p for p in root.rglob("*") if p.suffix.lower() in VIDEO_EXT | IMAGE_EXT) if root.is_dir() else []
 
     def ph(self, s) -> bool:
-        """Philippine footage rules apply to this scene."""
         return self.ph_only and not (s is not None and s.abroad)
 
     def pkey(self, name: str, s: Scene) -> str:
         return f"{name}@{s.abroad}" if self.ph_only and s.abroad else name
 
     def prompt(self, s: Scene) -> str:
-        # Built from the subject + concrete terms from the narration.
-        # Never copy raw proper names of living officials so we do not imitate real people.
         place = self.place or "the Philippines"
         if self.ph_only and s.abroad:
             place = COUNTRIES[s.abroad][0]
@@ -680,8 +637,6 @@ class Library:
         if self.ph(s):
             place = "the Philippines, Southeast Asia, tropical Philippine houses, plants and streets"
 
-        # Inject the most visual words spoken in this exact scene so the AI image
-        # is driven by the narration rather than only the concept template.
         spoken_bits = []
         for term in getattr(s, "visual_terms", []) or scene_visual_terms(s.text, 4):
             low = term.lower()
@@ -697,15 +652,8 @@ class Library:
                 "Natural light, realistic, no text, no captions, no logos, respectful.")
 
     def queries(self, s: Scene) -> list[tuple[str, str]]:
-        """(search words, concept) pairs, most specific first.
-
-        First tries queries that mix the concept with concrete words taken from
-        the scene's own narration, then falls back to the static concept queries.
-        This makes stock footage track what is actually being said.
-        """
         out = []
         terms = getattr(s, "visual_terms", None) or scene_visual_terms(s.text, 5)
-        # Keep only terms that are useful for visual search (drop very common fillers).
         useful = [t for t in terms if t.lower() not in ("philippines", "philippine", "filipino", "people", "story")]
 
         for name in [s.concept, *s.extra[:1]]:
@@ -713,39 +661,31 @@ class Library:
             turn = (s.index + self.seed) % len(qs)
             ordered = qs[turn:] + qs[:turn]
 
-            # 1) Narration-enriched queries (highest priority)
-            # Build several combinations so the stock APIs have a better chance of
-            # returning a clip that literally matches the spoken line.
             if useful:
                 place_tag = "philippines" if self.ph(s) else (
                     COUNTRIES[s.abroad][0] if self.ph_only and s.abroad
                     else re.sub(r"^the\s+", "", self.place.strip(), flags=re.I)
                 )
-                # strongest: first 2â3 concrete words + place
                 core2 = " ".join(useful[:2])
                 core3 = " ".join(useful[:3])
                 out.append((f"{core2} {place_tag}".strip(), name))
                 if core3 != core2:
                     out.append((f"{core3} {place_tag}".strip(), name))
-                # also try the single strongest term + concept + place
                 out.append((f"{useful[0]} {name} {place_tag}".strip(), name))
-                # and the raw 2-term query without place (sometimes returns better results)
                 out.append((core2, name))
 
-            # 2) Classic concept queries
             if self.ph(s):
                 for q in ordered[:2]:
                     q = " ".join(w for w in q.split() if w not in ("asia", "asian", "philippines", "philippine"))
                     out.append((f"{q} philippines".strip(), name))
             else:
-                # a story set elsewhere searches for its own place, never for the Philippines
                 here = COUNTRIES[s.abroad][0] if self.ph_only and s.abroad else re.sub(r"^the\s+", "", self.place.strip(), flags=re.I)
                 plain = [" ".join(w for w in q.split() if w not in ("philippines", "philippine", "manila", "asia", "asian"))
                          for q in ordered[:2]]
                 plain = [q for q in plain if q] or ["street"]
                 out += [(f"{plain[0]} {here}".strip(), name)] + [(q, name) for q in plain]
 
-        if self.ph(s):  # still Philippine when the exact subject cannot be found
+        if self.ph(s):
             backups = [("philippines village", "village"), ("manila street", "city"), ("philippines market", "vendor"),
                        ("philippines province", "village")]
             turn = (s.index + self.seed) % len(backups)
@@ -761,25 +701,30 @@ class Library:
         else:
             base = match_score(tags, must, tag_words(self.place) - {"the", "rural"})
 
-        # Bonus when the clip's tags overlap with concrete words from this scene's narration.
-        # This is the main mechanism that makes footage depict what is actually being said.
-        # A strong narration match can rescue a clip that only weakly matched the concept bucket.
         narration_bonus = 0
+        overlap = 0
         if self.cur is not None:
             scene_terms = set(t.lower() for t in (getattr(self.cur, "visual_terms", None) or []))
             if scene_terms:
                 overlap = len(tags & scene_terms)
                 if overlap:
-                    narration_bonus = overlap * 6   # each matching spoken word outweighs a generic concept hit
+                    narration_bonus = overlap * 6
 
-        if base == 0 and narration_bonus == 0:
-            return 0
-        # Allow a pure narration match (no concept-tag hit) only when the clip is already
-        # known to be geographically correct (base would have been >0 for place words).
-        # Otherwise keep the hard reject from local_score / abroad_score / match_score.
-        if base == 0:
-            return 0
-        return base + narration_bonus
+        if base > 0:
+            return base + narration_bonus
+
+        # Rescue a clip when concept tags miss but 2+ narration terms match cleanly.
+        if overlap >= 2 and not (tags & REJECT_TAGS) and not (tags & NOT_PICTURES):
+            if self.ph_only and self.cur is not None and self.cur.abroad:
+                own = COUNTRIES[self.cur.abroad][2]
+                if not (tags & own) or (tags & PH_WORDS) or (tags & (FOREIGN_WORDS - own)):
+                    return 0
+            elif self.ph_only:
+                if not (tags & PH_WORDS) or (tags & FOREIGN_WORDS):
+                    return 0
+            return overlap * 8
+
+        return 0
 
     def search(self, key: tuple, fn):
         if key not in self.searches:
@@ -810,7 +755,6 @@ class Library:
                               "video" if pick.suffix.lower() in VIDEO_EXT else "still",
                               "local", "")
 
-        # Prefer terms extracted specifically for this scene; fall back to a wider keyword set.
         terms = getattr(s, "visual_terms", None) or scene_visual_terms(s.text, 6)
         scene_words = set(t.lower() for t in terms) or set(keywords(s.text, 8).lower().split())
         if not scene_words:
@@ -839,16 +783,15 @@ class Library:
                           "local", "")
 
     def _first_good(self, s, source, kind, ext, ranked):
-        """ranked: (score, key, url, credit). Download the best one that works."""
         ranked.sort(key=lambda x: -x[0])
-        if ranked:   # among equally good pictures, take a different one for each story and scene
+        if ranked:
             near = [r for r in ranked if r[0] >= ranked[0][0] - 5]
             k = (self.seed + s.index) % len(near)
             ranked = near[k:] + near[:k] + ranked[len(near):]
         for score, key, url, credit in ranked[:3]:
             try:
                 if source == "commons":
-                    time.sleep(0.5)  # be polite to Wikimedia, which limits fast downloads
+                    time.sleep(0.5)
                 path = download(url, self._out(s, ext), max_mb=90)
                 self.used.add(key)
                 return self._take(s, path, kind, source, credit)
@@ -873,7 +816,6 @@ class Library:
                 files = [f for f in v.get("video_files", []) if f.get("file_type") == "video/mp4" and f.get("width")]
                 if key in self.used or not files or v.get("duration", 0) < 3:
                     continue
-                # Pexels describes a clip in its page address, e.g. /video/a-busy-street-market-123/
                 slug = str(v.get("url", "")).rstrip("/").rsplit("/", 1)[-1]
                 score = self.score(tag_words(slug, v.get("tags") or ""), concept)
                 if not score:
@@ -977,7 +919,6 @@ class Library:
         return False
 
     def reuse(self, s):
-        """Better to show a fitting picture twice than an unrelated one once."""
         for name in [s.concept, *s.extra]:
             options = [m for m in self.pool.get(self.pkey(name, s), []) if m[0] not in self.recent[-8:]]
             if options:
@@ -1157,7 +1098,7 @@ def write_ass(s: Scene, cfg: Settings, path: Path) -> Path:
              "[V4+ Styles]",
              "Format: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV",
              f"Style: Cap,DejaVu Sans,{fs},&H00FFFFFF,&H00101010,&H80000000,-1,1,{max(2, fs // 14)},1,2,{w // 12},{w // 12},{margin}",
-             f"Style: Tag,DejaVu Sans,{small},&H30FFFFFF,&H40101010,&H80000000,0,1,2,0,7,{w // 40},{w // 40},{int(h * (0.13 if cfg.letterbox and w > h else 0.025))}",
+             f"Style: Tag,DejaVu Sans,{small},&H75FFFFFF,&H90101010,&H80000000,0,1,2,0,7,{w // 40},{w // 40},{int(h * (0.13 if cfg.letterbox and w > h else 0.025))}",
              "", "[Events]", "Format: Layer,Start,End,Style,Text"]
     clean = lambda t: t.replace("\\", "/").replace("{", "(").replace("}", ")")
     if cfg.captions:
@@ -1232,7 +1173,6 @@ def load_still(s: Scene, cfg: Settings) -> Image.Image:
 
 
 def make_tail(s: Scene, cfg: Settings, tmp: Path) -> Path | None:
-    """The last picture of a scene, made up front so that scenes can be rendered side by side."""
     tail = tmp / f"t{s.index:04d}.png"
     try:
         if s.kind == "video":
@@ -1294,7 +1234,7 @@ def render_scene(s: Scene, cfg: Settings, tmp: Path, prev_tail: Path | None) -> 
             for frame in frames_in:
                 p.stdin.write(frame.tobytes())
             p.stdin.close()
-        except OSError:  # includes a broken pipe; the exit code is checked below
+        except OSError:
             pass
         except BaseException:
             p.kill()
@@ -1337,7 +1277,7 @@ def render_all(scenes: list, cfg: Settings, tmp: Path, lib, progress, log) -> li
         tails[s.index] = make_tail(s, cfg, tmp)
         redo.add(s.index)
         if s.index + 1 < len(scenes):
-            redo.add(s.index + 1)  # its opening dissolve used the broken picture
+            redo.add(s.index + 1)
     for i in sorted(redo):
         prev = tails[i - 1] if i else None
         try:
@@ -1453,7 +1393,7 @@ def generate(source: str | Path, cfg: Settings,
                         s.media, s.kind, s.source = path, "video", "agnes"
                         s.credit = f"AI-generated video ({cfg.agnes_model})"
             except BaseException:
-                cancel.set()  # otherwise leaving this block would wait for the whole AI time budget
+                cancel.set()
                 raise
         segments = render_all(scenes, cfg, tmp, lib, progress, log)
         log("Joining the scenes and mixing the sound")
