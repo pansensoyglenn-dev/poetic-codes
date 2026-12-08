@@ -18,6 +18,7 @@ What --write does:
 Articles under --min-words words are NOT published (thin content) and are listed in the report.
 Standard library only.
 """
+from collections import Counter
 import argparse, hashlib, html, json, re, sys
 from pathlib import Path
 from urllib.parse import urlparse
@@ -29,8 +30,14 @@ CAT_KEYS = ("category", "section", "cat", "topic", "tag")
 DATE_KEYS = ("date", "published", "created", "createdAt", "updated", "time")
 DESC_KEYS = ("description", "excerpt", "summary", "subtitle", "dek")
 TITLE_FIXES = {"python-sibugay-buyers-gui": "Python SibugayBuyers App: Match Farmers With Buyers"}
+HIDDEN_TOKENS = {"deleted", "draft", "drafts", "archive", "archived", "trash", "backup", "backups", "old", "test", "tests", "template", "templates", "partials"}
+TOOL_PAGES = {"article-head.html", "newsletter-cta.html", "related-essays.html", "portal.html", "admin.html", "login.html"}
 KEEP_PAGES = {"index.html", "privacy.html", "terms.html", "cookies.html", "about.html", "contact.html",
-              "accessibility.html", "sitemap.html", "404.html"}
+              "accessibility.html", "sitemap.html", "404.html"} | TOOL_PAGES
+
+
+def is_hidden(parts):
+    return any(set(re.split(r"[-_. ]+", x.lower())) & HIDDEN_TOKENS for x in parts) or any(x.startswith(("_", ".")) for x in parts)
 
 
 def slugify(s):
@@ -201,7 +208,7 @@ def harvest_dir(d, root):
     rootp = Path(root).resolve()
     for p in sorted(Path(d).rglob("*.html")):
         rel_parts = p.relative_to(Path(d)).parts
-        if set(rel_parts[:-1]) & SKIP_DIRS or any(x.startswith(("_", ".")) for x in rel_parts): continue
+        if set(rel_parts[:-1]) & SKIP_DIRS or is_hidden(rel_parts[:-1]): continue
         if p.name.lower() in KEEP_PAGES or p.name.lower().startswith(("google", "404")): continue
         raw = p.read_text("utf-8", "replace")
         t = re.search(r"(?is)<title>(.*?)</title>", raw); h1 = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", raw)
@@ -249,6 +256,23 @@ def main():
     host = urlparse(site).netloc
     rep = []
 
+    inv, hidden_dirs, data_hits = {}, {}, []
+    for q in root.rglob("*"):
+        if not q.is_file(): continue
+        parts = q.relative_to(root).parts
+        if parts[0] == ".git": continue
+        if q.suffix.lower() == ".html" and len(parts) > 1 and is_hidden(parts[:-1]):
+            hidden_dirs[parts[0]] = hidden_dirs.get(parts[0], 0) + 1
+        top = parts[0] if len(parts) > 1 else "(root)"
+        inv.setdefault(top, Counter())[q.suffix.lower() or "none"] += 1
+        if q.suffix.lower() in (".html", ".js", ".json", ".mjs") and q.stat().st_size < 3_000_000 and len(parts) < 3:
+            try: tx = q.read_text("utf-8", "replace")
+            except Exception: continue
+            for kw in ("firebaseio.com", "firestore", "blogspot.com", "blogger.com/feeds", "indexedDB", "workers.dev", "fetch("):
+                if kw in tx: data_hits.append((str(q.relative_to(root)), kw))
+    rep.append("Repo inventory (folder: file types): " + "; ".join(f"{k}: {dict(v)}" for k, v in sorted(inv.items(), key=lambda kv: -sum(kv[1].values()))[:12]))
+    if hidden_dirs: rep.append(f"Folders that look like deleted/draft/old and were IGNORED (still public if deployed; delete or block them): {hidden_dirs}")
+    if data_hits: rep.append("Files that load articles from somewhere else: " + str(sorted(set(data_hits))[:15]))
     found, sources = discover(root)
     for d in a.from_dir:
         got = harvest_dir(d, root); found += got; sources.append((d, len(got)))
@@ -282,7 +306,7 @@ def main():
     # existing standalone pages
     existing = []
     for p in sorted(root.glob("*.html")):
-        if p.name in KEEP_PAGES or ("/" + p.name) in ({x["href"] for x in arts + thin} | duphrefs) or slugify(p.stem) + ".html" in {slugify(c) + ".html" for c in cats}: continue
+        if p.name in KEEP_PAGES or p.name.startswith("google") or ("/" + p.name) in ({x["href"] for x in arts + thin} | duphrefs) or slugify(p.stem) + ".html" in {slugify(c) + ".html" for c in cats}: continue
         txt = p.read_text("utf-8", "replace")
         t = re.search(r"(?is)<title>(.*?)</title>", txt)
         existing.append((p.name, html.unescape(t.group(1)).strip() if t else p.stem, len(words(txt))))
@@ -290,7 +314,7 @@ def main():
 
     # canonical rewrite on existing pages
     changed = []
-    canon_files = {str(q): q for q in root.glob("*.html")}
+    canon_files = {str(q): q for q in root.glob("*.html") if q.name not in TOOL_PAGES and not q.name.startswith("google")}
     for x in arts + thin:
         if x.get("inplace"): canon_files[str(root / x["href"].lstrip("/"))] = root / x["href"].lstrip("/")
     for p in list(canon_files.values()):
@@ -334,7 +358,7 @@ def main():
         f"Every article on The Commonplace, grouped by topic. {len(arts)} articles.", f"<main><h1>Site map</h1>{idx}</main>", a.adsense, "", allcats)
     out["sitemap.xml"] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + \
         "".join(f"<url><loc>{html.escape(u)}</loc>{('<lastmod>' + d + '</lastmod>') if d else ''}</url>\n" for u, d in urls) + "</urlset>\n"
-    if not (root / "robots.txt").exists(): out["robots.txt"] = f"User-agent: *\nAllow: /\n\nSitemap: {site}/sitemap.xml\n"
+    if not (root / "robots.txt").exists(): out["robots.txt"] = f"User-agent: *\nAllow: /\nDisallow: /portal.html\nDisallow: /deleted-essays/\n\nSitemap: {site}/sitemap.xml\n"
 
     # home page: crawlable list between markers
     home = root / "index.html"
