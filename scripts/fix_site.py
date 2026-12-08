@@ -184,7 +184,7 @@ def page(site, path, title, desc, body, adsense="", ld="", cats=(), robots="inde
             '<a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/sitemap.html">Sitemap</a></footer>')
     ads = f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={adsense}" crossorigin="anonymous"></script>' if adsense else ""
     url = site + "/" + path.lstrip("/")
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    return (f'<!doctype html><!--fix-site-generated--><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{html.escape(title)}</title><meta name="description" content="{html.escape(desc, quote=True)}">'
             f'<meta name="robots" content="{robots}"><link rel="canonical" href="{url}">'
             f'<meta property="og:title" content="{html.escape(title, quote=True)}"><meta property="og:description" content="{html.escape(desc, quote=True)}">'
@@ -208,6 +208,9 @@ CAT_WORDS = {
 }
 
 
+CAT_SLUGS = {slugify(k) for k in list(CAT_WORDS) + ["Essays", "Weather"]}
+
+
 def guess_cat(title, text):
     hay = " " + (title + " ") * 3 + text[:3000].lower() + " "
     hay = hay.lower()
@@ -226,6 +229,8 @@ def harvest_dir(d, root):
         rel_parts = p.relative_to(Path(d)).parts
         if set(rel_parts[:-1]) & SKIP_DIRS or is_hidden(rel_parts[:-1]): continue
         if p.name.lower() in KEEP_PAGES or p.name.lower().startswith(("google", "404")): continue
+        if len(rel_parts) == 1 and p.stem.lower() in CAT_SLUGS: continue
+        if "<!--fix-site-generated-->" in p.read_text("utf-8", "replace")[:300]: continue
         raw = p.read_text("utf-8", "replace")
         t = re.search(r"(?is)<title>(.*?)</title>", raw); h1 = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", raw)
         title = html.unescape(re.sub(r"<[^>]+>", "", (h1 or t).group(1) if (h1 or t) else p.stem)).strip()
@@ -269,6 +274,8 @@ def main():
     ap.add_argument("--adsense", default="", help="ca-pub-XXXXXXXXXXXXXXXX (optional)")
     ap.add_argument("--root", default=".")
     ap.add_argument("--from-dir", action="append", default=[], help="folder of standalone .html articles (repeatable)")
+    ap.add_argument("--bytes-site", default="", help="e.g. https://poetic-bytes.vercel.app - send other missing lesson links to the same page there (check they exist first)")
+    ap.add_argument("--unlink-broken", action="store_true", help="remove links (and menu items) that point to pages that do not exist and have no match")
     ap.add_argument("--write", action="store_true")
     a = ap.parse_args()
     root, site = Path(a.root).resolve(), a.site.rstrip("/")
@@ -438,7 +445,7 @@ def main():
     stems = {}
     for e in exist:
         if e.endswith(".html"): stems.setdefault(posixpath.dirname(e), {})[posixpath.basename(e)[:-5]] = e
-    broken, mail_files = {}, set()
+    broken, mail_files, occ = {}, set(), []
     for q in root.rglob("*.html"):
         parts = q.relative_to(root).parts
         if is_hidden(parts[:-1]) or set(parts[:-1]) & SKIP_DIRS or q.name in TOOL_PAGES: continue
@@ -453,20 +460,47 @@ def main():
             tgt = u.path.lstrip("/") if u.path.startswith("/") else posixpath.normpath(posixpath.join(parent, u.path))
             if tgt in ("", "."): tgt = "index.html"
             elif tgt.endswith("/"): tgt += "index.html"
-            if tgt not in exist: broken.setdefault(tgt, set()).add(q.relative_to(root).as_posix())
-    new_reds, unmatched = [], []
+            if tgt not in exist:
+                broken.setdefault(tgt, set()).add(q.relative_to(root).as_posix()); occ.append((q, m.group(1), tgt))
+    new_reds, unmatched, to_bytes = [], [], []
+    allnames = {}
+    for e in exist:
+        if e.endswith(".html"): allnames.setdefault(posixpath.basename(e), []).append(e)
     for tgt, srcs in sorted(broken.items()):
         d, base_ = posixpath.dirname(tgt), posixpath.basename(tgt)
+        if tgt in ("articles", "articles/index.html"):
+            new_reds.append({"source": "/" + tgt, "destination": "/sitemap.html", "permanent": True}); continue
         if base_.endswith(".html"):
-            pool = {k: v for k, v in stems.get(d, {}).items()} or {k: v for dd in stems.values() for k, v in dd.items()}
+            same = allnames.get(base_, [])
+            if len(same) == 1: new_reds.append({"source": "/" + tgt, "destination": "/" + same[0], "permanent": True}); continue
+            pool = {}
+            for dd in (d, "", None):
+                src_dirs = stems.get(dd, {}) if dd is not None else {k: v for x in stems.values() for k, v in x.items()}
+                for k, v in src_dirs.items(): pool.setdefault(k, v)
             stem = base_[:-5]
-            pref = [k for k in pool if len(stem) >= 12 and (k.startswith(stem) or stem.startswith(k) and len(k) >= 12)]
+            pref = [k for k in pool if len(stem) >= 12 and (k.startswith(stem) or (stem.startswith(k) and len(k) >= 12))]
             best = pref[0] if len(pref) == 1 else (difflib.get_close_matches(stem, list(pool), n=1, cutoff=0.88) or [None])[0]
             if best: new_reds.append({"source": "/" + tgt, "destination": "/" + pool[best], "permanent": True}); continue
-        elif tgt == "articles" or tgt == "articles/index.html":
-            new_reds.append({"source": "/articles", "destination": "/sitemap.html", "permanent": True}); continue
+            if a.bytes_site:
+                new_reds.append({"source": "/" + tgt, "destination": a.bytes_site.rstrip("/") + "/" + base_, "permanent": False}); to_bytes.append(tgt); continue
         unmatched.append((tgt, sorted(srcs)[:2]))
-    rep.append(f"Broken internal links: {len(broken)} targets. Redirects added for {len(new_reds)}; still broken (fix the link or create the page): {len(unmatched)}")
+    if a.unlink_broken and unmatched:
+        dead = {t for t, _ in unmatched}; per_file = {}
+        for q, raw, tgt in occ:
+            if tgt in dead: per_file.setdefault(q, set()).add(raw)
+        changed_files = []
+        for q, raws in per_file.items():
+            t0 = q.read_text("utf-8", "replace"); t1 = t0
+            for raw in raws:
+                r = re.escape(raw)
+                t1 = re.sub(r"(?is)<li[^>]*>\s*<a\s[^>]*?href=[\"']" + r + r"[\"'][^>]*>(?:(?!</a>).)*</a>\s*</li>", "", t1)
+                t1 = re.sub(r"(?is)<a\s[^>]*?href=[\"']" + r + r"[\"'][^>]*>((?:(?!</a>).)*)</a>", r"\1", t1)
+            if t1 != t0:
+                changed_files.append(q.relative_to(root).as_posix())
+                if a.write: q.write_text(t1, "utf-8")
+        rep.append(f"Links to pages that do not exist were removed from {len(changed_files)} files: {changed_files[:15]}")
+        unmatched = []
+    rep.append(f"Broken internal links: {len(broken)} targets. Redirects added for {len(new_reds)} ({len(to_bytes)} sent to {a.bytes_site or "no other site"}); still broken (fix the link or create the page): {len(unmatched)}")
     for tgt, srcs in unmatched[:40]: rep.append(f"   /{tgt}  <- linked from {srcs}")
     if mail_files:
         rep.append(f"Email links missing 'mailto:' (fixed): {sorted(str(q.relative_to(root)) for q in mail_files)}")
