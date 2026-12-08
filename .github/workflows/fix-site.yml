@@ -11,8 +11,8 @@ on:
         description: "Main site"
         default: "https://poetic-codes.vercel.app"
       old_host:
-        description: "Host to remove from canonical tags"
-        default: "poetic-codes.pages.dev"
+        description: "Hosts to remove from canonical tags, comma separated (add your blogspot host)"
+        default: "poetic-codes.pages.dev,blogspot.com"
 permissions:
   contents: write
 jobs:
