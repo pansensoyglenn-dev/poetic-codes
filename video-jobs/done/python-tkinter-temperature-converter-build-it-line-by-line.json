@@ -1,0 +1,7 @@
+{
+  "jobId": "1796685968349",
+  "status": "failed",
+  "attempts": 1,
+  "error": "Video is 28 MB, too big to store in the repo (limit 24 MB for Cloudflare Pages).",
+  "title": "Python Tkinter Temperature Converter: Build It Line by Line"
+}
