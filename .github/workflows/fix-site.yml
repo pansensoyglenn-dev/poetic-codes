@@ -13,6 +13,12 @@ on:
       old_host:
         description: "Hosts to remove from canonical tags, comma separated (add your blogspot host)"
         default: "poetic-codes.pages.dev,blogspot.com"
+      unlink_broken:
+        description: "true = remove links to pages that do not exist (recommended)"
+        default: "true"
+      bytes_site:
+        description: "Optional: send missing Python lesson links to this site, e.g. https://poetic-bytes.vercel.app (check the pages exist there first)"
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -27,9 +33,11 @@ jobs:
         run: |
           FLAG=""
           if [ "${{ github.event.inputs.write }}" = "true" ]; then FLAG="--write"; fi
+          if [ "${{ github.event.inputs.unlink_broken }}" = "true" ]; then FLAG="$FLAG --unlink-broken"; fi
           python scripts/fix_site.py $FLAG --from-dir . \
             --site "${{ github.event.inputs.site }}" \
-            --old-host "${{ github.event.inputs.old_host }}" | tee fix_out.txt
+            --old-host "${{ github.event.inputs.old_host }}" \
+            --bytes-site "${{ github.event.inputs.bytes_site }}" | tee fix_out.txt
           cat fix_out.txt >> "$GITHUB_STEP_SUMMARY"
           rm -f fix_out.txt
       - name: Commit
