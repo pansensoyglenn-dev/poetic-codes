@@ -1,459 +1,104 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://poetic-codes.pages.dev/</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/about.html</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/privacy.html</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/terms.html</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/cookies.html</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/accessibility.html</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/sitemap.html</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/python-tkinter-temperature-converter-build-it-line-by-line.html</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/a-balanced-perspective-on-family-obligations-marriage-governance-and-economic-development-in-the-philippines.html</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/python-sibugay-buyers-gui.html</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/the-chain-that-binds-poverty-power-and-loyalty-in-the-philippines.html</loc>
-    <lastmod>2026-12-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/the-province-isn-t-simple-it-s-a-daily-calculation.html</loc>
-    <lastmod>2026-12-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/python-letters-to-my-future-self-app.html</loc>
-    <lastmod>2026-12-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/python-for-beginners-start-your-coding-journey.html</loc>
-    <lastmod>2026-12-04</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/python-on-atm.html</loc>
-    <lastmod>2026-12-04</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/history-of-algorithms-from-ancient-times-to-ai.html</loc>
-    <lastmod>2026-12-04</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/how-to-run-python-on-your-android-phone.html</loc>
-    <lastmod>2026-12-04</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/the-history-of-inflation-from-ancient-rome-to-modern-economy.html</loc>
-    <lastmod>2026-12-03</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/heavy-taxes-and-inflation-in-the-philippines-how-everyday-taxes-make-the-poor-poorer.html</loc>
-    <lastmod>2026-12-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/capitalism-vs-socialism-how-the-nordic-model-offers-a-fairer-economy-for-young-people.html</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/if-ai-can-predict-our-choices-are-we-still-free-ai-ethics-autonomy.html</loc>
-    <lastmod>2026-11-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/python-loops-from-for-to-mastery.html</loc>
-    <lastmod>2026-11-28</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/from-scarcity-to-transformation-what-china-s-poverty-reduction-can-teach-the-philippines.html</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/visayan-origins.html</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/england-s-conquest-the-rise-of-the-british-empire-full-history.html</loc>
-    <lastmod>2026-11-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/python-control-flow-learn-if-for-while-and-match.html</loc>
-    <lastmod>2026-11-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/why-life-feels-so-difficult-in-the-philippines-right-now.html</loc>
-    <lastmod>2026-11-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/the-obsolescence-of-rigid-maoism-in-the-philippines-why-the-left-must-evolve.html</loc>
-    <lastmod>2026-11-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/china-s-rise-and-the-new-economic-era-the-contest-for-global-leadership.html</loc>
-    <lastmod>2026-11-23</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/my-name-is-philippines-a-monologue.html</loc>
-    <lastmod>2026-11-23</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/china-s-infrastructure-miracle-a-new-standard-for-modern-development.html</loc>
-    <lastmod>2026-11-22</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/python-operators-explained-free-interactive-tutorial-2026.html</loc>
-    <lastmod>2026-11-22</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/why-maoism-no-longer-works-in-the-philippines.html</loc>
-    <lastmod>2026-11-18</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/democratic-social-reformism-a-relevant-philippine-ideology.html</loc>
-    <lastmod>2026-11-17</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/the-filipino-psyche-cultural-habits-blocking-progress.html</loc>
-    <lastmod>2026-11-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/vietnam-s-cooperative-model-and-the-philippine-challenge.html</loc>
-    <lastmod>2026-11-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/pax-silica-secure-tech-supply-chains-philippine-growth.html</loc>
-    <lastmod>2026-11-14</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/why-sara-duterte-should-be-impeached-public-accountability-case.html</loc>
-    <lastmod>2026-11-13</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/medieval-europe-and-the-making-of-the-modern-world.html</loc>
-    <lastmod>2026-11-13</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/kansi-the-sour-soulful-beef-soup-of-western-visayas-history-recipe-and-taste.html</loc>
-    <lastmod>2026-11-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/satti-the-red-gravy-of-zamboanga.html</loc>
-    <lastmod>2026-11-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/why-the-philippines-failed-to-industrialize-education-without-industry.html</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/corruption-in-the-philippines-a-historical-and-modern-perspective.html</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/origin-of-the-visayan-people-srivijaya-borneo-bisaya-ties.html</loc>
-    <lastmod>2026-11-08</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/ken-laszlo-don-t-cry-1986-the-soft-power-of-italo-disco.html</loc>
-    <lastmod>2026-11-07</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/may-babalik-ba-ang-kahapon-nostalgic-filipino-childhood-memories-first-love.html</loc>
-    <lastmod>2026-11-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/socialism-capitalist-crisis-and-the-struggle-for-the-left-s-soul.html</loc>
-    <lastmod>2026-11-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/the-ilonggo-journey-from-landless-shores-to-building-mindanao.html</loc>
-    <lastmod>2026-11-05</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/from-basnigan-fishing-boats-to-bulad-the-ilonggo-journey-to-zamboanga.html</loc>
-    <lastmod>2026-11-04</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/when-the-left-forgot-how-to-think-pro-hamas-propaganda-and-the-filipino-left.html</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/pancit-molo-iloilo-s-dumpling-soup-chinese-roots-and-sugar-boom-history.html</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/historical-and-dialectical-materialism-from-feudalism-to-today.html</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/el-nido-on-2-500-a-day-budget-guide.html</loc>
-    <lastmod>2026-11-01</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/ai-and-water-the-hidden-cost-of-creativity.html</loc>
-    <lastmod>2026-11-01</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/salt-and-sea-iloilo-s-pre-colonial-trade.html</loc>
-    <lastmod>2026-11-01</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/the-tikbalang-history-of-the-horse-headed-philippine-spirit.html</loc>
-    <lastmod>2026-11-01</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/philippine-supernatural-belief-aswang-anito-diwata-history.html</loc>
-    <lastmod>2026-11-01</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/philippines-falling-behind-wages-commutes-survival.html</loc>
-    <lastmod>2026-10-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/israel-election-deadlock-netanyahu-s-future-left-unresolved.html</loc>
-    <lastmod>2026-10-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/china-market-collapse-ai-boom-s-2-4-trillion-reckoning.html</loc>
-    <lastmod>2026-10-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/spanish-colonial-rule-in-the-philippines-conquest-transformation-and-enduring-legacies-1565-1898.html</loc>
-    <lastmod>2026-10-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/automation.html</loc>
-    <lastmod>2026-10-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/atm-system-in-python-oop-encapsulation-masterclass.html</loc>
-    <lastmod>2026-10-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/the-dual-challenge-of-ai-humanity-s-risks-and-environmental-cost.html</loc>
-    <lastmod>2026-10-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/every-move-you-make-the-government-takes-a-cut-the-republic-of-tax-philippines-2026.html</loc>
-    <lastmod>2026-10-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/powering-the-ai-revolution-the-hidden-climate-cost-of-artificial-intelligence.html</loc>
-    <lastmod>2026-10-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/balbacua-the-filipino-oxtail-soup-that-carries-centuries-of-history.html</loc>
-    <lastmod>2026-10-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/ginamos-the-philippines-preserved-in-salt-ancient-fermented-fish-tradition.html</loc>
-    <lastmod>2026-10-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/political-shift-in-serbia-end-of-the-progressive-era-and-vu-i-s-14-year-rule.html</loc>
-    <lastmod>2026-10-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/sugar-s-bitter-history-from-new-guinea-to-slavery-colonization-and-the-global-sweet-trade.html</loc>
-    <lastmod>2026-10-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/curry-in-the-philippines-a-story-of-seas-spices-and-local-creativity.html</loc>
-    <lastmod>2026-10-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/growing-corn-in-the-philippines-planting-fertilizing-weeding-and-pest-control.html</loc>
-    <lastmod>2026-10-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/caldereta-in-iloilo-a-stew-of-ports-memory-and-becoming.html</loc>
-    <lastmod>2026-10-28</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/babaylan-spiritual-leaders-healers-advisers-of-the-pre-colonial-philippines.html</loc>
-    <lastmod>2026-10-28</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/kansi-the-sour-soulful-beef-soup-of-western-visayas-history-recipe-and-taste.html</loc>
-    <lastmod>2026-10-28</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://poetic-codes.pages.dev/articles/sugar-wealth-in-iloilo-negros-how-sugar-built-heritage.html</loc>
-    <lastmod>2026-10-08</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
+<url><loc>https://poetic-codes.vercel.app/</loc></url>
+<url><loc>https://poetic-codes.vercel.app/ai.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/culinary.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/culture.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/economy.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/essays.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/farming.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/global-politics.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/history.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/local-politics.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/music-video.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/philosophy.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/programming.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/weather.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/articles/python-sibugay-buyers-gui.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/articles/every-move-you-make-the-government-takes-a-cut-inside-the-republic-of-tax-philippines-2026.html</loc><lastmod>2026-10-25</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/python-shopping-cart-domain-driven-design-poetic-bytes.html</loc><lastmod>2026-11-05</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/python-numbers.html</loc><lastmod>2026-01-15</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/atm-system-in-python-oop-encapsulation-masterclass.html</loc><lastmod>2026-10-30</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/python-control-flow-learn-if-for-while-and-match.html</loc><lastmod>2026-01-15</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/python-operators-explained-free-interactive-tutorial-2026.html</loc><lastmod>2026-01-15</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/why-the-philippines-failed-to-industrialize-education-without-industry.html</loc><lastmod>2026-11-10</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/why-the-philippines-never-industrialized-like-japan-korea-indonesia-and-vietnam.html</loc><lastmod>2026-10-28</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/kansi-the-sour-soulful-beef-soup-of-western-visayas-history-recipe-and-taste.html</loc><lastmod>2026-11-11</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/the-golden-kingdom-of-butuan-precolonial-mindanao-s-lost-trade-empire.html</loc><lastmod>2026-10-24</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/balbacua-the-filipino-oxtail-soup-that-carries-centuries-of-history.html</loc><lastmod>2026-10-29</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/habagat-in-the-philippines-how-flood-control-failures-and-corruption-deepen-every-monsoon-crisis.html</loc><lastmod>2026-10-27</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/philippines-tourism-problem-why-beautiful-destinations-like-el-nido-and-siargao-still-lose-to-thailand-and-vietnam.html</loc><lastmod>2026-10-24</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/curry-in-the-philippines-a-story-of-seas-spices-and-local-creativity.html</loc><lastmod>2026-10-28</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/sugar-s-bitter-history-from-new-guinea-to-slavery-colonization-and-the-global-sweet-trade.html</loc><lastmod>2026-10-28</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/caldereta-in-iloilo-a-stew-of-ports-memory-and-becoming.html</loc><lastmod>2026-10-28</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/the-ilonggo-journey-from-landless-shores-to-building-mindanao.html</loc><lastmod>2026-11-05</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/china-market-collapse-ai-boom-s-2-4-trillion-reckoning.html</loc><lastmod>2026-10-31</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/babaylan-spiritual-leaders-healers-advisers-of-the-pre-colonial-philippines.html</loc><lastmod>2026-10-28</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/the-subanen-the-original-river-people-of-zamboanga-and-their-forgotten-history.html</loc><lastmod>2026-10-27</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/from-basnigan-fishing-boats-to-bulad-the-ilonggo-journey-to-zamboanga.html</loc><lastmod>2026-11-04</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/python-on-atm.html</loc><lastmod>2026-12-04</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/political-shift-in-serbia-end-of-the-progressive-era-and-vu-i-s-14-year-rule.html</loc><lastmod>2026-10-28</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/ginamos-the-philippines-preserved-in-salt-ancient-fermented-fish-tradition.html</loc><lastmod>2026-10-29</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/satti-the-red-gravy-of-zamboanga-history-recipe-and-morning-ritual.html</loc><lastmod>2026-10-28</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/corruption-in-the-philippines-a-historical-and-modern-perspective.html</loc><lastmod>2026-11-09</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/python-loops-from-for-to-mastery.html</loc><lastmod>2026-11-27</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/python-loops.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/articles/the-history-of-inflation-from-ancient-rome-to-modern-economy.html</loc><lastmod>2026-12-03</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/ai-and-water-the-hidden-cost-of-creativity.html</loc><lastmod>2026-11-01</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/salt-and-sea-iloilo-s-pre-colonial-trade.html</loc><lastmod>2026-11-01</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/the-tikbalang-history-of-the-horse-headed-philippine-spirit.html</loc><lastmod>2026-10-31</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/rainy-day-weeding-in-a-string-bean-patch-restoring-the-rows-after-heavy-rain-sources.html</loc><lastmod>2026-10-24</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/python-tkinter-temperature-converter-build-it-line-by-line.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/articles/ken-laszlo-don-t-cry-1986-the-soft-power-of-italo-disco.html</loc><lastmod>2026-11-07</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/cpp-npa-ndf-s-guerrilla-strategy-no-longer-fits-the-philippines.html</loc><lastmod>2026-11-06</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/israel-election-deadlock-netanyahu-s-future-left-unresolved.html</loc><lastmod>2026-10-31</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/the-chain-that-binds-poverty-power-and-loyalty-in-the-philippines.html</loc><lastmod>2026-12-05</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/socialism-capitalist-crisis-and-the-struggle-for-the-left-s-soul.html</loc><lastmod>2026-11-05</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/medieval-europe-and-the-making-of-the-modern-world.html</loc><lastmod>2026-11-13</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/philippines-falling-behind-wages-commutes-survival.html</loc><lastmod>2026-10-31</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/spanish-colonial-rule-in-the-philippines-conquest-transformation-and-enduring-legacies-1565-1898.html</loc><lastmod>2026-10-30</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/visayan-origins.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/articles/from-scarcity-to-transformation-what-china-s-poverty-reduction-can-teach-the-philippines.html</loc><lastmod>2026-11-27</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/england-s-conquest-the-rise-of-the-british-empire-full-history.html</loc><lastmod>2026-11-25</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/england-s-conquest-the-rise-of-the-british-empire-full-history.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/articles/the-filipino-psyche-cultural-habits-blocking-progress.html</loc><lastmod>2026-11-16</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/pancit-molo-iloilo-s-dumpling-soup-chinese-roots-and-sugar-boom-history.html</loc><lastmod>2026-11-02</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/why-maoism-no-longer-works-in-the-philippines.html</loc><lastmod>2026-11-18</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/china-s-rise-and-the-new-economic-era-the-contest-for-global-leadership.html</loc><lastmod>2026-11-22</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/philippine-supernatural-belief-aswang-anito-diwata-history.html</loc><lastmod>2026-10-31</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/europe-s-october-riots-how-economic-anger-islamism-and-the-far-right-are-colliding.html</loc><lastmod>2026-10-24</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/historical-and-dialectical-materialism-from-feudalism-to-today.html</loc><lastmod>2026-11-01</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/the-dual-challenge-of-ai-humanity-s-risks-and-environmental-cost.html</loc><lastmod>2026-10-30</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/powering-the-ai-revolution-the-hidden-climate-cost-of-artificial-intelligence.html</loc><lastmod>2026-10-29</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/pax-silica-secure-tech-supply-chains-philippine-growth.html</loc><lastmod>2026-11-14</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/if-ai-can-predict-our-choices-are-we-still-free-ai-ethics-autonomy.html</loc><lastmod>2026-11-29</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/may-babalik-ba-ang-kahapon-nostalgic-filipino-childhood-memories-first-love.html</loc><lastmod>2026-11-05</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/why-sara-duterte-should-be-impeached-public-accountability-case.html</loc><lastmod>2026-11-13</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/my-name-is-philippines-a-monologue.html</loc><lastmod>2026-11-22</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/the-province-isn-t-simple-it-s-a-daily-calculation.html</loc><lastmod>2026-12-05</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/portal-province-daily-calculation.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/articles/capitalism-vs-socialism-how-the-nordic-model-offers-a-fairer-economy-for-young-people.html</loc><lastmod>2026-11-30</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/the-obsolescence-of-rigid-maoism-in-the-philippines-why-the-left-must-evolve.html</loc><lastmod>2026-11-24</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/capitalism-socialism-nordic-model.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/articles/sugar-wealth-in-iloilo-negros-how-sugar-built-heritage.html</loc><lastmod>2026-10-08</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/vietnam-s-cooperative-model-and-the-philippine-challenge.html</loc><lastmod>2026-11-15</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/growing-corn-in-the-philippines-planting-fertilizing-weeding-and-pest-control.html</loc><lastmod>2026-10-28</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/when-the-left-forgot-how-to-think-pro-hamas-propaganda-and-the-filipino-left.html</loc><lastmod>2026-11-02</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/el-nido-on-2-500-a-day-budget-guide.html</loc><lastmod>2026-11-01</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/a-balanced-perspective-on-family-obligations-marriage-governance-and-economic-development-in-the-philippines.html</loc><lastmod>2026-12-07</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/python-for-beginners-start-your-coding-journey.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/articles/heavy-taxes-and-inflation-in-the-philippines-how-everyday-taxes-make-the-poor-poorer.html</loc><lastmod>2026-12-02</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/democratic-social-reformism-a-relevant-philippine-ideology.html</loc><lastmod>2026-11-17</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/never-mind-her-lyrics-colors-poetic-codes.html</loc><lastmod>2026-11-07</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/after-the-rain.html</loc><lastmod>2026-11-01</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/history-of-algorithms-from-ancient-times-to-ai.html</loc><lastmod>2026-12-04</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/algorithm-history.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/articles/why-life-feels-so-difficult-in-the-philippines-right-now.html</loc><lastmod>2026-11-25</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/china-s-infrastructure-miracle-a-new-standard-for-modern-development.html</loc><lastmod>2026-11-22</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/articles/python-letters-to-my-future-self-app.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/articles/hoe-to-run-python-on-your-android-phone.html</loc><lastmod>2026-12-03</lastmod></url>
+<url><loc>https://poetic-codes.vercel.app/run-python-on-your-phone.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/about.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/contact.html</loc></url>
+<url><loc>https://poetic-codes.vercel.app/privacy.html</loc></url>
 </urlset>
