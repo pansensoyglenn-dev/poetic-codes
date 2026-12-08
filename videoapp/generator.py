@@ -1,0 +1,1479 @@
+import asyncio
+import base64
+import hashlib
+import json
+import math
+import os
+import random
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+import threading
+import wave
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import requests
+from bs4 import BeautifulSoup
+from PIL import Image, ImageDraw, ImageOps
+
+from config import AppError, Settings
+
+UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
+RATE = 48000
+VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
+IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
+GENERATOR_VERSION = "2026-12-08-narration-match"
+FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
+
+STOP = set("""a an and are as at be because been but by can could do does for from had has have he her here his how i if in into
+is it its may more most much no not of often on or our out she should so some such than that the their them then there these they
+this those through to too very was we were what when where which while who why will with without would you your also only just
+many make makes made even like need needs still yet one two way ways really simple real story""".split())
+
+ABSTRACT = set("""
+century centuries decade decades era period age ages history historical moment moments time times
+year years month months week weeks day days hour hours minute minutes
+past future present nowadays today yesterday tomorrow often always never sometimes usually rarely
+really very truly actually basically essentially simply merely quite rather almost nearly
+however therefore moreover furthermore nevertheless nonetheless instead otherwise thus hence accordingly
+thing things something anything everything nothing someone anyone everyone somebody nobody
+way ways part parts kind kinds sort sorts type types lot lots bit bits
+people person persons group groups member members
+need needs want wants get gets got give gives gave take takes took
+know knows knew think thinks thought believe believes feel feels felt say says said tell tells told
+come comes came go goes went see sees saw look looks looked
+good bad great small large big little huge tiny
+much many more most less least few several some any all every each both either neither
+very quite rather too also only even still yet already always never often sometimes
+first second third last next previous following
+name called known also because since while when might must shall
+region regions area areas place places location locations
+""".split())
+
+VISUAL_BOOST = set("""
+river sea ocean lake bay coast beach shore island waterfall mountain hill valley forest jungle tree trees
+cave rock sand desert field farm garden rice corn coconut palm banana mango
+cattle cow cows carabao goat sheep pig chicken birds fish
+herd herding farmer farmers fisher fishermen boat boats ship canoe net outrigger
+market street road highway town city village barangay house home school church plaza bridge building
+jeepney tricycle motorcycle bicycle car bus train truck
+rain storm cloud clouds sky sun sunlight sunset sunrise dusk dawn night stars moon wind fire flood
+dance dancing music sing singing song festival food cook cooking meal eat bread fruit vegetable
+elephant tiger lion monkey bird dog cat snake crocodile turtle whale shark dolphin
+child children baby woman women man men mother father grandmother grandfather family
+flag uniform soldier police doctor nurse teacher student worker
+volcano earthquake typhoon flood flooded flooding paddies paddy harvest plow plough
+excavator contractors capitol ballot gavel banknotes pesos coins receipts
+clinic pharmacy classroom uniforms luggage airport departure
+""".split())
+
+
+@dataclass
+class Scene:
+    index: int
+    text: str
+    audio: Path | None = None
+    frames: int = 0
+    media: Path | None = None
+    kind: str = "still"
+    source: str = "card"
+    credit: str = ""
+    concept: str = "nation"
+    extra: list = field(default_factory=list)
+    abroad: str = ""      # a scene about another country (Vietnam...) in a Philippine story
+    spoken: str = ""      # what the voice says when it differs from the caption text
+    hold: float = 0.0     # extra seconds to stay on the last picture
+    visual_terms: list = field(default_factory=list)  # concrete words from this scene's narration
+
+
+# ---------------------------------------------------------------- helpers
+def retry(what: str, fn, cfg: Settings, log):
+    for attempt in range(1, cfg.retries + 1):
+        try:
+            return fn()
+        except ImportError:
+            raise
+        except Exception as e:
+            status = getattr(getattr(e, "response", None), "status_code", None)
+            fatal = status is not None and 400 <= status < 500 and status not in (408, 429)
+            if fatal or attempt == cfg.retries:
+                raise
+            delay = cfg.backoff * 2 ** (attempt - 1) + random.random() * 0.3
+            log(f"{what}: attempt {attempt} failed ({_short(e)}); retrying in {delay:.0f}s")
+            time.sleep(delay)
+
+
+def _short(e) -> str:
+    r = getattr(e, "response", None)
+    if r is not None:
+        return f"HTTP {r.status_code}"
+    # error texts can contain a full web address, so hide anything after "?" (API keys travel there)
+    text = re.sub(r"\?[^\s'\")]+", "?...", str(e))
+    return text[:200] or type(e).__name__
+
+
+def run(cmd: list, what: str, timeout: float = FFMPEG_TIMEOUT) -> str:
+    try:
+        p = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, errors="replace",
+                           timeout=timeout, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        raise AppError(f"{what} took more than {timeout:.0f} seconds and was stopped.")
+    if p.returncode:
+        raise AppError(f"{what} failed.", "ffmpeg said: " + p.stderr.strip()[-600:])
+    return p.stdout
+
+
+def duration_of(path) -> float:
+    try:
+        out = run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], "Reading media")
+        return float(out.strip())
+    except (AppError, ValueError):
+        return 0.0
+
+
+def get(url, **kw):
+    kw.setdefault("timeout", 60)
+    kw.setdefault("headers", {"User-Agent": UA})
+    r = requests.get(url, **kw)
+    r.raise_for_status()
+    return r
+
+
+def download(url: str, out: Path, max_mb: int = 120) -> Path:
+    with get(url, stream=True, timeout=120) as r:
+        size, stop = 0, time.time() + 180
+        with open(out, "wb") as f:
+            for chunk in r.iter_content(1 << 16):
+                size += len(chunk)
+                if time.time() > stop:
+                    raise RuntimeError("download too slow")
+                if size > max_mb * 1_000_000:
+                    raise RuntimeError("file too large")
+                f.write(chunk)
+    if size < 3000:
+        raise RuntimeError("download is empty")
+    return out
+
+
+# ---------------------------------------------------------------- script
+def html_to_text(raw: str) -> str:
+    if not re.search(r"<[a-zA-Z/!][^>]*>", raw):
+        return raw
+    soup = BeautifulSoup(raw, "html.parser")
+    for t in soup(["script", "style", "nav", "header", "footer", "aside", "sup", "form", "button"]):
+        t.decompose()
+    blocks = soup.find_all(["h1", "h2", "h3", "p", "li", "blockquote"])
+    texts = [b.get_text(" ", strip=True) for b in blocks if not b.find_parent(["p", "li", "blockquote"])]
+    return "\n".join(texts) if texts else soup.get_text(" ")
+
+
+def load_script(path: str | Path) -> dict:
+    p = Path(path)
+    if not p.is_file():
+        raise AppError(f"Input file not found: {p}")
+    try:
+        raw = p.read_text(encoding="utf-8", errors="replace")
+    except OSError as e:
+        raise AppError(f"Cannot read {p}: {e.strerror}")
+    if p.suffix.lower() == ".json":
+        try:
+            job = json.loads(raw)
+        except json.JSONDecodeError as e:
+            raise AppError(f"{p.name} is not valid JSON (line {e.lineno}).", "Check for a missing comma or quote.")
+        if not isinstance(job, dict):
+            raise AppError(f"{p.name} must contain one job object.")
+    else:
+        title = p.stem.replace("-", " ").replace("_", " ").title()
+        body = raw
+        m = (re.search(r"<(h1)\b[^>]*>(.*?)</\1\s*>", raw, re.S | re.I)
+             or re.search(r"<(title)\b[^>]*>(.*?)</\1\s*>", raw, re.S | re.I))
+        if m:
+            title = BeautifulSoup(m.group(2), "html.parser").get_text(" ", strip=True) or title
+        # the title is announced in the greeting, so do not read the heading or <title> again
+        body = re.sub(r"<title\b[^>]*>.*?</title\s*>", " ", body, flags=re.S | re.I)
+        if m and m.group(1).lower() == "h1":
+            body = body.replace(m.group(0), " ", 1)
+        job = {"title": title, "body": body}
+    title = str(job.get("title") or "").strip()
+    body = html_to_text(str(job.get("body") or "")).strip()
+    if not title:
+        raise AppError("The script has no title.")
+    if len(body.split()) < 8:
+        raise AppError("The script is empty or too short.", "Provide at least a few sentences in the body.")
+    loc = job.get("location")
+    place = (loc.get("name") if isinstance(loc, dict) else loc) or ""
+    return {"title": title, "body": body, "intro": str(job.get("intro") or "").strip(),
+            "outro": (False if job.get("outro") is False else str(job.get("outro") or "").strip()), "place": str(place).strip()}
+
+
+def split_scenes(job: dict, cfg: Settings) -> list[Scene]:
+    intro = job.get("intro") or (f"Hello everyone and I wish you all a very good day. Hi, my name is {cfg.narrator} "
+                                 f"and I welcome you to another interesting story: {job['title']}")
+    intro = intro.rstrip()
+    if not intro.rstrip("\"'ââ)").endswith((".", "!", "?", "â¦")):
+        intro += "."
+    text = intro + "\n" + job["body"]
+    count = len(text.split())
+    if count > cfg.max_words:
+        raise AppError(f"The script has {count} words; the limit is {cfg.max_words}.",
+                       "Raise MAX_WORDS (or --max-words), or shorten the article. Nothing was cut silently.")
+
+    scenes, buf = [], []
+    target = cfg.words_per_scene
+
+    def flush():
+        if buf:
+            scenes.append(" ".join(buf))
+            buf.clear()
+
+    for para in filter(None, (re.sub(r"\s+", " ", x).strip() for x in text.split("\n"))):
+        for sent in re.split(r"(?<=[.!?â¦])[\"ââ)]*\s+(?=\S)", para):
+            words = sent.split()
+            while len(words) > target * 2:
+                window = words[: target + 10]
+                cut = next(
+                    (i + 1 for i in range(len(window) - 1, 8, -1)
+                     if window[i].endswith((",", ";", ":", "â", "â"))),
+                    target
+                )
+                flush()
+                scenes.append(" ".join(words[:cut]))
+                words = words[cut:]
+
+            if buf and len(buf) + len(words) > target + 6:
+                flush()
+            buf.extend(words)
+
+        if buf and len(buf) >= target // 2:
+            flush()
+
+    flush()
+    out = [Scene(i, t) for i, t in enumerate(scenes)]
+    out.extend(closing_scenes(job, cfg, len(out)))
+    return out
+
+
+SIGN_OFF = ("This has been Glenn Junsay Pansensoy. For more stories and lessons, visit Poetic Codes at "
+            "poetic-codes.pages.dev, and Poetic Bytes at poetic-bytes.vercel.app. "
+            "Until next time, take care, and keep learning.")
+
+
+def closing_scenes(job: dict, cfg: Settings, start: int) -> list[Scene]:
+    """A closing narration, then the sign-off that points viewers to both websites."""
+    title = job["title"].strip().rstrip(".!?")
+    outro = job.get("outro")
+    if outro is False:
+        return []
+    body = str(outro or "").strip() or (
+        f"And so our story, {title}, comes to its quiet close. "
+        "Every place, every name and every hard-won change we have remembered today is a thread "
+        "in a much larger tapestry, and by watching, you have helped keep that thread alive. "
+        "Carry it with you. Share it with someone who has not heard it yet, and ask what it still has to teach us. "
+        "Thank you for spending this time with me.")
+    scenes = [Scene(start, body)]
+    sign = Scene(start + 1, SIGN_OFF, hold=3.0)
+    sign.spoken = (SIGN_OFF.replace("poetic-codes.pages.dev", "poetic codes dot pages dot dev")
+                   .replace("poetic-bytes.vercel.app", "poetic bytes dot vercel dot app"))
+    scenes.append(sign)
+    return scenes
+
+
+def keywords(text: str, n: int = 6) -> str:
+    """Extract the most visually useful words from a scene's narration.
+
+    Prefers concrete visual nouns (from VISUAL_BOOST), proper names, and early
+    content words. Used both for local-file matching and to enrich stock-search
+    queries so footage tracks the spoken line more closely.
+    """
+    raw = re.findall(r"[A-Za-z][A-Za-z'-]{2,}", text)
+    words = [w for w in raw
+             if w.lower() not in STOP and w.lower() not in ABSTRACT]
+
+    seen, seen_lower = [], set()
+    for w in words:
+        low = w.lower()
+        if low not in seen_lower:
+            seen.append(w)
+            seen_lower.add(low)
+
+    if not seen:
+        return "documentary landscape"
+
+    def rank(w: str) -> tuple:
+        low = w.lower()
+        visual = 3 if low in VISUAL_BOOST else 0
+        proper = 2 if w[0].isupper() else 0
+        # slight preference for words that appear early (they are usually the subject)
+        position = max(0, 8 - seen.index(w))
+        return (visual + proper + position // 3, -seen.index(w))
+
+    winners = set(w for w, _ in sorted(((w, rank(w)) for w in seen), key=lambda x: x[1], reverse=True)[:n])
+    ordered = [w for w in seen if w in winners]
+    return " ".join(ordered)
+
+
+def scene_visual_terms(text: str, limit: int = 5) -> list[str]:
+    """Return a short list of concrete search terms drawn from the narration itself.
+
+    These are injected into stock queries and AI prompts so the picture is driven
+    by what is actually being said, not only by the high-level concept bucket.
+    """
+    # Extra weak verbs/adjectives that rarely help a visual search.
+    weak = {"signed", "new", "old", "said", "says", "told", "called", "known",
+            "began", "ended", "made", "took", "gave", "came", "went", "still",
+            "already", "almost", "nearly", "quite", "rather", "really",
+            "placing", "marked", "waiting", "waited", "outside", "under", "while"}
+    # Words that appear in any concept's "must" tags are especially valuable for search.
+    concept_must = set()
+    for _name, _rx, _qs, must, _pic in CONCEPTS:
+        concept_must |= must
+
+    kw = keywords(text, n=limit + 6)
+    candidates = []
+    for t in kw.split():
+        low = t.lower()
+        if len(t) <= 2 or low in ABSTRACT or low in weak:
+            continue
+        # Rank: concept-must words first, then visual-boost, then everything else
+        priority = 0
+        if low in concept_must:
+            priority = 2
+        elif low in VISUAL_BOOST:
+            priority = 1
+        candidates.append((priority, t))
+
+    # Stable sort: higher priority first, preserve original order among equals
+    candidates.sort(key=lambda x: -x[0])
+    terms = []
+    seen = set()
+    for _, t in candidates:
+        low = t.lower()
+        if low in seen:
+            continue
+        seen.add(low)
+        terms.append(t)
+        if len(terms) >= limit:
+            break
+    return terms
+
+
+
+# ---------------------------------------------------------------- what to show
+# (name, words in the narration, stock searches, words a clip's tags must contain, AI picture description)
+def _c(name, triggers, queries, must, picture):
+    return (name, re.compile(r"\b(?:" + triggers + r")\b", re.I), queries.split("|"), set(must.split()), picture)
+
+
+CONCEPTS = [
+    _c("transport", r"tricycles?|jeepneys?|commut\w*|traffic|buses|bus|motorcycles?|transport\w*|fare",
+       "tricycle|jeepney|rickshaw|street traffic asia", "tricycle jeepney rickshaw traffic commute motorcycle bus",
+       "tricycles and jeepneys on a wet provincial street"),
+    _c("vendor", r"vendors?|markets?|tomatoes|onions|sachets?|stalls?|sari-sari|sells?|selling|prices?",
+       "street market vendor|vegetable market asia|market stall", "market vendor stall vegetables bazaar",
+       "a street vendor arranging vegetables at a small roadside stall"),
+    _c("farm", r"farms?|farmers?|rice|paddy|harvest\w*|crops?|agricultur\w*|tenants?|landowners?|coconuts?|copra|carabaos?",
+       "rice field farmer|rice harvest|coconut farm", "rice farm farmer harvest paddy field agriculture coconut",
+       "farmers working in a green rice field"),
+    _c("fishing", r"fish\w*|boats?|coast\w*|seas?", "fisherman boat|fishing village", "fisherman fishing boat fish",
+       "fishermen and small outrigger boats on a calm coast"),
+    _c("vote", r"vot\w+|elect\w+|ballots?|campaigns?|candidates?|polls?",
+       "ballot box voting|election vote|voting hand", "vote voting ballot election elections",
+       "a hand placing a ballot into a ballot box"),
+    _c("lawmaking", r"senat\w+|congress\w*|impeach\w*|legislat\w+|hearings?|committees?|parliament|lawmakers?",
+       "parliament meeting|conference hall officials|government building", "parliament congress senate government assembly meeting conference",
+       "an empty legislative session hall with rows of desks and microphones"),
+    _c("power", r"politic\w+|dynast\w+|governors?|mayors?|officials?|president\w*|elites?|clans?|famil(?:y|ies) controll\w+|power\w*",
+       "government building|officials meeting|politician speech podium", "government politics politician podium speech capitol parliament meeting officials",
+       "a provincial capitol building with flags in front"),
+    _c("justice", r"courts?|judges?|justice|lawsuits?|filings?|trials?|legal|laws?|accountab\w+|prosecut\w+|ombudsman",
+       "courthouse justice|judge gavel|law books", "court courthouse justice law judge gavel lawyer",
+       "a judge's gavel resting beside law books"),
+    _c("money", r"money|cash|pesos?|budgets?|funds?|brib\w+|corrupt\w+|taxes|tax|ayuda|assistance|salar\w+|wages?|earnings?",
+       "counting money|cash banknotes hands|philippine peso", "money cash banknote banknotes peso currency counting",
+       "hands counting worn banknotes on a wooden table"),
+    _c("debt", r"debts?|loans?|borrow\w*|owes?|lenders?|bills?|expenses?",
+       "paying bills|counting coins|calculator receipts", "bills coins calculator receipt debt money finance",
+       "a table with coins, receipts and a small calculator"),
+    _c("construction", r"roads?|bridges?|contractors?|construction|infrastructure|projects?|flood control|buildings?",
+       "road construction|construction workers|bridge construction", "construction road bridge workers building excavator",
+       "workers repairing a provincial road with heavy equipment"),
+    _c("poverty", r"poverty|poor\w*|hungry|hunger|slums?|struggl\w+|surviv\w+|inequality",
+       "slum poverty|poor neighborhood asia|shanty houses", "slum poverty poor shanty homeless hunger",
+       "a crowded low-income neighborhood of tin-roofed houses"),
+    _c("food", r"food|meals?|eat\w*|table|kitchen|cook\w*",
+       "cooking rice kitchen|family meal asia|simple food", "food meal rice cooking kitchen eating",
+       "a pot of rice cooking in a simple home kitchen"),
+    _c("health", r"medicines?|hospitals?|sick\w*|illness|doctors?|clinics?|health\w*|nurses?",
+       "hospital patient|pharmacy medicine|clinic doctor", "hospital medicine pharmacy doctor clinic patient health nurse",
+       "a modest public clinic waiting area"),
+    _c("electricity", r"electric\w*|power bills?|blackouts?|brownouts?",
+       "power lines|electric post wires|light bulb night", "electricity power wires lines bulb electric",
+       "tangled electric wires on posts above a street at dusk"),
+    _c("education", r"students?|schools?|teachers?|classrooms?|educat\w+|universit\w+|graduat\w+",
+       "students classroom asia|school children|students uniform", "student students school classroom education teacher pupils",
+       "students in white uniforms walking to school"),
+    _c("work", r"workers?|jobs?|employ\w+|labou?r\w*|factor(?:y|ies)|gates?|shifts?",
+       "factory workers|construction worker asia|workers going to work", "worker workers factory labor job industry",
+       "workers waiting outside a factory gate in the morning"),
+    _c("migration", r"ofws?|abroad|overseas|migra\w+|remittances?|airports?",
+       "airport departure|airplane passengers|suitcase travel", "airport departure airplane passenger luggage travel",
+       "travellers with luggage at an airport departure hall"),
+    _c("media", r"social media|facebook|posts?|news\w*|televis\w+|radio|journalis\w+|media|disinformation|propaganda|screens?",
+       "using smartphone|watching television news|press conference microphones", "smartphone phone television news press journalist microphone media",
+       "a person reading news on a smartphone"),
+    _c("protest", r"protests?|rall(?:y|ies)|marche?s?|demonstrat\w+|activis\w+|reforms?|movements?",
+       "protest march|crowd demonstration", "protest demonstration rally march crowd activist",
+       "a peaceful crowd marching with blank placards"),
+    _c("fear", r"fear\w*|violence|threat\w*|guns?|killings?|police|soldiers?|intimidat\w+|silence",
+       "police patrol|dark alley night|worried person", "police patrol night dark worried fear soldier",
+       "a dim empty street at night lit by a single lamp"),
+    _c("disaster", r"typhoons?|floods?|storms?|disasters?|earthquakes?|calamit\w+|rains?",
+       "flood street|typhoon storm|heavy rain", "flood typhoon storm rain disaster",
+       "heavy rain flooding a village street"),
+    _c("faith", r"church\w*|pray\w*|faith|god|priests?|mosques?|religio\w+",
+       "church interior|people praying|candles church", "church pray prayer praying candle mosque religion",
+       "candles burning inside a quiet church"),
+    _c("home", r"mothers?|fathers?|child\w*|famil(?:y|ies)|homes?|houses?|households?|parents?|sons?|daughters?",
+       "asian family home|mother child asia|village house", "family mother child children home house parents",
+       "a mother and child outside a modest wooden house"),
+    _c("city", r"manila|cit(?:y|ies)|urban|capital|streets?|towns?",
+       "manila|philippines city|asian city street", "manila city street urban skyline philippines",
+       "a busy Philippine city street seen from above"),
+    _c("village", r"villages?|barangays?|provinces?|provincial|rural|countryside|mountains?|islands?",
+       "philippines village|rural asia village|philippines landscape", "village rural countryside province philippines island landscape",
+       "a quiet rural village among coconut palms"),
+    _c("nation", r"philippines|filipinos?|nation\w*|countr(?:y|ies)|society|people|democracy|history|future",
+       "philippines flag|philippines people|crowd walking asia", "philippines flag filipino crowd people manila",
+       "a Philippine flag moving in the wind above a town"),
+]
+BY_NAME = {c[0]: c for c in CONCEPTS}
+DEFAULT_ROTATION = ("nation", "village", "city", "vendor")
+# A picture counts as Philippine only if its own description says so.
+PH_WORDS = set("""philippines philippine filipino filipinos filipina pilipinas pinoy manila quezon makati taguig pasig
+cebu cebuano davao iloilo bacolod negros panay cagayan zamboanga sibugay dipolog pagadian palawan luzon visayas
+mindanao baguio tarlac pampanga bulacan cavite laguna batangas rizal pangasinan ilocos vigan bicol albay legazpi
+leyte samar tacloban bohol siquijor dumaguete boracay aklan siargao surigao butuan cotabato marawi iligan mindoro
+marinduque romblon masbate catanduanes ifugao banaue benguet bukidnon camiguin batanes jeepney jeepneys""".split())
+FOREIGN_WORDS = set("""africa african kenya nigeria ghana uganda tanzania ethiopia egypt morocco senegal europe european
+england britain london france paris germany berlin italy rome spain madrid poland russia ukraine greece turkey usa
+america american canada mexico brazil peru colombia india indian pakistan bangladesh nepal china chinese japan japanese
+korea korean thailand bangkok vietnam hanoi cambodia laos myanmar indonesia bali jakarta malaysia singapore dubai
+arab australia""".split())
+# Real, identifiable officials must not illustrate lines about bribery, fear or poverty.
+OFFICIAL_WORDS = set("""president senator mayor governor congressman congresswoman secretary representative portrait
+duterte marcos aquino arroyo estrada robredo""".split())
+NOT_PICTURES = set("""map maps logo seal chart diagram flagmap coat poster stamp signature screenshot locator""".split())
+REJECT_TAGS = {"animation", "animated", "3d", "render", "cartoon", "greenscreen", "chroma", "christmas", "intro",
+               "template", "particles", "abstract", "europe", "usa", "america", "london", "paris", "snow", "winter"}
+
+
+# Scenes about another country may show that country, even inside a Philippine story.
+# key: (name for searches, words in the narration, words a picture's own description must contain)
+COUNTRIES = {
+    "vietnam": ("Vietnam", {"vietnam", "vietnamese", "hanoi", "saigon"},
+                {"vietnam", "vietnamese", "hanoi", "saigon", "halong", "danang", "hue", "mekong"}),
+    "indonesia": ("Indonesia", {"indonesia", "indonesian", "jakarta", "suharto", "sulawesi", "java"},
+                  {"indonesia", "indonesian", "jakarta", "java", "javanese", "sulawesi", "bali", "sumatra",
+                   "surabaya", "bandung", "borneo"}),
+    "malaysia": ("Malaysia", {"malaysia", "malaysian", "kuala", "penang"},
+                 {"malaysia", "malaysian", "kuala", "lumpur", "penang", "johor", "selangor", "malacca"}),
+    "thailand": ("Thailand", {"thailand", "thai", "bangkok"}, {"thailand", "thai", "bangkok", "phuket", "chiang"}),
+    "singapore": ("Singapore", {"singapore"}, {"singapore"}),
+    "china": ("China", {"china", "chinese", "beijing", "shanghai"}, {"china", "chinese", "beijing", "shanghai"}),
+    "japan": ("Japan", {"japan", "japanese", "tokyo"}, {"japan", "japanese", "tokyo", "osaka", "kyoto"}),
+    "korea": ("Korea", {"korea", "korean", "seoul"}, {"korea", "korean", "seoul"}),
+}
+
+
+def abroad_of(text: str, before: str = "") -> str:
+    """The foreign country a scene is about, or '' for the Philippines or no particular place.
+
+    A country counts when the scene names it twice or opens with it. A scene that names no country strongly, and
+    says nothing about the Philippines, carries on with the country of the scene before it."""
+    words = re.findall(r"[a-z]+", text.lower())
+    if any(w in PH_WORDS for w in words):
+        return ""
+    named = {key: sum(w in said for w in words) for key, (_n, said, _t) in COUNTRIES.items()}
+    named = {k: n for k, n in named.items() if n}
+    if len(named) == 1:
+        key, n = next(iter(named.items()))
+        if n >= 2 or any(w in COUNTRIES[key][1] for w in words[:8]):
+            return key
+    return before   # no country, several countries, or only a passing mention
+
+
+def tag_words(*parts) -> set[str]:
+    return set(w for w in re.split(r"[\W_\d]+", _meta_blob(*parts)) if w)
+
+
+def match_score(tags: set[str], must: set[str], place: set[str] = frozenset()) -> int:
+    """0 means the clip is not about this scene and must not be used."""
+    if tags & REJECT_TAGS:
+        return 0
+    hits = len(tags & must)
+    return hits * 10 + (6 if tags & place else 0) if hits else 0
+
+
+def is_philippine_story(place: str) -> bool:
+    words = tag_words(place)
+    return not words or bool(words & PH_WORDS)
+
+
+def local_score(tags: set[str], must: set[str]) -> int:
+    """For Philippine stories: 0 unless the picture is on subject AND says it is from the Philippines."""
+    if not tags & PH_WORDS or tags & FOREIGN_WORDS or tags & REJECT_TAGS:
+        return 0
+    hits = len(tags & (must - PH_WORDS - {"people", "crowd"}))
+    if not hits and must & PH_WORDS:  # general scenes: any Philippine view will do
+        hits = 1
+    return hits * 10 + 1 if hits else 0
+
+
+def abroad_score(tags: set[str], must: set[str], country: str) -> int:
+    """A picture for a foreign scene must say it is from that country, and from no other place."""
+    own = COUNTRIES[country][2]
+    if not tags & own or tags & PH_WORDS or tags & REJECT_TAGS:
+        return 0
+    if tags & (FOREIGN_WORDS - own):
+        return 0
+    hits = len(tags & (must - {"people", "crowd"})) or 1   # a general view of the country will do
+    return hits * 10 + 1
+
+
+def free_license(name: str) -> bool:
+    words = re.sub(r"[-_]+", " ", name.lower()).split()
+    text = " ".join(words)
+    allowed = text.startswith(("cc0", "cc 0", "public domain", "cc by")) or words[:1] == ["pd"]
+    return allowed and not {"nc", "nd", "noncommercial", "noderivs", "noderivatives"} & set(words)
+
+
+def local_file_for(stem: str, index: int) -> bool:
+    """scene1, scene_01, clip-001 or 001 all mean scene 1."""
+    return bool(re.fullmatch(rf"(?:scene|clip)?[_\-\s]?0*{index + 1}", stem, re.I))
+
+
+def plan_visuals(scenes: list) -> None:
+    """Give every scene a concrete subject and extract narration-specific visual terms.
+
+    Scenes with no clear subject stay on the recent one. The extracted terms are
+    later mixed into stock-search queries and AI prompts so the picture tracks
+    the spoken words more closely than a pure concept label would allow.
+    """
+    recent: list[str] = []
+    last = ""
+    for s in scenes:
+        found = []
+        # Look at the whole scene, but give extra weight when a concept appears in the first half
+        # (usually the subject of the sentence being spoken).
+        half = s.text[: max(40, len(s.text) // 2)]
+        for order, (name, rx, *_rest) in enumerate(CONCEPTS):
+            hits = len(rx.findall(s.text))
+            if hits:
+                early = 1 if rx.search(half) else 0
+                # Prefer more specific concepts over broad ones when both match.
+                weight = hits * (1 if name in ("nation", "city", "village", "home", "power") else 2) + early
+                found.append((-weight, order, name))
+        names = [n for _, _, n in sorted(found)]
+        fresh = [n for n in names if n not in recent[-2:]]
+        pick = (fresh or names or [""])[0]
+        if not pick:
+            pick = last or DEFAULT_ROTATION[s.index % len(DEFAULT_ROTATION)]
+        s.concept = pick
+        s.abroad = abroad_of(s.text, scenes[s.index - 1].abroad if s.index else "")
+        s.extra = [n for n in names if n != pick][:2]
+        # Store concrete terms from this scene's own narration for later search enrichment.
+        s.visual_terms = scene_visual_terms(s.text, limit=5)
+        recent.append(pick)
+        last = pick
+
+
+# ---------------------------------------------------------------- narration
+def synth(scene: Scene, cfg: Settings, tmp: Path, log) -> None:
+    wav = tmp / f"a{scene.index:04d}.wav"
+    say = scene.spoken or scene.text
+    if cfg.tts == "silent":
+        secs = max(1.2, len(say.split()) / 2.6)
+        run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"anullsrc=r={RATE}:cl=mono", "-t", f"{secs:.3f}",
+             "-c:a", "pcm_s16le", wav], "Making silence")
+    elif cfg.tts == "espeak":
+        raw = tmp / f"a{scene.index:04d}.es.wav"
+        run(["espeak-ng", "-s", "155", "-w", raw, "--", say], "Narration (espeak)")
+        run(["ffmpeg", "-y", "-v", "error", "-i", raw, "-ar", RATE, "-ac", "1", "-c:a", "pcm_s16le", wav], "Converting voice")
+    else:
+        mp3 = tmp / f"a{scene.index:04d}.mp3"
+
+        def speak():
+            import edge_tts
+            mp3.unlink(missing_ok=True)
+
+            async def go():
+                await asyncio.wait_for(edge_tts.Communicate(say, cfg.voice, rate=cfg.rate).save(str(mp3)), 90)
+            asyncio.run(go())
+            if not mp3.is_file() or mp3.stat().st_size < 500:
+                raise RuntimeError("the voice service returned no audio")
+
+        try:
+            retry("Narration", speak, cfg, log)
+        except Exception as e:
+            raise AppError(f"Narration failed on scene {scene.index + 1}: {_short(e)}",
+                           "Check the voice name and connection, or use --tts espeak for a robotic offline voice.")
+        run(["ffmpeg", "-y", "-v", "error", "-i", mp3, "-ar", RATE, "-ac", "1", "-c:a", "pcm_s16le", wav], "Converting voice")
+    secs = duration_of(wav) + 0.35 + scene.hold
+    scene.frames = max(int(math.ceil(secs * cfg.fps)), cfg.fps)
+    exact = tmp / f"a{scene.index:04d}.fit.wav"
+    samples = round(scene.frames * RATE / cfg.fps)
+    run(["ffmpeg", "-y", "-v", "error", "-i", wav, "-af", f"apad=whole_len={samples},atrim=end_sample={samples}",
+         "-c:a", "pcm_s16le", exact], "Timing voice")
+    scene.audio = exact
+
+
+# ---------------------------------------------------------------- moving pictures
+def _meta_blob(*parts) -> str:
+    chunks = []
+    for p in parts:
+        if not p:
+            continue
+        if isinstance(p, (list, tuple)):
+            chunks.append(" ".join(str(x) for x in p))
+        else:
+            chunks.append(str(p))
+    return " ".join(chunks).lower()
+
+
+class Library:
+    def __init__(self, cfg: Settings, tmp: Path, log, place: str, seed: str = ""):
+        self.cfg, self.tmp, self.log, self.place = cfg, tmp, log, place or cfg.place
+        # Two stories on the same subject must not get the same pictures: each story shuffles its own choices.
+        self.seed = int(hashlib.sha256(seed.encode()).hexdigest()[:8], 16) if seed else 0
+        self.ph_only = is_philippine_story(self.place)
+        self.used: set[str] = set()
+        self.off: set[str] = set()
+        self.fails: dict[str, int] = {}
+        self.misses: dict[str, int] = {}
+        self.searches: dict[tuple, object] = {}
+        self.pool: dict[str, list] = {}   # concept -> media already found, for relevant re-use
+        self.recent: list = []
+        self.cur: Scene | None = None
+        root = Path(cfg.footage_dir)
+        self.local = sorted(p for p in root.rglob("*") if p.suffix.lower() in VIDEO_EXT | IMAGE_EXT) if root.is_dir() else []
+
+    def ph(self, s) -> bool:
+        """Philippine footage rules apply to this scene."""
+        return self.ph_only and not (s is not None and s.abroad)
+
+    def pkey(self, name: str, s: Scene) -> str:
+        return f"{name}@{s.abroad}" if self.ph_only and s.abroad else name
+
+    def prompt(self, s: Scene) -> str:
+        # Built from the subject + concrete terms from the narration.
+        # Never copy raw proper names of living officials so we do not imitate real people.
+        place = self.place or "the Philippines"
+        if self.ph_only and s.abroad:
+            place = COUNTRIES[s.abroad][0]
+        picture = BY_NAME[s.concept][4]
+        also = "".join(f", with a hint of {BY_NAME[n][4]}" for n in s.extra[:1])
+        shot = ("wide establishing shot", "medium shot", "close-up detail shot", "low-angle shot")[s.index % 4]
+        if self.ph(s):
+            place = "the Philippines, Southeast Asia, tropical Philippine houses, plants and streets"
+
+        # Inject the most visual words spoken in this exact scene so the AI image
+        # is driven by the narration rather than only the concept template.
+        spoken_bits = []
+        for term in getattr(s, "visual_terms", []) or scene_visual_terms(s.text, 4):
+            low = term.lower()
+            if low in OFFICIAL_WORDS or low in REJECT_TAGS:
+                continue
+            spoken_bits.append(term)
+        detail = ""
+        if spoken_bits:
+            detail = f" Key elements from the narration: {', '.join(spoken_bits[:4])}."
+
+        return (f"Cinematic documentary photograph, {shot}, in {place}: {picture}{also}.{detail} "
+                f"Ordinary anonymous {self.cfg.people} people where people appear, no famous or recognizable persons. "
+                "Natural light, realistic, no text, no captions, no logos, respectful.")
+
+    def queries(self, s: Scene) -> list[tuple[str, str]]:
+        """(search words, concept) pairs, most specific first.
+
+        First tries queries that mix the concept with concrete words taken from
+        the scene's own narration, then falls back to the static concept queries.
+        This makes stock footage track what is actually being said.
+        """
+        out = []
+        terms = getattr(s, "visual_terms", None) or scene_visual_terms(s.text, 5)
+        # Keep only terms that are useful for visual search (drop very common fillers).
+        useful = [t for t in terms if t.lower() not in ("philippines", "philippine", "filipino", "people", "story")]
+
+        for name in [s.concept, *s.extra[:1]]:
+            qs = BY_NAME[name][2]
+            turn = (s.index + self.seed) % len(qs)
+            ordered = qs[turn:] + qs[:turn]
+
+            # 1) Narration-enriched queries (highest priority)
+            # Build several combinations so the stock APIs have a better chance of
+            # returning a clip that literally matches the spoken line.
+            if useful:
+                place_tag = "philippines" if self.ph(s) else (
+                    COUNTRIES[s.abroad][0] if self.ph_only and s.abroad
+                    else re.sub(r"^the\s+", "", self.place.strip(), flags=re.I)
+                )
+                # strongest: first 2â3 concrete words + place
+                core2 = " ".join(useful[:2])
+                core3 = " ".join(useful[:3])
+                out.append((f"{core2} {place_tag}".strip(), name))
+                if core3 != core2:
+                    out.append((f"{core3} {place_tag}".strip(), name))
+                # also try the single strongest term + concept + place
+                out.append((f"{useful[0]} {name} {place_tag}".strip(), name))
+                # and the raw 2-term query without place (sometimes returns better results)
+                out.append((core2, name))
+
+            # 2) Classic concept queries
+            if self.ph(s):
+                for q in ordered[:2]:
+                    q = " ".join(w for w in q.split() if w not in ("asia", "asian", "philippines", "philippine"))
+                    out.append((f"{q} philippines".strip(), name))
+            else:
+                # a story set elsewhere searches for its own place, never for the Philippines
+                here = COUNTRIES[s.abroad][0] if self.ph_only and s.abroad else re.sub(r"^the\s+", "", self.place.strip(), flags=re.I)
+                plain = [" ".join(w for w in q.split() if w not in ("philippines", "philippine", "manila", "asia", "asian"))
+                         for q in ordered[:2]]
+                plain = [q for q in plain if q] or ["street"]
+                out += [(f"{plain[0]} {here}".strip(), name)] + [(q, name) for q in plain]
+
+        if self.ph(s):  # still Philippine when the exact subject cannot be found
+            backups = [("philippines village", "village"), ("manila street", "city"), ("philippines market", "vendor"),
+                       ("philippines province", "village")]
+            turn = (s.index + self.seed) % len(backups)
+            out += (backups[turn:] + backups[:turn])[:2]
+        return list(dict.fromkeys(out))
+
+    def score(self, tags: set[str], concept: str) -> int:
+        must = BY_NAME[concept][3]
+        if self.ph_only and self.cur is not None and self.cur.abroad:
+            base = abroad_score(tags, must, self.cur.abroad)
+        elif self.ph_only:
+            base = local_score(tags, must)
+        else:
+            base = match_score(tags, must, tag_words(self.place) - {"the", "rural"})
+
+        # Bonus when the clip's tags overlap with concrete words from this scene's narration.
+        # This is the main mechanism that makes footage depict what is actually being said.
+        # A strong narration match can rescue a clip that only weakly matched the concept bucket.
+        narration_bonus = 0
+        if self.cur is not None:
+            scene_terms = set(t.lower() for t in (getattr(self.cur, "visual_terms", None) or []))
+            if scene_terms:
+                overlap = len(tags & scene_terms)
+                if overlap:
+                    narration_bonus = overlap * 6   # each matching spoken word outweighs a generic concept hit
+
+        if base == 0 and narration_bonus == 0:
+            return 0
+        # Allow a pure narration match (no concept-tag hit) only when the clip is already
+        # known to be geographically correct (base would have been >0 for place words).
+        # Otherwise keep the hard reject from local_score / abroad_score / match_score.
+        if base == 0:
+            return 0
+        return base + narration_bonus
+
+    def search(self, key: tuple, fn):
+        if key not in self.searches:
+            self.searches[key] = fn()
+        return self.searches[key]
+
+    def _out(self, s: Scene, ext: str) -> Path:
+        return self.tmp / f"m{s.index:04d}{ext}"
+
+    def _take(self, s, path, kind, source, credit):
+        if kind == "video" and duration_of(path) < 1:
+            raise RuntimeError("not a playable video")
+        if kind == "still":
+            with Image.open(path) as im:
+                im.load()
+        s.media, s.kind, s.source, s.credit = path, kind, source, credit
+        return True
+
+    def local_(self, s):
+        free = [p for p in self.local if str(p) not in self.used]
+        if not free:
+            return False
+
+        pick = next((p for p in free if local_file_for(p.stem, s.index)), None)
+        if pick:
+            self.used.add(str(pick))
+            return self._take(s, pick,
+                              "video" if pick.suffix.lower() in VIDEO_EXT else "still",
+                              "local", "")
+
+        # Prefer terms extracted specifically for this scene; fall back to a wider keyword set.
+        terms = getattr(s, "visual_terms", None) or scene_visual_terms(s.text, 6)
+        scene_words = set(t.lower() for t in terms) or set(keywords(s.text, 8).lower().split())
+        if not scene_words:
+            return False
+
+        best, best_score = None, 0
+        for p in free:
+            name_words = set(re.split(r"[\W_]+", p.stem.lower()))
+            folder_words: set[str] = set()
+            root = Path(self.cfg.footage_dir)
+            for parent in list(p.parents)[:2]:
+                if parent == root:
+                    break
+                folder_words |= set(re.split(r"[\W_]+", parent.name.lower()))
+            overlap = len(scene_words & (name_words | folder_words))
+            score = overlap * 12 + (4 if p.suffix.lower() in VIDEO_EXT else 0)
+            if score > best_score:
+                best, best_score = p, score
+
+        if best is None or best_score < 10:
+            return False
+
+        self.used.add(str(best))
+        return self._take(s, best,
+                          "video" if best.suffix.lower() in VIDEO_EXT else "still",
+                          "local", "")
+
+    def _first_good(self, s, source, kind, ext, ranked):
+        """ranked: (score, key, url, credit). Download the best one that works."""
+        ranked.sort(key=lambda x: -x[0])
+        if ranked:   # among equally good pictures, take a different one for each story and scene
+            near = [r for r in ranked if r[0] >= ranked[0][0] - 5]
+            k = (self.seed + s.index) % len(near)
+            ranked = near[k:] + near[:k] + ranked[len(near):]
+        for score, key, url, credit in ranked[:3]:
+            try:
+                if source == "commons":
+                    time.sleep(0.5)  # be polite to Wikimedia, which limits fast downloads
+                path = download(url, self._out(s, ext), max_mb=90)
+                self.used.add(key)
+                return self._take(s, path, kind, source, credit)
+            except Exception as e:
+                self.used.add(key)
+                self.log(f"{source} candidate skipped: {_short(e)}")
+        return False
+
+    def pexels(self, s):
+        c = self.cfg
+        if not c.pexels_key:
+            return False
+        w, h = c.size
+        shape = "landscape" if w >= h else "portrait"
+        for query, concept in self.queries(s):
+            data = self.search(("pexels", query), lambda: get(
+                f"{c.pexels_base}/videos/search", headers={"Authorization": c.pexels_key, "User-Agent": UA},
+                params={"query": query, "per_page": 30, "orientation": shape}).json())
+            ranked = []
+            for v in data.get("videos", []):
+                key = f"pexels{v.get('id')}"
+                files = [f for f in v.get("video_files", []) if f.get("file_type") == "video/mp4" and f.get("width")]
+                if key in self.used or not files or v.get("duration", 0) < 3:
+                    continue
+                # Pexels describes a clip in its page address, e.g. /video/a-busy-street-market-123/
+                slug = str(v.get("url", "")).rstrip("/").rsplit("/", 1)[-1]
+                score = self.score(tag_words(slug, v.get("tags") or ""), concept)
+                if not score:
+                    continue
+                best = min(files, key=lambda f: (f["width"] < w, abs(f["width"] - w)))
+                ranked.append((score, key, best["link"],
+                               f"Video by {v.get('user', {}).get('name', 'unknown')} on Pexels {v.get('url', '')}"))
+            if self._first_good(s, "pexels", "video", ".mp4", ranked):
+                return True
+        return False
+
+    def pixabay(self, s):
+        c = self.cfg
+        if not c.pixabay_key:
+            return False
+        w, _h = c.size
+        for query, concept in self.queries(s):
+            data = self.search(("pixabay", query), lambda: get("https://pixabay.com/api/videos/", params={
+                "key": c.pixabay_key, "q": query[:100], "per_page": 50, "safesearch": "true",
+                "video_type": "film"}).json())
+            ranked = []
+            for v in data.get("hits", []):
+                key = f"pixabay{v.get('id')}"
+                files = [f for f in (v.get("videos") or {}).values() if f.get("url") and f.get("width")]
+                if key in self.used or not files or v.get("duration", 0) < 3:
+                    continue
+                score = self.score(tag_words(v.get("tags", "")), concept)
+                if not score:
+                    continue
+                best = min(files, key=lambda f: (f["width"] < w, abs(f["width"] - w)))
+                ranked.append((score, key, best["url"],
+                               f"Video by {v.get('user', 'unknown')} on Pixabay {v.get('pageURL', '')}"))
+            if self._first_good(s, "pixabay", "video", ".mp4", ranked):
+                return True
+        return False
+
+    def cloudflare(self, s):
+        c = self.cfg
+        if not (c.cf_account and c.cf_token):
+            return False
+        r = requests.post(
+            f"https://api.cloudflare.com/client/v4/accounts/{c.cf_account}/ai/run/@cf/black-forest-labs/flux-1-schnell",
+            headers={"Authorization": f"Bearer {c.cf_token}"},
+            json={"prompt": self.prompt(s)[:2000], "steps": 6}, timeout=120)
+        r.raise_for_status()
+        out = self._out(s, ".jpg")
+        out.write_bytes(base64.b64decode(r.json()["result"]["image"]))
+        return self._take(s, out, "still", "cloudflare", "AI-generated image (FLUX on Cloudflare)")
+
+    def pexels_photo(self, s):
+        c = self.cfg
+        if not c.pexels_key:
+            return False
+        for query, concept in self.queries(s):
+            data = self.search(("photo", query), lambda: get(
+                f"{c.pexels_base}/v1/search", headers={"Authorization": c.pexels_key, "User-Agent": UA},
+                params={"query": query, "per_page": 30}).json())
+            ranked = []
+            for p in data.get("photos", []):
+                key = f"photo{p.get('id')}"
+                if key in self.used:
+                    continue
+                score = self.score(tag_words(p.get("alt", ""), str(p.get("url", "")).rstrip("/").rsplit("/", 1)[-1]), concept)
+                src = p.get("src") or {}
+                link = src.get("large2x") or src.get("original") or src.get("large")
+                if score and link:
+                    ranked.append((score, key, link,
+                                   f"Photo by {p.get('photographer')} on Pexels {p.get('url', '')}"))
+            if self._first_good(s, "pexels_photo", "still", ".jpg", ranked):
+                return True
+        return False
+
+    def commons(self, s):
+        for query, concept in self.queries(s):
+            data = self.search(("commons", query), lambda: get("https://commons.wikimedia.org/w/api.php", params={
+                "action": "query", "format": "json", "generator": "search",
+                "gsrnamespace": 6, "gsrlimit": 30, "gsrsearch": f"filetype:bitmap {query}",
+                "prop": "imageinfo", "iiprop": "url|extmetadata|size", "iiurlwidth": 1920}).json())
+            ranked = []
+            for page in data.get("query", {}).get("pages", {}).values():
+                info = (page.get("imageinfo") or [{}])[0]
+                meta = info.get("extmetadata", {})
+                lic = meta.get("LicenseShortName", {}).get("value", "")
+                if not free_license(lic):
+                    continue
+                title = page.get("title", "")
+                if title in self.used or info.get("width", 0) < 900 or not info.get("thumburl"):
+                    continue
+                tags = tag_words(title.removeprefix("File:").rsplit(".", 1)[0],
+                                 meta.get("Categories", {}).get("value", "").replace("|", " "))
+                if tags & (OFFICIAL_WORDS | NOT_PICTURES):
+                    continue
+                score = self.score(tags, concept)
+                if not score:
+                    continue
+                who = BeautifulSoup(meta.get("Artist", {}).get("value", "unknown"), "html.parser").get_text(" ", strip=True)
+                ranked.append((score, title, info["thumburl"],
+                               f"{who[:80]} ({lic}) via Wikimedia Commons {info.get('descriptionurl', '')}"))
+            if self._first_good(s, "commons", "still", ".jpg", ranked):
+                return True
+        return False
+
+    def reuse(self, s):
+        """Better to show a fitting picture twice than an unrelated one once."""
+        for name in [s.concept, *s.extra]:
+            options = [m for m in self.pool.get(self.pkey(name, s), []) if m[0] not in self.recent[-8:]]
+            if options:
+                s.media, s.kind, s.source, s.credit = options[s.index % len(options)]
+                return True
+        return False
+
+    def card(self, s):
+        w, h = self.cfg.size
+        seed = hashlib.sha256(s.text.encode()).digest()
+        top, bottom = (20 + seed[0] % 30, 40 + seed[1] % 40, 50 + seed[2] % 40), (8, 10, 16)
+        im = Image.new("RGB", (w, h))
+        d = ImageDraw.Draw(im)
+        for y in range(h):
+            t = y / h
+            d.line([(0, y), (w, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(top, bottom)))
+        for i in range(14):
+            x, y, r = seed[i] / 255 * w, seed[i + 14] / 255 * h, 20 + seed[(i * 3) % 32] % 90
+            d.ellipse([x - r, y - r, x + r, y + r],
+                      outline=tuple(min(255, c + 35) for c in top), width=3)
+        out = self._out(s, ".png")
+        im.save(out)
+        return self._take(s, out, "still", "card", "")
+
+    def agnes_clips(self, scenes: list[Scene], cancel: threading.Event | None = None) -> dict[int, Path]:
+        c = self.cfg
+        if not c.agnes_ready:
+            return {}
+        own = self.local if "local" in c.sources else []
+        open_ = [s for s in scenes if not any(local_file_for(p.stem, s.index) for p in own)]
+        n = min(c.agnes_clips, len(open_))
+        if n == 0:
+            return {}
+        chosen = [open_[int(i * len(open_) / n)] for i in range(n)]
+        end, last, fails, made = time.time() + c.agnes_budget, 0.0, 0, {}
+        head = {"Authorization": f"Bearer {c.agnes_key}"}
+        cancel = cancel or threading.Event()
+
+        def pause(seconds):
+            if cancel.wait(seconds):
+                raise InterruptedError("stopped")
+        for s in chosen:
+            if cancel.is_set() or time.time() >= end or fails >= 3:
+                break
+            try:
+                wait = last + c.agnes_gap - time.time() if last else 0
+                if wait > 0:
+                    if time.time() + wait >= end:
+                        break
+                    pause(wait)
+                w, h = c.size
+
+                def submit():
+                    r = requests.post(f"{c.agnes_base}/v1/videos", headers=head, timeout=60, json={
+                        "model": c.agnes_model, "prompt": self.prompt(s), "mode": "text",
+                        "seconds": "5", "size": "720P",
+                        "aspect_ratio": "16:9" if w >= h else "9:16", "n": 1})
+                    r.raise_for_status()
+                    return r.json()
+
+                last = time.time()
+                try:
+                    data = submit()
+                except requests.HTTPError as e:
+                    if e.response.status_code != 429 or time.time() + c.agnes_gap >= end:
+                        raise
+                    pause(c.agnes_gap)
+                    last = time.time()
+                    data = submit()
+                vid = data.get("video_id")
+                if not vid:
+                    raise RuntimeError("no video_id in the reply")
+                stop = min(end, time.time() + c.agnes_clip_timeout)
+                url = None
+                while time.time() < stop and not url:
+                    pause(c.agnes_poll)
+                    try:
+                        body = get(f"{c.agnes_base}/agnesapi", headers=head, timeout=30,
+                                   params={"video_id": vid, "model_name": c.agnes_model}).json()
+                    except requests.HTTPError as e:
+                        if e.response.status_code in (401, 402, 403):
+                            raise
+                        continue
+                    except (requests.RequestException, ValueError):
+                        continue
+                    if body.get("status") == "failed":
+                        raise RuntimeError(f"generation failed: {str(body.get('error'))[:200]}")
+                    if body.get("status") == "completed":
+                        url = body.get("url") or (body.get("metadata") or {}).get("url")
+                        if not url:
+                            raise RuntimeError("finished without a video link")
+                if not url:
+                    raise RuntimeError("timed out")
+                path = retry("Agnes download",
+                             lambda: download(url, self.tmp / f"g{s.index:04d}.mp4"), c, self.log)
+                if duration_of(path) < 1:
+                    raise RuntimeError("clip is not playable")
+                made[s.index], fails = path, 0
+                self.log(f"Agnes clip {len(made)}/{n} ready (scene {s.index + 1})")
+            except InterruptedError:
+                break
+            except Exception as e:
+                fails += 1
+                self.log(f"Agnes failed on scene {s.index + 1}: {_short(e)}")
+                if getattr(getattr(e, "response", None), "status_code", 0) in (401, 402, 403):
+                    self.log("Agnes is off: check the AGNES_API_KEY secret and your Agnes account")
+                    break
+        return made
+
+    def fetch(self, s: Scene) -> None:
+        self.cur = s
+        order = list(self.cfg.sources)
+        if self.ph_only and "commons" in order and "cloudflare" in order:
+            order.remove("commons")
+            order.insert(order.index("cloudflare"), "commons")
+        for name in order:
+            if name in ("agnes", "card") or name in self.off:
+                continue
+            method = getattr(self, "local_" if name == "local" else name)
+            try:
+                found = retry(name, lambda: method(s), self.cfg, self.log)
+                self.misses[name] = 0 if found else self.misses.get(name, 0) + 1
+                if self.misses[name] == 25 and name != "local":
+                    self.log(f"{name}: nothing suitable for the last 25 tries")
+                if found:
+                    self.fails[name] = 0
+                    self.pool.setdefault(self.pkey(s.concept, s), []).append((s.media, s.kind, s.source, s.credit))
+                    self.recent.append(s.media)
+                    return
+            except Exception as e:
+                self.fails[name] = self.fails.get(name, 0) + 1
+                self.log(f"{name} failed on scene {s.index + 1}: {_short(e)}")
+                status = getattr(getattr(e, "response", None), "status_code", 0)
+                if status in (401, 402, 403) or self.fails[name] >= 3:
+                    self.off.add(name)
+                    self.log(f"{name} is switched off for the rest of this video")
+        if not self.reuse(s):
+            self.card(s)
+        self.recent.append(s.media)
+
+
+# ---------------------------------------------------------------- rendering
+def ass_time(t: float) -> str:
+    cs = int(round(t * 100))
+    return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
+
+
+def srt_time(t: float) -> str:
+    ms = int(round(max(0.0, t) * 1000))
+    return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+
+
+def caption_chunks(text: str, secs: float, per: int) -> list[tuple[float, float, str]]:
+    words = text.split()
+    if not words:
+        return []
+    n = max(1, math.ceil(len(words) / per))
+    size = max(1, math.ceil(len(words) / n))
+    chunks = [" ".join(words[i:i + size]) for i in range(0, len(words), size)]
+    total = sum(len(c) for c in chunks) or 1
+    out, t = [], 0.0
+    for c in chunks:
+        d = secs * len(c) / total
+        out.append((t, t + d, c))
+        t += d
+    return out
+
+
+def write_ass(s: Scene, cfg: Settings, path: Path) -> Path:
+    w, h = cfg.size
+    base = min(w, h)
+    fs, small = int(base * 0.047), int(base * 0.024)
+    bar = max(0, int((h - w / 2.39) / 2)) if cfg.letterbox and w > h else 0
+    margin = int(h * 0.16) if h > w else bar + int(h * (0.025 if bar else 0.065))
+    secs = s.frames / cfg.fps
+    lines = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {w}", f"PlayResY: {h}", "WrapStyle: 0", "",
+             "[V4+ Styles]",
+             "Format: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV",
+             f"Style: Cap,DejaVu Sans,{fs},&H00FFFFFF,&H00101010,&H80000000,-1,1,{max(2, fs // 14)},1,2,{w // 12},{w // 12},{margin}",
+             f"Style: Tag,DejaVu Sans,{small},&H30FFFFFF,&H40101010,&H80000000,0,1,2,0,7,{w // 40},{w // 40},{int(h * (0.13 if cfg.letterbox and w > h else 0.025))}",
+             "", "[Events]", "Format: Layer,Start,End,Style,Text"]
+    clean = lambda t: t.replace("\\", "/").replace("{", "(").replace("}", ")")
+    if cfg.captions:
+        for a, b, text in caption_chunks(s.text, secs, 7 if h > w else 12):
+            lines.append(f"Dialogue: 0,{ass_time(a)},{ass_time(b)},Cap,{clean(text)}")
+    tag = {"agnes": "AI-generated scene", "cloudflare": "AI-generated image",
+           "pexels": "Illustrative footage", "pixabay": "Illustrative footage",
+           "pexels_photo": "Illustrative photo", "commons": "Illustrative photo"}.get(s.source)
+    if cfg.labels and tag:
+        lines.append(f"Dialogue: 0,{ass_time(0)},{ass_time(secs)},Tag,{tag}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def look(cfg: Settings) -> str:
+    w, h = cfg.size
+    f = ["eq=contrast=1.05:saturation=1.06", "vignette=PI/5.5"]
+    grain = min(cfg.grain, 3)
+    if grain:
+        f.append(f"noise=c0s={grain}:c0f=t")
+    if cfg.letterbox and w > h:
+        bar = max(0, int((h - w / 2.39) / 2))
+        if bar:
+            f.append(f"drawbox=x=0:y=0:w=iw:h={bar}:color=black:t=fill,"
+                     f"drawbox=x=0:y=ih-{bar}:w=iw:h={bar}:color=black:t=fill")
+    return ",".join(f)
+
+
+MOVES = ("push", "pan_right", "pull", "tilt_up", "pan_left", "rise_push", "tilt_down")
+
+
+def camera_frame(im: Image.Image, size, move: str, p: float) -> Image.Image:
+    w, h = size
+    e = 0.5 - 0.5 * math.cos(math.pi * p)
+    zoom, cx, cy = 1.14, 0.5, 0.5
+    if move == "push":
+        zoom = 1.02 + 0.16 * e
+    elif move == "pull":
+        zoom = 1.18 - 0.16 * e
+    elif move == "pan_right":
+        cx = 0.15 + 0.7 * e
+    elif move == "pan_left":
+        cx = 0.85 - 0.7 * e
+    elif move == "tilt_up":
+        cy = 0.85 - 0.7 * e
+    elif move == "tilt_down":
+        cy = 0.15 + 0.7 * e
+    else:
+        zoom, cx, cy = 1.04 + 0.15 * e, 0.4 + 0.2 * e, 0.65 - 0.3 * e
+    scale = max(w / im.width, h / im.height) * zoom
+    cw, ch = w / scale, h / scale
+    x = (im.width - cw) * cx + math.sin(p * 9.1) * 0.0012 * im.width
+    y = (im.height - ch) * cy + math.sin(p * 7.3 + 1) * 0.0012 * im.height
+    x, y = min(max(x, 0), im.width - cw), min(max(y, 0), im.height - ch)
+    return im.transform(size, Image.AFFINE, (cw / w, 0, x, 0, ch / h, y), resample=Image.BILINEAR)
+
+
+def cover_filter(cfg: Settings) -> str:
+    w, h = cfg.size
+    return f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1"
+
+
+def load_still(s: Scene, cfg: Settings) -> Image.Image:
+    w, h = cfg.size
+    with Image.open(s.media) as raw:
+        raw.draft("RGB", (w * 2, h * 2))
+        im = ImageOps.exif_transpose(raw).convert("RGB")
+    k = min(1.0, 1.35 * max(w / im.width, h / im.height))
+    if k < 1:
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    return im
+
+
+def make_tail(s: Scene, cfg: Settings, tmp: Path) -> Path | None:
+    """The last picture of a scene, made up front so that scenes can be rendered side by side."""
+    tail = tmp / f"t{s.index:04d}.png"
+    try:
+        if s.kind == "video":
+            clip = duration_of(s.media)
+            secs = s.frames / cfg.fps
+            t = (secs / min(max(secs / clip, 1.0), 1.4)) % clip
+            for at in (max(0, t - 0.15), 0):
+                run(["ffmpeg", "-y", "-v", "error", "-ss", f"{at:.3f}", "-i", s.media, "-frames:v", "1",
+                     "-vf", f"{cover_filter(cfg)},{look(cfg)}", tail], "Saving transition frame", timeout=90)
+                if tail.is_file():
+                    break
+        else:
+            camera_frame(load_still(s, cfg), cfg.size, MOVES[s.index % len(MOVES)], 1.0).save(tail)
+    except (AppError, OSError, ZeroDivisionError):
+        return None
+    return tail if tail.is_file() else None
+
+
+def render_scene(s: Scene, cfg: Settings, tmp: Path, prev_tail: Path | None) -> Path:
+    w, h = cfg.size
+    secs = s.frames / cfg.fps
+    out = tmp / f"s{s.index:04d}.mp4"
+    ass = write_ass(s, cfg, tmp / f"c{s.index:04d}.ass")
+    frames_in = None
+    if s.kind == "video":
+        clip = duration_of(s.media)
+        if clip <= 0:
+            raise AppError(f"Scene {s.index + 1}: the clip cannot be read.")
+        slow = min(max(secs / clip, 1.0), 1.4)
+        inputs = ["-stream_loop", "-1", "-t", f"{secs * 1.5 + 2:.2f}", "-i", s.media] if clip >= secs else \
+                 ["-stream_loop", str(int(secs / clip) + 1), "-i", s.media]
+        chain = f"[0:v]setpts={slow:.4f}*(PTS-STARTPTS),fps={cfg.fps},{cover_filter(cfg)}"
+    else:
+        im = load_still(s, cfg)
+        move = MOVES[s.index % len(MOVES)]
+        frames_in = (camera_frame(im, (w, h), move, i / max(s.frames - 1, 1)) for i in range(s.frames))
+        inputs = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", cfg.fps, "-i", "pipe:0"]
+        chain = "[0:v]setsar=1"
+    chain += f",{look(cfg)}"
+    if prev_tail and cfg.dissolve > 0:
+        d = min(cfg.dissolve, secs / 2)
+        inputs += ["-loop", "1", "-framerate", cfg.fps, "-t", f"{d:.3f}", "-i", prev_tail]
+        chain += f"[base];[1:v]format=rgba,fade=t=out:st=0:d={d:.3f}:alpha=1[old];[base][old]overlay=eof_action=pass"
+    ass_escaped = ass.as_posix().replace("\\", "/").replace(":", r"\:").replace("'", r"\'")
+    chain += f",ass='{ass_escaped}',format=yuv420p[v]"
+    cmd = ["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", chain,
+           "-map", "[v]", "-an", "-frames:v", s.frames, "-r", cfg.fps,
+           "-c:v", "libx264", "-preset", cfg.preset, "-threads", "2", *rate_args(cfg),
+           "-pix_fmt", "yuv420p", out]
+    if frames_in is None:
+        run(cmd, f"Rendering scene {s.index + 1}")
+        return out
+    errlog = tmp / f"ffmpeg{s.index:04d}.log"
+    with open(errlog, "wb") as err:
+        p = subprocess.Popen([str(c) for c in cmd], stdin=subprocess.PIPE, stderr=err)
+        watchdog = threading.Timer(FFMPEG_TIMEOUT, p.kill)
+        watchdog.start()
+        try:
+            for frame in frames_in:
+                p.stdin.write(frame.tobytes())
+            p.stdin.close()
+        except OSError:  # includes a broken pipe; the exit code is checked below
+            pass
+        except BaseException:
+            p.kill()
+            raise
+        finally:
+            p.wait()
+            watchdog.cancel()
+    if p.returncode:
+        raise AppError(f"Rendering scene {s.index + 1} failed.", errlog.read_text(errors="replace")[-600:])
+    return out
+
+
+def render_all(scenes: list, cfg: Settings, tmp: Path, lib, progress, log) -> list[Path]:
+    raw = os.getenv("RENDER_WORKERS", "").strip()
+    if raw and not raw.isdigit():
+        raise AppError(f"RENDER_WORKERS must be a whole number, but it is {raw!r}.")
+    workers = int(raw or 0) or max(1, min(4, os.cpu_count() or 1))
+    with ThreadPoolExecutor(max_workers=workers) as threads:
+        tails = list(threads.map(lambda s: make_tail(s, cfg, tmp), scenes))
+    log(f"Rendering {len(scenes)} scenes, {workers} at a time")
+    segments: list = [None] * len(scenes)
+    start, done, failed = time.time(), 0, []
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        jobs = {pool.submit(render_scene, s, cfg, tmp, tails[s.index - 1] if s.index else None): s for s in scenes}
+        for job in as_completed(jobs):
+            s = jobs[job]
+            try:
+                segments[s.index] = job.result()
+            except Exception as e:
+                failed.append((s, e))
+            done += 1
+            progress("Rendering", done, len(scenes))
+            if done % 5 == 0 or done == len(scenes):
+                left = (time.time() - start) / done * (len(scenes) - done)
+                log(f"rendered {done}/{len(scenes)} scenes, about {left / 60:.0f} min left")
+    redo = set()
+    for s, e in failed:
+        log(f"Scene {s.index + 1}: {s.source} file could not be rendered; using a title card ({str(e)[:120]})")
+        lib.card(s)
+        tails[s.index] = make_tail(s, cfg, tmp)
+        redo.add(s.index)
+        if s.index + 1 < len(scenes):
+            redo.add(s.index + 1)  # its opening dissolve used the broken picture
+    for i in sorted(redo):
+        prev = tails[i - 1] if i else None
+        try:
+            segments[i] = render_scene(scenes[i], cfg, tmp, prev)
+        except (AppError, OSError):
+            if scenes[i].source == "card":
+                raise
+            lib.card(scenes[i])
+            segments[i] = render_scene(scenes[i], cfg, tmp, prev)
+    return segments
+
+
+def rate_args(cfg: Settings) -> list:
+    return ["-b:v", f"{cfg._kbps}k",
+            "-maxrate", f"{int(cfg._kbps * 1.3)}k",
+            "-bufsize", f"{cfg._kbps * 2}k"] \
+        if getattr(cfg, "_kbps", 0) else ["-crf", cfg.crf, "-maxrate", "5M", "-bufsize", "10M"]
+
+
+def assemble(segments, scenes, cfg: Settings, tmp: Path, out: Path):
+    listing = tmp / "video.txt"
+    listing.write_text("".join(f"file '{p.as_posix()}'\n" for p in segments))
+    voice = tmp / "voice.wav"
+    with wave.open(str(voice), "wb") as dst:
+        dst.setparams((1, 2, RATE, 0, "NONE", "NONE"))
+        for s in scenes:
+            with wave.open(str(s.audio), "rb") as src:
+                dst.writeframes(src.readframes(src.getnframes()))
+    total = sum(s.frames for s in scenes) / cfg.fps
+    cmd = ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", listing, "-i", voice]
+    if cfg.music:
+        cmd += ["-stream_loop", "-1", "-i", cfg.music, "-filter_complex",
+                f"[2:a]volume=0.10,afade=t=out:st={max(0, total - 3):.2f}:d=3[m];"
+                "[1:a][m]amix=inputs=2:duration=first:normalize=0,"
+                "loudnorm=I=-16:TP=-1.5[a]",
+                "-map", "0:v", "-map", "[a]"]
+    else:
+        cmd += ["-map", "0:v", "-map", "1:a",
+                "-af", "anull" if cfg.tts == "silent" else "loudnorm=I=-16:TP=-1.5"]
+    part = out.with_suffix(".part.mp4")
+    run(cmd + ["-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
+               "-ar", RATE, "-ac", "2", "-t", f"{total:.3f}",
+               "-movflags", "+faststart", part], "Joining the video", timeout=3600)
+    part.replace(out)
+
+
+def verify(path: Path, cfg: Settings, expected: float) -> dict:
+    info = json.loads(run(["ffprobe", "-v", "error", "-show_streams", "-show_format",
+                           "-of", "json", path], "Checking video"))
+    v = next((s for s in info["streams"] if s["codec_type"] == "video"), None)
+    a = next((s for s in info["streams"] if s["codec_type"] == "audio"), None)
+    secs = float(info["format"]["duration"])
+    if not v or not a or v["codec_name"] != "h264" or a["codec_name"] != "aac" \
+            or v["pix_fmt"] != "yuv420p" or (v["width"], v["height"]) != cfg.size \
+            or abs(secs - expected) > 1.0:
+        raise AppError("The finished file did not pass the playback check.")
+    if cfg.max_mb and path.stat().st_size > cfg.max_mb * 1_000_000 * 1.02:
+        raise AppError(f"The finished file is {path.stat().st_size / 1e6:.1f} MB; "
+                       f"MAX_MB is {cfg.max_mb:g}. Lower the bitrate budget.")
+    return {"seconds": secs, "mb": path.stat().st_size / 1e6,
+            "width": v["width"], "height": v["height"]}
+
+
+def generate(source: str | Path, cfg: Settings,
+             progress=lambda stage, done, total: None, log=print) -> dict:
+    notes = cfg.validate()
+    job_info = load_script(source)
+    scenes = split_scenes(job_info, cfg)
+    for n in notes:
+        log(n)
+    slug = re.sub(r"[^a-z0-9]+", "-", job_info["title"].lower()).strip("-")[:70] or "video"
+    out_dir = Path(cfg.out_dir)
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        raise AppError(f"Cannot create the output folder {out_dir}: {e.strerror}")
+    out = out_dir / f"{slug}.mp4"
+    plan_visuals(scenes)
+    log(f"generator {GENERATOR_VERSION}: {len(scenes)} scenes")
+    with tempfile.TemporaryDirectory(prefix="docvideo_") as t:
+        tmp = Path(t)
+        voices = 4 if cfg.tts == "edge" else 2
+        with ThreadPoolExecutor(max_workers=voices) as pool:
+            jobs = [pool.submit(synth, s, cfg, tmp, log) for s in scenes]
+            try:
+                for n, job in enumerate(as_completed(jobs), 1):
+                    job.result()
+                    progress("Narration", n, len(scenes))
+            except BaseException:
+                pool.shutdown(cancel_futures=True)
+                raise
+        total = sum(s.frames for s in scenes) / cfg.fps
+        log(f"Narration is {total / 60:.1f} minutes long")
+        cfg._kbps = max(120, int(cfg.max_mb * 8000 * 0.95 / total - 128)) if cfg.max_mb else 0
+        if cfg._kbps and cfg._kbps < 900:
+            log(f"MAX_MB={cfg.max_mb:g} allows only {cfg._kbps} kbps for "
+                f"{total / 60:.0f} minutes; pictures will look soft")
+        lib = Library(cfg, tmp, log, job_info["place"], job_info["title"])
+        cancel = threading.Event()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            ai = pool.submit(lib.agnes_clips, scenes, cancel)
+            try:
+                for i, s in enumerate(scenes):
+                    lib.fetch(s)
+                    progress("Footage and pictures", i + 1, len(scenes))
+                if cfg.agnes_ready:
+                    log("Waiting for AI video clips")
+                src_rank = {name: i for i, name in enumerate(cfg.sources)}
+                agnes_rank = src_rank.get("agnes", 999)
+                for index, path in ai.result().items():
+                    s = scenes[index]
+                    if s.source != "local" and agnes_rank < src_rank.get(s.source, 999):
+                        s.media, s.kind, s.source = path, "video", "agnes"
+                        s.credit = f"AI-generated video ({cfg.agnes_model})"
+            except BaseException:
+                cancel.set()  # otherwise leaving this block would wait for the whole AI time budget
+                raise
+        segments = render_all(scenes, cfg, tmp, lib, progress, log)
+        log("Joining the scenes and mixing the sound")
+        assemble(segments, scenes, cfg, tmp, out)
+        srt, t0 = [], 0.0
+        for s in scenes:
+            secs = s.frames / cfg.fps
+            for a, b, text in caption_chunks(s.text, secs, 12):
+                srt.append(f"{len(srt) + 1}\n"
+                           f"{srt_time(t0 + a)} --> {srt_time(t0 + b)}\n{text}\n")
+            t0 += secs
+        out.with_suffix(".srt").write_text("\n".join(srt), encoding="utf-8")
+    report = verify(out, cfg, total)
+    counts = {}
+    for s in scenes:
+        counts[s.source] = counts.get(s.source, 0) + 1
+    credits = list(dict.fromkeys(s.credit for s in scenes if s.credit))
+    out.with_suffix(".credits.txt").write_text(
+        f"{job_info['title']}\n\nPictures and footage:\n" + "\n".join(credits) + "\n",
+        encoding="utf-8")
+    report.update(path=str(out), scenes=len(scenes), sources=counts,
+                  moving=sum(s.kind == "video" for s in scenes))
+    return report
