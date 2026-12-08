@@ -64,7 +64,7 @@ footer{margin-top:3rem;padding-top:1.5rem;border-top:1px solid #253649;font-size
                     <a href="index.html" class="btn btn-home"><i class="fas fa-home"></i> Back to Home</a>
                     <a href="#demo" class="btn btn-primary"><i class="fas fa-play"></i> Try the Ledger</a>
                     <a href="#playground" class="btn btn-outline"><i class="fas fa-terminal"></i> Open Playground</a>
-                    <a href="polymorphism.html" class="btn btn-outline"><i class="fas fa-layer-group"></i> Polymorphism Guide</a>
+                    <i class="fas fa-layer-group"></i> Polymorphism Guide
                 </div>
                 <div class="goal-grid">
                     <div class="goal">
@@ -366,7 +366,7 @@ footer{margin-top:3rem;padding-top:1.5rem;border-top:1px solid #253649;font-size
                         <div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Using <code>float</code> for money.</strong> <code>0.1 + 0.2</code> is not <code>0.3</code>. Use <code>Decimal</code>.</p></div>
                         <div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Forgetting <code>@dataclass(frozen=True)</code>.</strong> Then a debit can be mutated after being recorded, and your ledger becomes unreliable.</p></div>
                         <div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Mismatched <code>__eq__</code> and <code>__hash__</code>.</strong> Two equal entries must hash the same. Keep them consistent.</p></div>
-                        <div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Mixing currencies in one ledger.</strong> Add a <code>currency</code> field to <code>Debit</code> and check it in <code>__add__</code>, or raise on mismatch. (See the <a href="currency-converter.html" style="color:var(--blue-lt);">Currency Converter</a> for the full pattern.)</p></div>
+                        <div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Mixing currencies in one ledger.</strong> Add a <code>currency</code> field to <code>Debit</code> and check it in <code>__add__</code>, or raise on mismatch. (See the Currency Converter for the full pattern.)</p></div>
                         <p style="font-size:.74rem;margin-top:.6rem;">Every mistake above is reproduced as a runnable program in <a href="#mistakes" style="color:var(--blue-lt);">section 07</a>.</p>
                         <h4 class="sub-h">🧪 Try it yourself</h4>
                         <div class="tryit"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Change one thing at a time:</strong></p>
@@ -807,8 +807,8 @@ if __name__ == "__main__":
                     </div>
                     <div style="display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1.5rem;">
                         <a href="index.html" class="btn btn-home"><i class="fas fa-home"></i> Return to Home</a>
-                        <a href="polymorphism.html" class="btn btn-primary"><i class="fas fa-layer-group"></i> Polymorphism Guide</a>
-                        <a href="currency-converter.html" class="btn btn-outline"><i class="fas fa-arrow-right"></i> Next Project: Currency Converter</a>
+                        <i class="fas fa-layer-group"></i> Polymorphism Guide
+                        <i class="fas fa-arrow-right"></i> Next Project: Currency Converter
                         <button class="btn btn-outline" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
                     </div>
                 </div>

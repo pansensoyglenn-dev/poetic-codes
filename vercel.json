@@ -38,6 +38,66 @@
       "source": "/index.html",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/articles/accessibility.html",
+      "destination": "/accessibility.html",
+      "permanent": true
+    },
+    {
+      "source": "/articles/algorithm-history.html",
+      "destination": "/algorithm-history.html",
+      "permanent": true
+    },
+    {
+      "source": "/articles/contact.html",
+      "destination": "/contact.html",
+      "permanent": true
+    },
+    {
+      "source": "/articles/cookie.html",
+      "destination": "/cookies.html",
+      "permanent": true
+    },
+    {
+      "source": "/articles/how-to-run-python-on-your-android-phone.html",
+      "destination": "/articles/hoe-to-run-python-on-your-android-phone.html",
+      "permanent": true
+    },
+    {
+      "source": "/articles/index.html",
+      "destination": "/sitemap.html",
+      "permanent": true
+    },
+    {
+      "source": "/articles/privacy.html",
+      "destination": "/privacy.html",
+      "permanent": true
+    },
+    {
+      "source": "/articles/satti-the-red-gravy-of-zamboanga.html",
+      "destination": "/articles/satti-the-red-gravy-of-zamboanga-history-recipe-and-morning-ritual.html",
+      "permanent": true
+    },
+    {
+      "source": "/articles/sitemap.html",
+      "destination": "/sitemap.html",
+      "permanent": true
+    },
+    {
+      "source": "/articles/terms.html",
+      "destination": "/terms.html",
+      "permanent": true
+    },
+    {
+      "source": "/automation.html",
+      "destination": "/articles/automation.html",
+      "permanent": true
+    },
+    {
+      "source": "/cookie.html",
+      "destination": "/cookies.html",
+      "permanent": true
     }
   ]
 }
