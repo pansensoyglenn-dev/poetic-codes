@@ -162,7 +162,23 @@ CSS = ("body{font:18px/1.7 Georgia,serif;max-width:46rem;margin:0 auto;padding:1
        "h1{line-height:1.2}.meta{color:#777;font:14px system-ui}li{margin:.35rem 0}")
 
 
-def page(site, path, title, desc, body, adsense="", ld="", cats=()):
+CAT_INTRO = {
+    "Programming": "Plain-language Python lessons and essays about how software works, from first programs to object-oriented design. Hands-on tutorials also live on Poetic Bytes.",
+    "History": "Essays on how the Philippines and the wider world came to be: pre-colonial trade, colonial rule, empires, and the long consequences that still shape daily life.",
+    "Economy": "Long-form looks at wages, taxes, poverty, industrialization and growth, in the Philippines and in the countries it is often compared with.",
+    "Culinary": "The history and meaning of Filipino food: where a dish comes from, how it travelled, and what it says about the people who cook it.",
+    "Culture": "Essays on belief, language, family, memory and everyday habits, and how they shape the way a society lives and changes.",
+    "Local Politics": "Essays on governance, accountability and public life in the Philippines, written from the provinces rather than the capital.",
+    "Global Politics": "Essays on elections, ideologies and power abroad, and what they can teach readers at home.",
+    "Philosophy": "Slower essays on freedom, ethics and how we decide what to believe.",
+    "AI": "Essays on what artificial intelligence costs, what it can do, and the questions it raises about work, choice and the environment.",
+    "Farming": "Practical and historical notes on crops, weather and work in the field, drawn from life in Zamboanga Sibugay.",
+    "Music Video": "Notes on songs and music videos: the stories behind them and why they last.",
+    "Weather": "Notes on weather and climate in the Philippines and how they affect daily life and farming.",
+}
+
+
+def page(site, path, title, desc, body, adsense="", ld="", cats=(), robots="index,follow"):
     nav = '<nav><a href="/">Home</a>' + "".join(f'<a href="/{slugify(c)}.html">{html.escape(c)}</a>' for c in cats) + "</nav>"
     foot = ('<footer><hr><a href="/about.html">About</a><a href="/contact.html">Contact</a>'
             '<a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/sitemap.html">Sitemap</a></footer>')
@@ -170,7 +186,7 @@ def page(site, path, title, desc, body, adsense="", ld="", cats=()):
     url = site + "/" + path.lstrip("/")
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{html.escape(title)}</title><meta name="description" content="{html.escape(desc, quote=True)}">'
-            f'<meta name="robots" content="index,follow"><link rel="canonical" href="{url}">'
+            f'<meta name="robots" content="{robots}"><link rel="canonical" href="{url}">'
             f'<meta property="og:title" content="{html.escape(title, quote=True)}"><meta property="og:description" content="{html.escape(desc, quote=True)}">'
             f'<meta property="og:url" content="{url}"><meta property="og:type" content="article"><style>{CSS}</style>{ads}{ld}</head>'
             f'<body>{nav}{body}{foot}</body></html>')
@@ -352,6 +368,18 @@ def main():
         if re.search(r'(?i)<meta[^>]+name=["\']robots["\']', t):
             return re.sub(r'(?i)(<meta[^>]+name=["\']robots["\'][^>]+content=["\'])[^"\']*', r"\1noindex,follow", t, count=1)
         return re.sub(r"(?i)</head>", '<meta name="robots" content="noindex,follow"></head>', t, count=1)
+    def ensure_head(title, desc):
+        def fn(t):
+            if re.search(r"(?is)<title>\s*\S", t) is None:
+                tag = f"<title>{html.escape(title)}</title>"
+                if re.search(r"(?is)<title>\s*</title>", t): t = re.sub(r"(?is)<title>\s*</title>", tag, t, count=1)
+                else: t = re.sub(r"(?i)(<head[^>]*>)", lambda m: m.group(1) + tag, t, count=1)
+            if not re.search(r'(?is)<meta[^>]+name=["\']description["\'][^>]+content=["\'][^"\']+', t):
+                t = re.sub(r"(?i)(<head[^>]*>)", lambda m: m.group(1) + f'<meta name="description" content="{html.escape(desc, quote=True)}">', t, count=1)
+            return t
+        return fn
+    head_fixed = [x["href"] for x in arts + thin if x.get("inplace") and edit_head(x["href"], ensure_head(x["title"], desc_of(x)))]
+    rep.append(f"Pages that were missing a title or description and now have one: {len(head_fixed)} {head_fixed[:12]}")
     dup_done = [d for d, k in dupmap.items() if edit_head(d, set_canonical(site + k))]
     thin_done = [x["href"] for x in thin if x.get("inplace") and edit_head(x["href"], add_noindex)]
     rep.append(f"Duplicate pages now point their canonical to the original (nothing deleted, links still work): {len(dup_done)} {dup_done[:12]}")
@@ -364,7 +392,7 @@ def main():
         print("\n".join(rep)); return
 
     allcats = sorted(cats)
-    urls = [(site + "/", "")] + [(f"{site}/{slugify(c)}.html", "") for c in allcats] + \
+    urls = [(site + "/", "")] + [(f"{site}/{slugify(c)}.html", "") for c in allcats if len(cats[c]) >= 3] + \
            [(site + x["href"], x["date"][:10] if re.match(r"\d{4}-\d{2}-\d{2}", x["date"]) else "") for x in arts] + \
            [(f"{site}/{e[0]}", "") for e in existing] + [(f"{site}/{n}", "") for n in ("about.html", "contact.html", "privacy.html") if (root / n).exists()]
     out = {}
@@ -380,9 +408,13 @@ def main():
         out[f"generated-articles/{x['slug']}.html"] = page(site, f"generated-articles/{x['slug']}.html", x["title"], d,
             f"<main><article><h1>{html.escape(x['title'])}</h1>{meta}{clean_body(x['body'])}</article>{rel}</main>", a.adsense, ld, allcats)
     for c in allcats:
-        lis = "".join(f'<li><a href="{y["href"]}">{html.escape(y["title"])}</a><br><span class="meta">{html.escape(desc_of(y)[:140])}</span></li>' for y in cats[c])
+        lis = "".join(f'<li><a href="{y["href"]}">{html.escape(y["title"])}</a><br><span class="meta">{html.escape(desc_of(y))}</span></li>' for y in cats[c])
+        n_c = len(cats[c])
+        intro = CAT_INTRO.get(c, f"Essays and articles on {c.lower()} by Glenn Junsay Pansensoy.")
         out[slugify(c) + ".html"] = page(site, slugify(c) + ".html", f"{c} Articles | The Commonplace",
-            f"{len(cats[c])} essays and articles on {c.lower()} by Glenn Junsay Pansensoy.", f"<main><h1>{html.escape(c)}</h1><ul>{lis}</ul></main>", a.adsense, "", allcats)
+            f"{n_c} {'essay' if n_c == 1 else 'essays'} on {c.lower()} by Glenn Junsay Pansensoy. " + intro[:90],
+            f"<main><h1>{html.escape(c)}</h1><p>{html.escape(intro)}</p><p class=\"meta\">{n_c} {'article' if n_c == 1 else 'articles'} in this section. Each title opens the full article.</p><ul>{lis}</ul></main>",
+            a.adsense, "", allcats, "index,follow" if n_c >= 3 else "noindex,follow")
     idx = "".join(f"<h2>{html.escape(c)}</h2><ul>" + "".join(f'<li><a href="{y["href"]}">{html.escape(y["title"])}</a></li>' for y in cats[c]) + "</ul>" for c in allcats)
     if existing: idx += "<h2>More pages</h2><ul>" + "".join(f'<li><a href="/{n}">{html.escape(t)}</a></li>' for n, t, _ in existing) + "</ul>"
     out["sitemap.html"] = page(site, "sitemap.html", "Site Map: All Articles | The Commonplace",
@@ -401,11 +433,55 @@ def main():
         out["index.html"] = h2
     else: rep.append("index.html not found; skipped the home page list.")
 
+    import difflib, posixpath
+    exist = {q.relative_to(root).as_posix() for q in root.rglob("*") if q.is_file() and ".git" not in q.parts} | set(out.keys())
+    stems = {}
+    for e in exist:
+        if e.endswith(".html"): stems.setdefault(posixpath.dirname(e), {})[posixpath.basename(e)[:-5]] = e
+    broken, mail_files = {}, set()
+    for q in root.rglob("*.html"):
+        parts = q.relative_to(root).parts
+        if is_hidden(parts[:-1]) or set(parts[:-1]) & SKIP_DIRS or q.name in TOOL_PAGES: continue
+        txt = q.read_text("utf-8", "replace"); parent = posixpath.dirname(q.relative_to(root).as_posix())
+        for m in re.finditer(r"(?i)<a\s[^>]*?href=[\"']([^\"']+)[\"']", txt):
+            h = m.group(1).strip()
+            if re.fullmatch(r"[\w.+-]+@[\w-]+\.[\w.-]+", h): mail_files.add(q); continue
+            if re.match(r"(?i)(mailto:|tel:|javascript:|#|data:|//)", h): continue
+            u = urlparse(h)
+            if u.scheme in ("http", "https") and u.netloc != host: continue
+            if u.scheme not in ("", "http", "https") or not u.path: continue
+            tgt = u.path.lstrip("/") if u.path.startswith("/") else posixpath.normpath(posixpath.join(parent, u.path))
+            if tgt in ("", "."): tgt = "index.html"
+            elif tgt.endswith("/"): tgt += "index.html"
+            if tgt not in exist: broken.setdefault(tgt, set()).add(q.relative_to(root).as_posix())
+    new_reds, unmatched = [], []
+    for tgt, srcs in sorted(broken.items()):
+        d, base_ = posixpath.dirname(tgt), posixpath.basename(tgt)
+        if base_.endswith(".html"):
+            pool = {k: v for k, v in stems.get(d, {}).items()} or {k: v for dd in stems.values() for k, v in dd.items()}
+            stem = base_[:-5]
+            pref = [k for k in pool if len(stem) >= 12 and (k.startswith(stem) or stem.startswith(k) and len(k) >= 12)]
+            best = pref[0] if len(pref) == 1 else (difflib.get_close_matches(stem, list(pool), n=1, cutoff=0.88) or [None])[0]
+            if best: new_reds.append({"source": "/" + tgt, "destination": "/" + pool[best], "permanent": True}); continue
+        elif tgt == "articles" or tgt == "articles/index.html":
+            new_reds.append({"source": "/articles", "destination": "/sitemap.html", "permanent": True}); continue
+        unmatched.append((tgt, sorted(srcs)[:2]))
+    rep.append(f"Broken internal links: {len(broken)} targets. Redirects added for {len(new_reds)}; still broken (fix the link or create the page): {len(unmatched)}")
+    for tgt, srcs in unmatched[:40]: rep.append(f"   /{tgt}  <- linked from {srcs}")
+    if mail_files:
+        rep.append(f"Email links missing 'mailto:' (fixed): {sorted(str(q.relative_to(root)) for q in mail_files)}")
+        if a.write:
+            for q in mail_files:
+                t0 = q.read_text("utf-8", "replace")
+                q.write_text(re.sub(r"(?i)(<a\s[^>]*?href=[\"'])([\w.+-]+@[\w-]+\.[\w.-]+)([\"'])", r"\1mailto:\2\3", t0), "utf-8")
+
     vj = root / "vercel.json"
     try: cfg = json.loads(vj.read_text("utf-8")) if vj.exists() else {}
     except Exception: cfg = {}; rep.append("vercel.json could not be read; left unchanged.") ; vj = None
     if vj is not None:
         reds = cfg.setdefault("redirects", [])
+        for nr in new_reds:
+            if not any(r.get("source") == nr["source"] for r in reds): reds.append(nr)
         if not any(r.get("source") == "/index.html" for r in reds): reds.append({"source": "/index.html", "destination": "/", "permanent": True})
         out["vercel.json"] = json.dumps(cfg, indent=2) + "\n"
 
