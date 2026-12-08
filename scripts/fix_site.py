@@ -198,7 +198,10 @@ def guess_cat(title, text):
 def harvest_dir(d, root):
     """Standalone .html articles (what the portal publishes to GitHub Pages)."""
     out = []
+    rootp = Path(root).resolve()
     for p in sorted(Path(d).rglob("*.html")):
+        rel_parts = p.relative_to(Path(d)).parts
+        if set(rel_parts[:-1]) & SKIP_DIRS or any(x.startswith(("_", ".")) for x in rel_parts): continue
         if p.name.lower() in KEEP_PAGES or p.name.lower().startswith(("google", "404")): continue
         raw = p.read_text("utf-8", "replace")
         t = re.search(r"(?is)<title>(.*?)</title>", raw); h1 = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", raw)
@@ -210,7 +213,7 @@ def harvest_dir(d, root):
             body = re.sub(rf"(?is)<{tag}\b.*?</{tag}>", "", body)
         body = re.sub(r"(?is)<h1[^>]*>.*?</h1>", "", body, count=1)
         body = re.sub(r"(?is)<(div|section)[^>]*(advert|adsbygoogle|ad-box|cookie)[^>]*>.*?</\1>", "", body)
-        if len(words(body)) < 80: continue
+        if len(words(body)) < 80 or len(re.findall(r"(?i)<a\s", body)) > 25: continue
         def meta(*names):
             for n in names:
                 r = re.search(rf'(?is)<meta[^>]+(?:name|property)=["\']{n}["\'][^>]+content=["\']([^"\']*)', raw)
@@ -221,8 +224,14 @@ def harvest_dir(d, root):
             kw = meta("keywords")
             cat = guess_cat(title, re.sub(r"<[^>]+>", " ", body))
         dm = re.search(r"\d{4}-\d{2}-\d{2}", meta("article:published_time", "date", "datePublished") or raw[:5000])
-        out.append(dict(title=title, body=body, cat=cat, date=dm.group(0) if dm else "",
-                        desc=meta("description", "og:description"), slug=slugify(p.stem), src=str(p)))
+        item = dict(title=title, body=body, cat=cat, date=dm.group(0) if dm else "",
+                    desc=meta("description", "og:description"), slug=slugify(p.stem), src=str(p))
+        try:
+            relp = p.resolve().relative_to(rootp).as_posix()
+            item["href"] = "/" + relp; item["inplace"] = True
+        except ValueError:
+            pass
+        out.append(item)
     return out
 
 
@@ -245,12 +254,12 @@ def main():
         got = harvest_dir(d, root); found += got; sources.append((d, len(got)))
     rep.append(f"Article sources: {sources or 'NONE FOUND'}")
     # humanise + dedupe (same normalised title or same body)
-    seen, arts, dups = {}, [], []
+    seen, arts, dups, duphrefs = {}, [], [], set()
     for f in sorted(found, key=lambda x: -len(x["body"])):
         f["title"] = humanise(re.sub(r"\s+", " ", f["title"]))
         key = re.sub(r"\W+", "", f["title"].lower())[:60]
         bkey = hashlib.md5(re.sub(r"\W+", "", re.sub(r"<[^>]+>", "", f["body"]).lower())[:2000].encode()).hexdigest()
-        if key in seen or bkey in seen: dups.append(f["title"]); continue
+        if key in seen or bkey in seen: dups.append(f["title"] + " [" + f["src"] + "]"); duphrefs.add(f.get("href")); continue
         seen[key] = seen[bkey] = 1; arts.append(f)
     thin = [x for x in arts if len(words(x["body"])) < a.min_words]
     arts = [x for x in arts if len(words(x["body"])) >= a.min_words]
@@ -258,13 +267,14 @@ def main():
     for x in arts:
         s = slugify(x["slug"] or x["title"]); n = 2; b = s
         while s in used: s = f"{b}-{n}"; n += 1
-        used.add(s); x["slug"] = s
+        used.add(s); x["slug"] = s; x.setdefault("href", f"/articles/{s}.html")
     cats = {}
     for x in arts: cats.setdefault(x["cat"].strip().title() if x["cat"].islower() else x["cat"].strip(), []).append(x); 
     for c, lst in cats.items():
         for x in lst: x["cat"] = c
     rep += [f"Articles found: {len(found)}; duplicates removed: {len(dups)} {dups[:5]}",
-            f"Too thin (under {a.min_words} words, NOT published): {len(thin)} {[t['title'][:40] for t in thin[:8]]}",
+            f"Too thin (under {a.min_words} words, NOT published): {len(thin)} {[t['title'][:40] + ' [' + t['src'] + ']' for t in thin[:12]]}",
+            f"Duplicate files that stay live (DELETE them): {dups[:25]}",
             f"Articles to publish: {len(arts)} in {len(cats)} categories: { {c: len(l) for c, l in cats.items()} }"]
     small = [c for c, l in cats.items() if len(l) < 3]
     if small: rep.append(f"Categories with fewer than 3 articles (consider hiding from the menu): {small}")
@@ -272,7 +282,7 @@ def main():
     # existing standalone pages
     existing = []
     for p in sorted(root.glob("*.html")):
-        if p.name in KEEP_PAGES or slugify(p.stem) + ".html" in {slugify(c) + ".html" for c in cats}: continue
+        if p.name in KEEP_PAGES or ("/" + p.name) in ({x["href"] for x in arts + thin} | duphrefs) or slugify(p.stem) + ".html" in {slugify(c) + ".html" for c in cats}: continue
         txt = p.read_text("utf-8", "replace")
         t = re.search(r"(?is)<title>(.*?)</title>", txt)
         existing.append((p.name, html.unescape(t.group(1)).strip() if t else p.stem, len(words(txt))))
@@ -280,12 +290,16 @@ def main():
 
     # canonical rewrite on existing pages
     changed = []
-    for p in list(root.glob("*.html")):
+    canon_files = {str(q): q for q in root.glob("*.html")}
+    for x in arts + thin:
+        if x.get("inplace"): canon_files[str(root / x["href"].lstrip("/"))] = root / x["href"].lstrip("/")
+    for p in list(canon_files.values()):
+        rel = p.relative_to(root).as_posix()
         txt = p.read_text("utf-8", "replace")
         new = re.sub(r'(<link[^>]+rel=["\']canonical["\'][^>]+href=["\'])https?://' + re.escape(a.old_host) + r'(/[^"\']*)?(["\'])',
-                     lambda m: f'{m.group(1)}{site}{("/" + p.name) if p.name != "index.html" else "/"}{m.group(3)}', txt)
+                     lambda m: f'{m.group(1)}{site}{("/" + rel) if rel != "index.html" else "/"}{m.group(3)}', txt)
         new = new.replace(f"https://{a.old_host}/", f"{site}/") if "og:url" in new else new
-        if new != txt: changed.append(p.name); 
+        if new != txt: changed.append(rel); 
         if new != txt and a.write: p.write_text(new, "utf-8")
     rep.append(f"Pages whose canonical/og:url moves from {a.old_host} to {host}: {changed}")
 
@@ -296,13 +310,14 @@ def main():
 
     allcats = sorted(cats)
     urls = [(site + "/", "")] + [(f"{site}/{slugify(c)}.html", "") for c in allcats] + \
-           [(f"{site}/articles/{x['slug']}.html", x["date"][:10] if re.match(r"\d{4}-\d{2}-\d{2}", x["date"]) else "") for x in arts] + \
+           [(site + x["href"], x["date"][:10] if re.match(r"\d{4}-\d{2}-\d{2}", x["date"]) else "") for x in arts] + \
            [(f"{site}/{e[0]}", "") for e in existing] + [(f"{site}/{n}", "") for n in ("about.html", "contact.html", "privacy.html") if (root / n).exists()]
     out = {}
     for x in arts:
+        if x.get("inplace"): continue
         d = desc_of(x)
         related = [y for y in cats[x["cat"]] if y is not x][:4]
-        rel = ("<h2>More in " + html.escape(x["cat"]) + "</h2><ul>" + "".join(f'<li><a href="/articles/{y["slug"]}.html">{html.escape(y["title"])}</a></li>' for y in related) + "</ul>") if related else ""
+        rel = ("<h2>More in " + html.escape(x["cat"]) + "</h2><ul>" + "".join(f'<li><a href="{y["href"]}">{html.escape(y["title"])}</a></li>' for y in related) + "</ul>") if related else ""
         ld = '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@type": "Article", "headline": x["title"],
              "author": {"@type": "Person", "name": "Glenn Junsay Pansensoy"}, "description": d,
              "mainEntityOfPage": f"{site}/articles/{x['slug']}.html", **({"datePublished": x["date"][:10]} if re.match(r"\d{4}-\d{2}-\d{2}", x["date"]) else {})}) + "</script>"
@@ -310,10 +325,10 @@ def main():
         out[f"articles/{x['slug']}.html"] = page(site, f"articles/{x['slug']}.html", x["title"], d,
             f"<main><article><h1>{html.escape(x['title'])}</h1>{meta}{clean_body(x['body'])}</article>{rel}</main>", a.adsense, ld, allcats)
     for c in allcats:
-        lis = "".join(f'<li><a href="/articles/{y["slug"]}.html">{html.escape(y["title"])}</a><br><span class="meta">{html.escape(desc_of(y)[:140])}</span></li>' for y in cats[c])
+        lis = "".join(f'<li><a href="{y["href"]}">{html.escape(y["title"])}</a><br><span class="meta">{html.escape(desc_of(y)[:140])}</span></li>' for y in cats[c])
         out[slugify(c) + ".html"] = page(site, slugify(c) + ".html", f"{c} Articles | The Commonplace",
             f"{len(cats[c])} essays and articles on {c.lower()} by Glenn Junsay Pansensoy.", f"<main><h1>{html.escape(c)}</h1><ul>{lis}</ul></main>", a.adsense, "", allcats)
-    idx = "".join(f"<h2>{html.escape(c)}</h2><ul>" + "".join(f'<li><a href="/articles/{y["slug"]}.html">{html.escape(y["title"])}</a></li>' for y in cats[c]) + "</ul>" for c in allcats)
+    idx = "".join(f"<h2>{html.escape(c)}</h2><ul>" + "".join(f'<li><a href="{y["href"]}">{html.escape(y["title"])}</a></li>' for y in cats[c]) + "</ul>" for c in allcats)
     if existing: idx += "<h2>More pages</h2><ul>" + "".join(f'<li><a href="/{n}">{html.escape(t)}</a></li>' for n, t, _ in existing) + "</ul>"
     out["sitemap.html"] = page(site, "sitemap.html", "Site Map: All Articles | The Commonplace",
         f"Every article on The Commonplace, grouped by topic. {len(arts)} articles.", f"<main><h1>Site map</h1>{idx}</main>", a.adsense, "", allcats)
