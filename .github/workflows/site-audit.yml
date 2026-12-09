@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run audit
-        run: python scripts/site_audit.py "${{ github.event.inputs.url }}" --max "${{ github.event.inputs.max }}" --out report
+        run: python scripts/audit_site.py "${{ github.event.inputs.url }}" --max "${{ github.event.inputs.max }}" --out report
       - name: Show report on the run page
         if: always()
         run: cat report.md >> "$GITHUB_STEP_SUMMARY"
