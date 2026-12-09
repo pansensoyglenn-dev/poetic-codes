@@ -1,0 +1,7 @@
+{
+  "jobId": "1796779111416",
+  "status": "failed",
+  "attempts": 1,
+  "error": "Video is 25 MB, too big to store in the repo (limit 24 MB for Cloudflare Pages).",
+  "title": "The Middle Class as the New Poor in the Philippines"
+}
