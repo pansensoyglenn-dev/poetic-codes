@@ -1,0 +1,53 @@
+name: Cut & Upload YouTube Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      mp4_path:
+        description: "Path to rendered MP4 in repo"
+        required: true
+      full_video_id:
+        description: "Main YouTube video ID"
+        required: true
+      short_title:
+        description: "Hook title for the Short"
+        required: true
+      start_sec:
+        description: "Start time in seconds"
+        default: "0"
+      duration_sec:
+        description: "Clip duration in seconds (max 58)"
+        default: "45"
+      article_url:
+        description: "Matching article URL (optional)"
+        default: ""
+
+jobs:
+  cut-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install google-api-python-client google-auth
+
+      - name: Render and upload Short
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+        run: |
+          python scripts/clip_and_upload_shorts.py \
+            --input "${{ github.event.inputs.mp4_path }}" \
+            --full-video-id "${{ github.event.inputs.full_video_id }}" \
+            --title "${{ github.event.inputs.short_title }}" \
+            --start "${{ github.event.inputs.start_sec }}" \
+            --duration "${{ github.event.inputs.duration_sec }}" \
+            --article-url "${{ github.event.inputs.article_url }}"
