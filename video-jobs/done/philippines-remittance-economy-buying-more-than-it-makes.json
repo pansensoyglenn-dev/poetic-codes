@@ -1,0 +1,7 @@
+{
+  "jobId": "1796801990289",
+  "status": "failed",
+  "attempts": 1,
+  "error": "Video is 26 MB, too big to store in the repo (limit 24 MB for Cloudflare Pages).",
+  "title": "Philippines Remittance Economy: Buying More Than It Makes"
+}
