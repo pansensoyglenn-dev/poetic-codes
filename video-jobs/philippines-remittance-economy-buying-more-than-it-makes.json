@@ -1,6 +1,6 @@
 {
-  "jobId": "1796801990289",
-  "createdAt": "2026-12-09T07:39:50.289Z",
+  "jobId": "1796802016488",
+  "createdAt": "2026-12-09T07:40:16.488Z",
   "title": "Philippines Remittance Economy: Buying More Than It Makes",
   "author": "Glenn Junsay Pansensoy",
   "category": "Economy",
@@ -12,16 +12,10 @@
     "economy",
     "ofw",
     "trade deficit",
-    "manufacturing",
-    "essay"
+    "manufacturing"
   ],
   "slug": "philippines-remittance-economy-buying-more-than-it-makes",
   "articleId": 77,
   "coverUrl": null,
-  "force": false,
-  "intro": "Hello and good day everyone out there, here is another episode of Poetic Codes. Today we ask: if millions of Filipinos must leave their families to earn income abroad, is the economy truly strong—or merely being kept alive by money earned somewhere else?",
-  "location": {
-    "name": "Philippines, contemporary era",
-    "description": "Manila traffic, cargo ships at port, bustling shopping malls, vast rice fields, factory workers, OFW families at the airport, remittance centers"
-  }
+  "force": true
 }
