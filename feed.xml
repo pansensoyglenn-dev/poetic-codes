@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Philippines Remittance Economy: Buying More Than It Makes</title>
+    <link>https://poetic-codes.pages.dev/articles/philippines-remittance-economy-buying-more-than-it-makes.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/philippines-remittance-economy-buying-more-than-it-makes.html</guid>
+    <pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Economy</category>
+    <description>An essay on labor export, remittances, consumption, and why the Philippines relies on money earned abroad to buy goods it cannot produce at home.</description>
+  </item>
+  <item>
     <title>EVOTYPE: Build a Typing Creature That Evolves</title>
     <link>https://poetic-codes.pages.dev/articles/evotype-build-a-typing-creature-that-evolves.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/evotype-build-a-typing-creature-that-evolves.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Sun, 01 Nov 2026 12:00:00 GMT</pubDate>
     <category>Culture</category>
     <description>El Nido on ₱2,500 a day is possible with careful planning.</description>
-  </item>
-  <item>
-    <title>AI and Water: The Hidden Cost of Creativity</title>
-    <link>https://poetic-codes.pages.dev/articles/ai-and-water-the-hidden-cost-of-creativity.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/ai-and-water-the-hidden-cost-of-creativity.html</guid>
-    <pubDate>Sun, 01 Nov 2026 12:00:00 GMT</pubDate>
-    <category>AI</category>
-    <description>AI's data centers consume vast water and energy, threatening communities and creativity.</description>
   </item>
 </channel>
 </rss>
