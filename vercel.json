@@ -1,10 +1,4 @@
 {
-  "rewrites": [
-    {
-      "source": "/sitemap.xml",
-      "destination": "/sitemap-vercel.xml"
-    }
-  ],
   "headers": [
     {
       "source": "/api/(.*)",
@@ -40,13 +34,18 @@
       "permanent": true
     },
     {
+      "source": "/articles",
+      "destination": "/sitemap.html",
+      "permanent": true
+    },
+    {
       "source": "/articles/accessibility.html",
       "destination": "/accessibility.html",
       "permanent": true
     },
     {
       "source": "/articles/algorithm-history.html",
-      "destination": "/algorithm-history.html",
+      "destination": "/articles/history-of-algorithms-from-ancient-times-to-ai.html",
       "permanent": true
     },
     {
@@ -97,6 +96,46 @@
     {
       "source": "/cookie.html",
       "destination": "/cookies.html",
+      "permanent": true
+    },
+    {
+      "source": "/visayan-origins.html",
+      "destination": "/articles/visayan-origins.html",
+      "permanent": true
+    },
+    {
+      "source": "/portal-province-daily-calculation.html",
+      "destination": "/articles/the-province-isn-t-simple-it-s-a-daily-calculation.html",
+      "permanent": true
+    },
+    {
+      "source": "/python-loops.html",
+      "destination": "/articles/python-loops-from-for-to-mastery.html",
+      "permanent": true
+    },
+    {
+      "source": "/algorithm-history.html",
+      "destination": "/articles/history-of-algorithms-from-ancient-times-to-ai.html",
+      "permanent": true
+    },
+    {
+      "source": "/run-python-on-your-phone.html",
+      "destination": "/articles/hoe-to-run-python-on-your-android-phone.html",
+      "permanent": true
+    },
+    {
+      "source": "/capitalism-socialism-nordic-model.html",
+      "destination": "/articles/capitalism-vs-socialism-how-the-nordic-model-offers-a-fairer-economy-for-young-people.html",
+      "permanent": true
+    },
+    {
+      "source": "/england-s-conquest-the-rise-of-the-british-empire-full-history.html",
+      "destination": "/articles/england-s-conquest-the-rise-of-the-british-empire-full-history.html",
+      "permanent": true
+    },
+    {
+      "source": "/articles/python-on-atm.html",
+      "destination": "/articles/atm-system-in-python-oop-encapsulation-masterclass.html",
       "permanent": true
     }
   ]
