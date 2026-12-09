@@ -6,10 +6,11 @@ import math
 import os
 import random
 import re
+import shutil
 import subprocess
 import tempfile
-import threading
 import time
+import threading
 import wave
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -25,8 +26,15 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-09-narration-match-v3"
+GENERATOR_VERSION = "2026-12-10-narration-match-v3"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
+
+# ---- narration-match settings (all optional; defaults are safe) -------------------------------
+FIDELITY_PASSES = os.environ.get("FIDELITY_PASSES", "1") != "0"   # 0 = old single-pass source order
+FLOOR_HIGH = 28        # a clip must score this to win the first (strict) pass: about two concrete narration terms
+FLOOR_OK = 14          # second pass: at least one concrete narration noun/verb/place matched
+PH_TRUST_QUERY = os.environ.get("PH_TRUST_QUERY", "0") == "1"      # 1 = top-3 hits of a "...philippines" query count as Philippine
+GENERATIVE = {"cloudflare"}  # sources that always "succeed"; they are tried only after real footage failed the floors
 
 STOP = set("""a an and are as at be because been but by can could do does for from had has have he her here his how i if in into
 is it its may more most much no not of often on or our out she should so some such than that the their them then there these they
@@ -70,6 +78,26 @@ excavator contractors capitol ballot gavel banknotes pesos coins receipts
 clinic pharmacy classroom uniforms luggage airport departure
 """.split())
 
+# More things a camera can film (hands, money, shelter, harbour, kitchen, paperwork, devices ...) so they outrank vague words.
+VISUAL_BOOST |= set("""hands hand fingers faces crowd queue envelope envelopes calculator wallet bag sack sacks basket baskets bucket
+umbrella raincoat slippers roof roofs shack shacks hut huts stilt dock pier port harbor harbour wharf lighthouse sugarcane cane mill
+plantation terraces terrace kitchen pot pan stove charcoal firewood grill lechon vegetables tomatoes onions ledger document documents
+paper papers desk podium microphone microphones camera cameras screen laptop phone smartphone television radio billboard signboard
+lamp streetlight wires pole poles backpack notebook blackboard chalkboard barefoot wheelchair stretcher ambulance medicine pills mask
+ballot box table counter bench chair cathedral fort ruins statue monument shoreline mangrove salt spices cargo anchor sail sails net nets""".split())
+
+# Words that sound important but cannot be filmed; they must never drive a picture search.
+ABSTRACT |= set("""importance significance concept idea ideas reason reasons result results effect effects impact situation
+condition conditions level levels process system systems policy policies issue issues problem problems challenge challenges
+question questions answer answers attention example examples fact facts truth reality life lives world society community
+nature meaning purpose role roles cause causes consequence consequences factor factors aspect aspects approach angle
+perspective view views opinion argument arguments debate topic topics subject subjects""".split())
+
+# Joiners and contractions that used to leak into queries as "words".
+STOP |= set("""after before during between among upon per via against within across along toward towards once although though
+unless until whether either neither another other others itself themselves himself herself ourselves yourself myself
+let lets""".split())
+
 
 @dataclass
 class Scene:
@@ -87,6 +115,9 @@ class Scene:
     spoken: str = ""      # what the voice says when it differs from the caption text
     hold: float = 0.0     # extra seconds to stay on the last picture
     visual_terms: list = field(default_factory=list)  # concrete words from this scene's narration
+    phrases: list = field(default_factory=list)       # filmable phrases from the narration, best first
+    specificity: float = 0.0                          # how picture-specific the scene is (used to place AI clips)
+    note: str = ""                                    # why this picture was chosen (written to <video>.visuals.txt)
 
 
 # ---------------------------------------------------------------- helpers
@@ -281,7 +312,7 @@ def closing_scenes(job: dict, cfg: Settings, start: int) -> list[Scene]:
     return scenes
 
 
-def keywords(text: str, n: int = 8) -> str:
+def keywords(text: str, n: int = 6) -> str:
     """Extract the most visually useful words from a scene's narration."""
     raw = re.findall(r"[A-Za-z][A-Za-z'-]{2,}", text)
     words = [w for w in raw
@@ -299,106 +330,302 @@ def keywords(text: str, n: int = 8) -> str:
 
     def rank(w: str) -> tuple:
         low = w.lower()
-        visual = 4 if low in VISUAL_BOOST else 0
+        visual = 3 if low in VISUAL_BOOST else 0
         proper = 2 if w[0].isupper() else 0
-        position = max(0, 10 - seen.index(w))
-        return (visual + proper + position // 2, -seen.index(w))
+        position = max(0, 8 - seen.index(w))
+        return (visual + proper + position // 3, -seen.index(w))
 
     winners = set(w for w, _ in sorted(((w, rank(w)) for w in seen), key=lambda x: x[1], reverse=True)[:n])
     ordered = [w for w in seen if w in winners]
     return " ".join(ordered)
 
 
-def extract_visual_phrases(text: str, limit: int = 6) -> list[str]:
-    """
-    Extract short concrete visual phrases that actually appear in the narration.
-    These drive search queries and AI prompts far more accurately than single words.
-    """
-    clean = re.sub(r"\s+", " ", text).strip()
-    tokens = re.findall(r"[A-Za-z][A-Za-z'-]*", clean)
-    if not tokens:
-        return []
+def _legacy_scene_visual_terms(text: str, limit: int = 5) -> list[str]:
+    """Old single-word extractor, kept only as a fallback when no phrase is found."""
+    weak = {"signed", "new", "old", "said", "says", "told", "called", "known",
+            "began", "ended", "made", "took", "gave", "came", "went", "still",
+            "already", "almost", "nearly", "quite", "rather", "really",
+            "placing", "marked", "waiting", "waited", "outside", "under", "while"}
+    concept_must = set()
+    for _name, _rx, _qs, must, _pic in CONCEPTS:
+        concept_must |= must
 
-    weak = {
-        "signed", "new", "old", "said", "says", "told", "called", "known",
-        "began", "ended", "made", "took", "gave", "came", "went", "still",
-        "already", "almost", "nearly", "quite", "rather", "really", "just",
-        "placing", "marked", "waiting", "waited", "outside", "under", "while",
-        "another", "interesting", "story", "hello", "everyone", "welcome",
-        "name", "wish", "good", "day", "keep", "learning", "until", "next",
-        "time", "take", "care", "visit", "more", "stories", "lessons"
-    }
-
-    phrases = []
-    seen = set()
-
-    # Strong single visual words
-    for t in tokens:
+    kw = keywords(text, n=limit + 6)
+    candidates = []
+    for t in kw.split():
         low = t.lower()
-        if low in STOP or low in ABSTRACT or low in weak or len(t) <= 2:
+        if len(t) <= 2 or low in ABSTRACT or low in weak:
             continue
-        if low in VISUAL_BOOST or t[0].isupper():
-            if low not in seen:
-                phrases.append(t)
-                seen.add(low)
+        priority = 0
+        if low in concept_must:
+            priority = 2
+        elif low in VISUAL_BOOST:
+            priority = 1
+        candidates.append((priority, t))
 
-    # Bigrams / trigrams / 4-grams that contain visual content
-    for n in (2, 3, 4):
-        for i in range(len(tokens) - n + 1):
-            chunk = tokens[i:i + n]
-            lows = [w.lower() for w in chunk]
-            if any(w in STOP or w in ABSTRACT or w in weak for w in lows):
-                strong = sum(1 for w in lows if w in VISUAL_BOOST)
-                if strong < 1:
-                    continue
-            if not any(w in VISUAL_BOOST or chunk[j][0].isupper() for j, w in enumerate(lows)):
-                continue
-            phrase = " ".join(chunk)
-            key = phrase.lower()
-            if key not in seen and len(phrase) > 4:
-                phrases.append(phrase)
-                seen.add(key)
-
-    def phrase_rank(p: str) -> tuple:
-        words = p.lower().split()
-        visual_hits = sum(1 for w in words if w in VISUAL_BOOST)
-        length_bonus = min(len(words), 3)
-        return (visual_hits * 3 + length_bonus, -phrases.index(p))
-
-    ranked = sorted(phrases, key=phrase_rank, reverse=True)
-    return ranked[:limit]
-
-
-def scene_visual_terms(text: str, limit: int = 6) -> list[str]:
-    """
-    Primary entry point. Returns a mix of strong single words + short phrases
-    grounded in the narration.
-    """
-    phrases = extract_visual_phrases(text, limit=limit + 4)
-    if not phrases:
-        return keywords(text, n=limit).split()
-
+    candidates.sort(key=lambda x: -x[0])
     terms = []
     seen = set()
-    for p in phrases:
-        low = p.lower()
+    for _, t in candidates:
+        low = t.lower()
         if low in seen:
             continue
         seen.add(low)
-        terms.append(p)
+        terms.append(t)
         if len(terms) >= limit:
             break
-
-    if len(terms) < 3:
-        for w in keywords(text, n=8).split():
-            low = w.lower()
-            if low not in seen:
-                terms.append(w)
-                seen.add(low)
-            if len(terms) >= limit:
-                break
-
     return terms
+
+# ---------------------------------------------------------------- narration grounding
+# Words that carry no picture even though they are not in STOP/ABSTRACT (moved here from scene_visual_terms).
+WEAK_WORDS = set("""signed new old said says told called known began ended made took gave came went still already almost
+nearly quite rather really placing marked waiting waited outside under while became become becomes remain remained
+remains seemed seems appear appeared""".split())
+
+# Verbs a camera can actually film. They get extra weight because "counting", "harvesting", "wading" are what make a
+# picture match a sentence instead of just matching its topic.
+ACTION_WORDS = set("""counting count counted harvest harvesting harvested planting planted plowing plough ploughing fishing fished
+sailing rowing paddling walking walked marching marched voting voted praying prayed cooking cooked selling sold buying bought
+building built repairing repaired digging dug carrying carried queueing queuing crossing wading waded flooded flooding burning
+burned dancing danced singing sang studying teaching taught writing signing speaking shouting gathering gathered working worked
+driving drove riding rode loading unloading drying weaving sewing washing cleaning sweeping picking pulling pushing lifting
+cutting chopping grilling frying boiling stirring serving eating drinking sleeping waiting lining crowding crowded raining
+pouring dripping falling collapsing sinking drowning swimming running ran jumping playing reading typing scrolling
+paying paid borrowing borrowed lending lent weighing sorting packing arriving departing boarding hauling casting netting
+pushing pushed push pulling pulled pull hauling mending fixing welding hammering sawing painting stacking shopping bargaining begging protesting chanting kneeling""".split())
+
+DETS = {"the", "a", "an", "their", "his", "her", "its", "our", "this", "that", "these", "those", "some", "every", "each", "many"}
+PREPS = {"in", "on", "at", "of", "with", "along", "across", "near", "by", "from", "into", "through", "under", "over",
+         "beside", "behind", "around", "for", "inside", "outside", "beneath", "above", "toward", "towards", "onto", "upon"}
+COPULAS = {"was", "were", "is", "are", "been", "being", "became"}   # "the road was flooded" -> "road flooded"
+# the Philippines itself is already enforced by the geography filter, so it must never dominate a query or a score
+GENERIC_PLACE = {"philippines", "philippine", "filipino", "filipinos", "filipina", "pilipinas", "pinoy", "people", "story"}
+# faces we must not search for or generate; portraits are rejected in Library.score
+OFFICIAL_BLOCK = {"portrait", "headshot", "mugshot", "selfie", "duterte", "marcos", "aquino", "arroyo", "estrada", "robredo",
+                  "glenn", "pansensoy", "junsay"}
+# two helper dictionaries for the relaxed pass: "close" visual matches when the exact words have no footage
+NEAR = {
+    "ballot": "voting election", "ballots": "voting election", "voter": "voting election", "voters": "voting election",
+    "election": "voting election", "banknotes": "money cash", "banknote": "money cash", "pesos": "money coins", "peso": "money coins",
+    "coins": "money coins", "budget": "calculator money", "taxes": "receipts calculator", "bribe": "cash envelope", "flooded": "flood street",
+    "flood": "flood street rain", "typhoon": "storm heavy rain", "storm": "heavy rain", "harvest": "rice field farmer",
+    "harvesting": "rice field farmer", "rice": "rice field", "paddy": "rice field", "boat": "fishing boat", "boats": "fishing boat",
+    "outrigger": "fishing boat", "fisherman": "fisherman boat", "fishermen": "fisherman boat", "coast": "beach fishing boat",
+    "senate": "parliament meeting", "congress": "parliament meeting", "hearing": "conference hall", "court": "courthouse",
+    "judge": "gavel courthouse", "hospital": "hospital patient", "clinic": "doctor clinic", "classroom": "students classroom",
+    "school": "school children", "students": "students classroom", "uniforms": "students uniform", "jeepney": "jeepney street",
+    "tricycle": "tricycle street", "market": "market vendor", "vendor": "street vendor", "church": "church interior",
+    "protest": "crowd march", "rally": "crowd march", "factory": "factory workers", "construction": "construction workers",
+    "road": "road repair", "bridge": "bridge construction", "airport": "airport departure", "smartphone": "using smartphone",
+    "slum": "shanty houses", "poverty": "poor neighborhood", "debt": "calculator receipts", "loan": "calculator receipts",
+    "sugarcane": "sugarcane field", "cane": "sugarcane field", "plantation": "sugarcane field", "harbor": "fishing port",
+    "port": "harbor ships", "ship": "harbor ships", "ruins": "old stone church", "colonial": "old stone church",
+}
+
+_STEMS: dict = {}
+_IRREGULAR = {"men": "man", "women": "woman", "children": "child", "people": "person", "fishermen": "fisherman",
+              "sold": "sell", "bought": "buy", "built": "build", "dug": "dig", "ran": "run", "drove": "drive", "rode": "ride",
+              "went": "go", "paid": "pay", "taught": "teach", "lent": "lend", "sang": "sing", "waded": "wade"}
+
+
+def stem(word: str) -> str:
+    """A tiny stemmer so 'boats' matches 'boat' and 'flooded' matches 'flood' (tags and narration use different forms)."""
+    w = word.lower().strip("'’-")
+    hit = _STEMS.get(w)
+    if hit is not None:
+        return hit
+    base = _IRREGULAR.get(w)
+    if base is None:
+        base = w
+        if len(w) > 5 and w.endswith("ies"):
+            base = w[:-3] + "y"
+        elif len(w) > 5 and w.endswith("ing"):
+            base = w[:-3]
+            if len(base) > 2 and base[-1] == base[-2] and base[-1] not in "lsz":
+                base = base[:-1]
+        elif len(w) > 4 and w.endswith("ed"):
+            base = w[:-2]
+            if len(base) > 2 and base[-1] == base[-2] and base[-1] not in "lsz":
+                base = base[:-1]
+        elif len(w) > 4 and w.endswith("es") and (w[-3] in "sxz" or w[-4:-2] in ("ch", "sh")):
+            base = w[:-2]
+        elif len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+            base = w[:-1]
+    if len(base) > 3 and base.endswith("e"):
+        base = base[:-1]
+    _STEMS[w] = base
+    return base
+
+
+_CACHE: dict = {}
+
+
+def _concept_must() -> set:
+    if "must" not in _CACHE:
+        allw = set()
+        for _name, _rx, _qs, must, _pic in CONCEPTS:
+            allw |= must
+        _CACHE["must"] = allw
+    return _CACHE["must"]
+
+
+def _action_stems() -> set:
+    if "act" not in _CACHE:
+        _CACHE["act"] = {stem(w) for w in ACTION_WORDS}
+    return _CACHE["act"]
+
+
+def _known_place(low: str) -> bool:
+    return low in PH_WORDS or low in FOREIGN_WORDS or any(low in v[1] or low in v[2] for v in COUNTRIES.values())
+
+
+def word_weight(low: str) -> float:
+    """How much a single narration word is worth as a picture clue.
+    unknown word 1 | concept word +1 | visual object 3 | filmable action +2.5 | named Philippine place 5 | 'philippines' itself 1"""
+    w = 1.0
+    if low in VISUAL_BOOST:
+        w = 3.0
+    if low in _concept_must():
+        w += 1.0
+    if low in ACTION_WORDS or stem(low) in _action_stems():
+        w += 2.5
+    if low in PH_WORDS:
+        w = max(w, 1.0 if low in GENERIC_PLACE else 5.0)
+    elif _known_place(low):
+        w = max(w, 3.5)
+    return w
+
+
+def _bridge_ok(seg: list) -> bool:
+    """'push their outrigger' is only a phrase if 'push' is a filmable action; 'boats on the coast' (a preposition) always is."""
+    prev, joiners = None, []
+    for _d, low, c in seg:
+        if c:
+            if prev is not None and joiners and not any(j in PREPS or j in COPULAS for j in joiners):
+                if not (prev in ACTION_WORDS or stem(prev) in _action_stems()):
+                    return False
+            prev, joiners = low, []
+        else:
+            joiners.append(low)
+    return True
+
+
+def search_form(phrase: str) -> str:
+    """'students in white uniforms' -> 'students white uniforms' (stock libraries like bare nouns)."""
+    return " ".join(w for w in phrase.split() if w.lower() not in DETS and w.lower() not in PREPS and w.lower() not in COPULAS)
+
+
+_TOKEN = re.compile(r"[A-Za-z][A-Za-z'’-]*|[,;:()—–]")
+_MULT = {1: 0.75, 2: 1.25, 3: 1.45}
+
+
+def visual_phrases(text: str, limit: int = 6, with_scores: bool = False) -> list:
+    """Pull short, filmable noun/verb phrases straight out of the narration.
+
+    'outrigger boats on the coast', 'hands counting pesos', 'students in white uniforms', 'flooded provincial road'.
+    How it works (no NLP library needed):
+      1. split into sentences, then tokens; commas/colons/dashes end a phrase;
+      2. a run of content words (not STOP / ABSTRACT / WEAK, not a person's name) is searched for phrases;
+      3. one 'in/on/of/with/...' (+ optional 'the') may bridge two words, so 'boats on the coast' stays together;
+      4. every 1-3 word window of the run is scored: sum of word_weight() x a length bonus (2-3 words is the sweet spot);
+         it must end on a concrete word, so 'market fills' or 'push their' can never be a phrase;
+      5. phrases whose words are all contained in a stronger phrase are dropped.
+    """
+    cands: dict = {}
+    sents = [x for x in re.split(r"(?<=[.!?…])\s+", text) if x.strip()]
+    for si, sent in enumerate(sents):
+        toks = _TOKEN.findall(sent)
+        runs: list = []
+        run: list = []
+        pend: list = []
+
+        def end():
+            if any(c for _d, _l, c in run):
+                runs.append(list(run))
+            run.clear()
+            pend.clear()
+
+        for i, t in enumerate(toks):
+            low = t.lower().replace("’", "'")
+            if len(t) == 1 and not t.isalpha():
+                end()
+                continue
+            if low in DETS or low in PREPS or low in COPULAS:
+                if run and len(pend) < 2:
+                    pend.append(low)
+                continue
+            ok = (len(low) > 2 and "'" not in low and low not in STOP and low not in ABSTRACT
+                  and low not in WEAK_WORDS and low not in OFFICIAL_BLOCK and low not in OFFICIAL_WORDS)
+            if ok and t[0].isupper() and i > 0 and not _known_place(low):
+                ok = False                      # a person's or organisation's name cannot be searched as a picture
+            if not ok:
+                end()
+                continue
+            if run and pend:
+                run.extend((p, p, False) for p in pend)
+            pend.clear()
+            disp = t if (t[0].isupper() and i > 0) else t.lower()
+            run.append((disp, low, True))
+        end()
+
+        for r in runs:
+            cidx = [k for k, (_d, _l, c) in enumerate(r) if c]
+            for a in range(len(cidx)):
+                for n in (1, 2, 3):
+                    if a + n > len(cidx):
+                        break
+                    seg = r[cidx[a]: cidx[a + n - 1] + 1]
+                    lows = [l for _d, l, c in seg if c]
+                    sts = [stem(l) for l in lows]
+                    if len(set(sts)) < len(sts):
+                        continue                         # "ballot ... ballot box" -> keep just "ballot box"
+                    if not _bridge_ok(seg):
+                        continue
+                    ws = [word_weight(l) for l in lows]
+                    inner_joiner = any(not c for _d, _l, c in seg)
+                    # a phrase must END on a concrete word; it may START on a modifier only as "adjective + noun"
+                    adjective_noun = n == 2 and not inner_joiner and ws[0] < 2.0 and ws[1] >= 3.0
+                    if n == 1:
+                        if ws[0] < 3.0:
+                            continue                     # a single vague word is not a picture
+                    elif ws[-1] < 2.0 or not (ws[0] >= 2.0 or adjective_noun):
+                        continue
+                    score = sum(ws) * _MULT[n] + (0.6 if si == 0 else 0.0)
+                    disp = " ".join(d for d, _l, _c in seg)
+                    key = " ".join(sts)
+                    old = cands.get(key)
+                    if old is None:
+                        cands[key] = [score, disp, lows]
+                    else:
+                        old[0] = max(old[0], score) + 0.5      # said twice: it matters
+
+    ordered = sorted(cands.values(), key=lambda x: -x[0])
+    kept: list = []
+    for score, disp, lows in ordered:
+        st = {stem(l) for l in lows}
+        if any(st <= {stem(l) for l in k[2]} for k in kept):
+            continue
+        kept.append([score, disp, lows])
+        if len(kept) >= limit:
+            break
+    return [(k[1], round(k[0], 2)) if with_scores else k[1] for k in kept]
+
+
+def scene_visual_terms(text: str, limit: int = 5, phrases: list | None = None) -> list[str]:
+    """Single concrete words for the scene, taken from its best phrases (kept for local_ and old callers)."""
+    phrases = phrases if phrases is not None else visual_phrases(text, 6)
+    scored: dict = {}
+    for rank, p in enumerate(phrases):
+        disc = 1.0 / (1.0 + 0.15 * rank)
+        for w in search_form(p).split():
+            low = w.lower()
+            if low in GENERIC_PLACE:
+                continue
+            wt = word_weight(low) * disc
+            if low not in scored or wt > scored[low][0]:
+                scored[low] = (wt, w)
+    terms = [w for _wt, w in sorted(scored.values(), key=lambda x: -x[0])][:limit]
+    return terms          # no filmable phrase (an abstract sentence): the concept alone picks the picture
 
 
 # ---------------------------------------------------------------- what to show
@@ -475,6 +702,15 @@ CONCEPTS = [
     _c("faith", r"church\w*|pray\w*|faith|god|priests?|mosques?|religio\w+",
        "church interior|people praying|candles church", "church pray prayer praying candle mosque religion",
        "candles burning inside a quiet church"),
+    _c("heritage", r"colonial|spanish|conquest|ancient|ruins?|fort(?:ress)?|cathedral|heritage|pre-?colonial|kingdoms?|empire|sultanate",
+       "old stone church philippines|spanish colonial church|ancient ruins stone", "church old stone ruins fort cathedral heritage colonial historic ancient",
+       "an old stone church with weathered walls"),
+    _c("sugar", r"sugar\w*|cane|plantation|haciend\w+|mills?",
+       "sugarcane field|sugar cane harvest|sugar mill", "sugar sugarcane cane field plantation harvest mill",
+       "sugarcane stalks swaying in a field at golden hour"),
+    _c("trade", r"trade\w*|trading|traders?|ports?|harbou?rs?|ships?|cargo|merchants?|barter|salt|spices?|exports?|imports?",
+       "harbor ships cargo|fishing port|market goods trade", "port harbor ship ships cargo trade boat dock merchant",
+       "cargo boats moored at a small harbor"),
     _c("home", r"mothers?|fathers?|child\w*|famil(?:y|ies)|homes?|houses?|households?|parents?|sons?|daughters?",
        "asian family home|mother child asia|village house", "family mother child children home house parents",
        "a mother and child outside a modest wooden house"),
@@ -591,17 +827,26 @@ def plan_visuals(scenes: list) -> None:
             hits = len(rx.findall(s.text))
             if hits:
                 early = 1 if rx.search(half) else 0
-                weight = hits * (1 if name in ("nation", "city", "village", "home", "power") else 2.5) + early
+                weight = hits * (1 if name in ("nation", "city", "village", "home", "power") else 2) + early
                 found.append((-weight, order, name))
-        names = [n for _, _, n in sorted(found)]
-        fresh = [n for n in names if n not in recent[-2:]]
-        pick = (fresh or names or [""])[0]
+        ranked = sorted(found)
+        names = [n for _, _, n in ranked]
+        pick = names[0] if names else ""
+        if pick and pick in recent[-2:]:
+            # The concept now only labels the scene; the narration phrases choose the picture. So repeat the best concept
+            # unless a different one is almost as strong (60%+), instead of forcing a weaker, less accurate concept.
+            top = -ranked[0][0]
+            alt = next((n for w, _o, n in ranked[1:] if n not in recent[-2:] and -w >= 0.6 * top), "")
+            pick = alt or pick
         if not pick:
             pick = last or DEFAULT_ROTATION[s.index % len(DEFAULT_ROTATION)]
         s.concept = pick
         s.abroad = abroad_of(s.text, scenes[s.index - 1].abroad if s.index else "")
         s.extra = [n for n in names if n != pick][:2]
-        s.visual_terms = scene_visual_terms(s.text, limit=7)
+        scored = visual_phrases(s.text, 6, with_scores=True)
+        s.phrases = [p for p, _sc in scored]
+        s.specificity = sum(sc for _p, sc in scored[:2])
+        s.visual_terms = scene_visual_terms(s.text, limit=6, phrases=s.phrases)
         recent.append(pick)
         last = pick
 
@@ -672,6 +917,8 @@ class Library:
         self.pool: dict[str, list] = {}
         self.recent: list = []
         self.cur: Scene | None = None
+        self._ground: dict = {}
+        self.floor, self.relaxed = 1, False
         root = Path(cfg.footage_dir)
         self.local = sorted(p for p in root.rglob("*") if p.suffix.lower() in VIDEO_EXT | IMAGE_EXT) if root.is_dir() else []
 
@@ -681,148 +928,196 @@ class Library:
     def pkey(self, name: str, s: Scene) -> str:
         return f"{name}@{s.abroad}" if self.ph_only and s.abroad else name
 
-    def prompt(self, s: Scene) -> str:
+    def prompt(self, s: Scene, motion: bool = False) -> str:
+        """Image/video prompt built from the scene's own phrases: action + object + setting + light, short and literal."""
         place = self.place or "the Philippines"
         if self.ph_only and s.abroad:
             place = COUNTRIES[s.abroad][0]
-
-        terms = getattr(s, "visual_terms", None) or scene_visual_terms(s.text, 6)
-        spoken_bits = []
-        for term in terms:
-            low = term.lower()
-            if low in OFFICIAL_WORDS or low in REJECT_TAGS or low in ("philippines", "philippine", "filipino"):
-                continue
-            spoken_bits.append(term)
-
-        shot = ("wide establishing shot", "medium shot", "close-up detail shot", "low-angle shot")[s.index % 4]
-
         if self.ph(s):
-            place_desc = "the Philippines, Southeast Asia, tropical light, ordinary Philippine streets and houses"
+            place = "the Philippines, Southeast Asia, with tropical Philippine houses, plants and streets"
+        phrases = list(getattr(s, "phrases", None) or visual_phrases(s.text, 4))
+        safe = [p for p in phrases
+                if not ({w.lower() for w in search_form(p).split()} & (OFFICIAL_WORDS | OFFICIAL_BLOCK | REJECT_TAGS))]
+        low = s.text.lower()
+        light = ("overcast wet light, glistening surfaces" if re.search(r"\b(rain|storm|typhoon|flood\w*|monsoon)\b", low) else
+                 "dim night light with a few lamps" if re.search(r"\b(night|midnight|dark|evening)\b", low) else
+                 "soft golden dawn light" if re.search(r"\b(dawn|sunrise|morning)\b", low) else
+                 "warm dusk light" if re.search(r"\b(dusk|sunset)\b", low) else "natural daylight")
+        crowd = "a crowded, busy scene" if re.search(r"\b(crowd\w*|busy|rush|queue|line)\b", low) else ""
+        shot = ("wide establishing shot", "medium shot", "close-up detail shot", "low-angle shot")[s.index % 4]
+        if safe:
+            subject = safe[0] + (f"; also {safe[1]}" if len(safe) > 1 else "")
         else:
-            place_desc = place
-
-        if spoken_bits:
-            core = ", ".join(spoken_bits[:4])
-            detail = f"showing {core}"
-        else:
-            picture = BY_NAME[s.concept][4]
-            also = "".join(f", with a hint of {BY_NAME[n][4]}" for n in s.extra[:1])
-            detail = f"{picture}{also}"
-
-        return (
-            f"Cinematic documentary photograph, {shot}, in {place_desc}: {detail}. "
-            f"Ordinary anonymous {self.cfg.people} people where people appear, no famous or recognizable persons. "
-            "Natural light, realistic, no text, no captions, no logos, respectful, photorealistic."
-        )
+            subject = BY_NAME[s.concept][4]
+        feel = f" Scene feel: {BY_NAME[s.concept][4]}." if safe and len(safe) < 2 else ""
+        people = "local" if (self.ph_only and s.abroad) else self.cfg.people
+        kind = "Documentary footage" if motion else "Documentary photograph"
+        move = " Subtle natural camera movement, realistic motion." if motion else ""
+        return (f"{kind}, {shot}, in {place}. Subject: {subject}.{feel} {crowd} Lighting: {light}.{move} "
+                f"Ordinary anonymous {people} people where people appear, no famous or recognizable persons, "
+                "documentary style, realistic, no text, no captions, no logos.").replace("  ", " ")
 
     def queries(self, s: Scene) -> list[tuple[str, str]]:
-        """Narration phrases first, concept only as secondary support."""
-        out = []
-        terms = getattr(s, "visual_terms", None) or scene_visual_terms(s.text, 6)
-        useful = [t for t in terms if t.lower() not in (
-            "philippines", "philippine", "filipino", "people", "story", "hello", "everyone"
-        )]
+        """Search queries that are literally the narration's own phrases (3-6 per scene, best first).
 
-        place_tag = "philippines" if self.ph(s) else (
-            COUNTRIES[s.abroad][0] if self.ph_only and s.abroad
-            else re.sub(r"^the\s+", "", self.place.strip(), flags=re.I) or "asia"
-        )
+        1    the strongest phrase, locked to the story's place            "harvest rice mekong vietnam"
+        2    the best OTHER phrase by concrete-noun content               "flooded road philippines"
+        3    a named place + the best concrete noun                       "zamboanga boats"
+        4    the strongest phrase with no place tag (stock sites rarely tag provinces)
+        5    its noun core (actions removed): "hands pesos"
+        6    one concept query as the last resort (the old behaviour)
+        Relaxed pass only: a 3rd phrase, near-synonyms (NEAR), a 2nd concept, then generic place shots.
+        """
+        phrases = list(getattr(s, "phrases", None) or visual_phrases(s.text, 5))
+        if self.ph(s):
+            place_tag = "philippines"
+        elif self.ph_only and s.abroad:
+            place_tag = COUNTRIES[s.abroad][0]
+        else:
+            place_tag = re.sub(r"^the\s+", "", self.place.strip(), flags=re.I)
+        place_words = tag_words(place_tag) | (PH_WORDS if self.ph(s) else set())
+        skip = set(GENERIC_PLACE)
+        if self.ph_only and s.abroad:
+            skip |= COUNTRIES[s.abroad][1] | COUNTRIES[s.abroad][2]      # the country is added once, as the place tag
 
-        # Highest priority: pure narration phrases
-        if useful:
-            out.append((f"{useful[0]} {place_tag}".strip(), s.concept))
-            if len(useful) >= 2:
-                out.append((f"{useful[0]} {useful[1]} {place_tag}".strip(), s.concept))
-                out.append((f"{' '.join(useful[:3])} {place_tag}".strip(), s.concept))
-            out.append((useful[0], s.concept))
-            if len(useful) >= 2:
-                out.append((f"{useful[0]} {useful[1]}".strip(), s.concept))
+        def tidy(p: str) -> str:
+            return " ".join(w for w in search_form(p).split() if w.lower() not in skip)
 
-        # Concept-backed queries still mixed with narration terms
-        for name in [s.concept, *s.extra[:1]]:
+        def is_action(w: str) -> bool:
+            return w.lower() in ACTION_WORDS or stem(w) in _action_stems()
+
+        def noun_score(p: str) -> float:
+            return sum(word_weight(w.lower()) for w in p.split() if not is_action(w))
+
+        def core(p: str) -> str:
+            return " ".join(w for w in p.split() if not is_action(w) and word_weight(w.lower()) >= 2.0)
+
+        cleaned = [c for c in (tidy(p) for p in phrases) if c]
+        named = [w for w in re.findall(r"[A-Za-z]+", s.text) if w.lower() in PH_WORDS and w.lower() not in GENERIC_PLACE]
+
+        def tagged(q: str) -> str:
+            return q if set(q.lower().split()) & place_words else f"{q} {place_tag}".strip()
+
+        out: list[tuple[str, str]] = []
+        rest: list[str] = []
+        if cleaned:
+            out.append((tagged(cleaned[0]), s.concept))
+            rest = sorted(cleaned[1:], key=lambda p: -noun_score(p))
+            if rest:
+                out.append((tagged(rest[0]), s.concept))
+            named_l = {n.lower() for n in named}
+            nouns = [w for p in cleaned for w in p.split() if not is_action(w) and w.lower() not in named_l]
+            if named and nouns:
+                out.append((f"{named[0]} {max(nouns, key=lambda w: word_weight(w.lower()))}", s.concept))
+            if len(cleaned[0].split()) >= 2:
+                out.append((cleaned[0], s.concept))
+            c = core(cleaned[0])
+            if c and c != cleaned[0]:
+                out.append((tagged(c), s.concept))
+            if self.relaxed and len(rest) > 1:
+                out.append((tagged(rest[1]), s.concept))
+
+        names = [s.concept, *s.extra[:1]] if self.relaxed else [s.concept]
+        for name in names:
             qs = BY_NAME[name][2]
             turn = (s.index + self.seed) % len(qs)
             ordered = qs[turn:] + qs[:turn]
-
-            if useful:
-                out.append((f"{useful[0]} {name} {place_tag}".strip(), name))
-
             if self.ph(s):
-                for q in ordered[:2]:
-                    cleaned = " ".join(w for w in q.split() if w not in ("asia", "asian", "philippines", "philippine"))
-                    if cleaned:
-                        out.append((f"{cleaned} philippines".strip(), name))
+                q = " ".join(w for w in ordered[0].split() if w not in ("asia", "asian", "philippines", "philippine"))
+                out.append((f"{q} philippines".strip(), name))
             else:
-                here = place_tag
-                plain = [" ".join(w for w in q.split()
-                                  if w not in ("philippines", "philippine", "manila", "asia", "asian"))
+                plain = [" ".join(w for w in q.split() if w not in ("philippines", "philippine", "manila", "asia", "asian"))
                          for q in ordered[:2]]
                 plain = [q for q in plain if q] or ["street"]
-                out.append((f"{plain[0]} {here}".strip(), name))
-                out += [(q, name) for q in plain]
+                out.append((f"{plain[0]} {place_tag}".strip(), name))
+                if self.relaxed:
+                    out += [(q, name) for q in plain]
 
-        if not useful and self.ph(s):
-            backups = [("philippines village", "village"), ("manila street", "city"),
-                       ("philippines market", "vendor"), ("philippines province", "village")]
-            turn = (s.index + self.seed) % len(backups)
-            out += (backups[turn:] + backups[:turn])[:2]
+        if self.relaxed:
+            # a CLOSE visual match: same kind of picture, different words (ballots -> voting, banknotes -> money ...)
+            for c in cleaned[:3]:
+                for w in c.split():
+                    alt = NEAR.get(w.lower())
+                    if alt:
+                        out.append((tagged(alt), s.concept))
+            if self.ph(s):
+                backups = [("philippines village", "village"), ("manila street", "city"), ("philippines market", "vendor"),
+                           ("philippines province", "village")]
+                turn = (s.index + self.seed) % len(backups)
+                out += (backups[turn:] + backups[:turn])[:2]
+        out = list(dict.fromkeys((q, c) for q, c in out if q.strip()))
+        return out[: (10 if self.relaxed else 6)]
 
-        return list(dict.fromkeys(out))
+    def _grounding(self, s: Scene):
+        """Per-scene lookup tables for score(): phrase stems (weighted by rank) and single-term stems (weighted by picture value)."""
+        g = self._ground.get(s.index)
+        if g is None:
+            plist = []
+            skip = set(GENERIC_PLACE)
+            if self.ph_only and s.abroad:
+                skip |= COUNTRIES[s.abroad][1] | COUNTRIES[s.abroad][2]     # the geography filter already checked the country
+            for i, p in enumerate(getattr(s, "phrases", None) or []):
+                ws = [w.lower() for w in search_form(p).split() if w.lower() not in skip]
+                st = [stem(w) for w in ws]
+                if st:
+                    plist.append((st, 1.0 - 0.12 * i))
+            terms = {}
+            for t in getattr(s, "visual_terms", None) or []:
+                low = t.lower()
+                if low not in skip:
+                    terms[stem(low)] = word_weight(low)
+            g = self._ground[s.index] = (plist[:6], terms)
+        return g
 
-    def score(self, tags: set[str], concept: str) -> int:
+    def score(self, tags: set[str], concept: str, rank: int | None = None, via: str = "") -> int:
+        """Narration fidelity first, concept second.
+
+        fidelity = whole-phrase hit 36*w+6n  |  2+ words of a phrase 13*hits*w  |  single narration word 8+2*word_weight
+                   (w = 1.0 for the best phrase, falling 0.12 per rank)
+        concept  = 4 per concept tag (max 16)                  <- a broad concept can never beat 2 concrete narration terms
+        bonus    = +2 Philippine tag, +2..6 if the site itself ranked it in its top 3
+        Geography stays strict (Philippine story = PH tag required, no foreign tag; abroad scene = that country only).
+        Returns 0 for maps, logos, charts, illustrations, official portraits, animations and foreign footage.
         """
-        Primary signal = how well the media tags match the actual spoken words.
-        Concept matching is now secondary.
-        """
-        must = BY_NAME[concept][3]
-        scene_terms = set()
-        scene_phrases = set()
-        if self.cur is not None:
-            raw_terms = getattr(self.cur, "visual_terms", None) or []
-            for t in raw_terms:
-                scene_terms.update(t.lower().split())
-            scene_phrases = {t.lower() for t in raw_terms}
-
-        overlap = len(tags & scene_terms) if scene_terms else 0
-        phrase_hits = 0
-        if scene_phrases:
-            for p in scene_phrases:
-                for tag in tags:
-                    if tag in p or p in tag:
-                        phrase_hits += 1
-                        break
-
-        narration_score = overlap * 12 + phrase_hits * 8
-
-        if self.ph_only and self.cur is not None and self.cur.abroad:
-            base = abroad_score(tags, must, self.cur.abroad)
-        elif self.ph_only:
-            base = local_score(tags, must)
-        else:
-            base = match_score(tags, must, tag_words(self.place) - {"the", "rural"})
-
-        if tags & REJECT_TAGS or tags & NOT_PICTURES:
+        cur = self.cur
+        if tags & REJECT_TAGS or tags & NOT_PICTURES or tags & OFFICIAL_BLOCK:
             return 0
+        if PH_TRUST_QUERY and rank is not None and rank < 3 and PH_WORDS & set(via.lower().split()):
+            tags = tags | {"philippines"}
+        geo = 0
+        if self.ph_only and cur is not None and cur.abroad:
+            own = COUNTRIES[cur.abroad][2]
+            if not tags & own or tags & PH_WORDS or tags & (FOREIGN_WORDS - own):
+                return 0
+        elif self.ph_only:
+            if not tags & PH_WORDS or tags & FOREIGN_WORDS:
+                return 0
+            geo = 2
+        else:
+            geo = 4 if tags & (tag_words(self.place) - {"the", "rural"}) else 0
 
-        # Strong narration match can override a weak concept match
-        if narration_score >= 16:
-            return narration_score + max(base, 1)
+        fid, counted = 0.0, set()
+        if cur is not None:
+            tstem = {stem(t) for t in tags}
+            plist, terms = self._grounding(cur)
+            for st, w in plist:
+                got = [x for x in st if x in tstem]
+                if len(st) >= 2 and len(got) == len(st):
+                    fid += 36 * w + 6 * len(st)
+                elif len(got) >= 2:
+                    fid += 13 * len(got) * w
+                else:
+                    continue
+                counted.update(got)
+            for st, wt in terms.items():
+                if st in tstem and st not in counted:
+                    fid += 8 + 2 * wt
 
-        if base > 0:
-            return base + narration_score
-
-        # Last-chance pure narration rescue
-        if overlap >= 2:
-            if self.ph_only and self.cur is not None and self.cur.abroad:
-                own = COUNTRIES[self.cur.abroad][2]
-                if not (tags & own) or (tags & PH_WORDS) or (tags & (FOREIGN_WORDS - own)):
-                    return 0
-            elif self.ph_only:
-                if not (tags & PH_WORDS) or (tags & FOREIGN_WORDS):
-                    return 0
-            return overlap * 10
-
-        return 0
+        conc = min(len(tags & BY_NAME[concept][3]), 4) * 4
+        if fid <= 0:
+            return (min(conc, 10) + min(geo, 2)) if conc else 0   # concept-only: always below FLOOR_OK, so only the relaxed pass accepts it
+        bonus = 2 * (3 - rank) if rank is not None and rank < 3 else 0
+        return int(fid + conc + geo + bonus)
 
     def search(self, key: tuple, fn):
         if key not in self.searches:
@@ -867,8 +1162,11 @@ class Library:
                 if parent == root:
                     break
                 folder_words |= set(re.split(r"[\W_]+", parent.name.lower()))
-            overlap = len(scene_words & (name_words | folder_words))
-            score = overlap * 12 + (4 if p.suffix.lower() in VIDEO_EXT else 0)
+            nstem = {stem(w) for w in (name_words | folder_words) if w}
+            plist, _tdict = self._grounding(s)
+            overlap = sum(1 for st in {stem(w) for w in scene_words} if st in nstem)
+            phrase_hit = any(len(st) >= 2 and all(x in nstem for x in st) for st, _w in plist)
+            score = overlap * 12 + (30 if phrase_hit else 0) + (4 if p.suffix.lower() in VIDEO_EXT else 0)
             if score > best_score:
                 best, best_score = p, score
 
@@ -876,11 +1174,13 @@ class Library:
             return False
 
         self.used.add(str(best))
+        s.note = f"local file score={best_score}"
         return self._take(s, best,
                           "video" if best.suffix.lower() in VIDEO_EXT else "still",
                           "local", "")
 
     def _first_good(self, s, source, kind, ext, ranked):
+        ranked = [r for r in ranked if r[0] >= self.floor]      # below the pass's floor = not a faithful picture
         ranked.sort(key=lambda x: -x[0])
         if ranked:
             near = [r for r in ranked if r[0] >= ranked[0][0] - 5]
@@ -892,7 +1192,9 @@ class Library:
                     time.sleep(0.5)
                 path = download(url, self._out(s, ext), max_mb=90)
                 self.used.add(key)
-                return self._take(s, path, kind, source, credit)
+                taken = self._take(s, path, kind, source, credit)
+                s.note = f"{source} score={score} floor={self.floor}{' relaxed' if self.relaxed else ''}"
+                return taken
             except Exception as e:
                 self.used.add(key)
                 self.log(f"{source} candidate skipped: {_short(e)}")
@@ -909,13 +1211,13 @@ class Library:
                 f"{c.pexels_base}/videos/search", headers={"Authorization": c.pexels_key, "User-Agent": UA},
                 params={"query": query, "per_page": 30, "orientation": shape}).json())
             ranked = []
-            for v in data.get("videos", []):
+            for rank, v in enumerate(data.get("videos", [])):
                 key = f"pexels{v.get('id')}"
                 files = [f for f in v.get("video_files", []) if f.get("file_type") == "video/mp4" and f.get("width")]
                 if key in self.used or not files or v.get("duration", 0) < 3:
                     continue
                 slug = str(v.get("url", "")).rstrip("/").rsplit("/", 1)[-1]
-                score = self.score(tag_words(slug, v.get("tags") or ""), concept)
+                score = self.score(tag_words(slug, v.get("tags") or ""), concept, rank=rank, via=query)
                 if not score:
                     continue
                 best = min(files, key=lambda f: (f["width"] < w, abs(f["width"] - w)))
@@ -935,12 +1237,13 @@ class Library:
                 "key": c.pixabay_key, "q": query[:100], "per_page": 50, "safesearch": "true",
                 "video_type": "film"}).json())
             ranked = []
-            for v in data.get("hits", []):
+            for rank, v in enumerate(data.get("hits", [])):
                 key = f"pixabay{v.get('id')}"
                 files = [f for f in (v.get("videos") or {}).values() if f.get("url") and f.get("width")]
                 if key in self.used or not files or v.get("duration", 0) < 3:
                     continue
-                score = self.score(tag_words(v.get("tags", "")), concept)
+                slug = str(v.get("pageURL", "")).rstrip("/").rsplit("/", 1)[-1]      # the page address repeats the title words
+                score = self.score(tag_words(v.get("tags", ""), slug), concept, rank=rank, via=query)
                 if not score:
                     continue
                 best = min(files, key=lambda f: (f["width"] < w, abs(f["width"] - w)))
@@ -961,6 +1264,7 @@ class Library:
         r.raise_for_status()
         out = self._out(s, ".jpg")
         out.write_bytes(base64.b64decode(r.json()["result"]["image"]))
+        s.note = "FLUX image built from the narration phrases"
         return self._take(s, out, "still", "cloudflare", "AI-generated image (FLUX on Cloudflare)")
 
     def pexels_photo(self, s):
@@ -972,11 +1276,12 @@ class Library:
                 f"{c.pexels_base}/v1/search", headers={"Authorization": c.pexels_key, "User-Agent": UA},
                 params={"query": query, "per_page": 30}).json())
             ranked = []
-            for p in data.get("photos", []):
+            for rank, p in enumerate(data.get("photos", [])):
                 key = f"photo{p.get('id')}"
                 if key in self.used:
                     continue
-                score = self.score(tag_words(p.get("alt", ""), str(p.get("url", "")).rstrip("/").rsplit("/", 1)[-1]), concept)
+                score = self.score(tag_words(p.get("alt", ""), str(p.get("url", "")).rstrip("/").rsplit("/", 1)[-1]), concept,
+                                   rank=rank, via=query)
                 src = p.get("src") or {}
                 link = src.get("large2x") or src.get("original") or src.get("large")
                 if score and link:
@@ -1002,11 +1307,12 @@ class Library:
                 title = page.get("title", "")
                 if title in self.used or info.get("width", 0) < 900 or not info.get("thumburl"):
                     continue
+                words = BeautifulSoup(meta.get("ImageDescription", {}).get("value", ""), "html.parser").get_text(" ", strip=True)
                 tags = tag_words(title.removeprefix("File:").rsplit(".", 1)[0],
-                                 meta.get("Categories", {}).get("value", "").replace("|", " "))
+                                 meta.get("Categories", {}).get("value", "").replace("|", " "), words[:300])
                 if tags & (OFFICIAL_WORDS | NOT_PICTURES):
                     continue
-                score = self.score(tags, concept)
+                score = self.score(tags, concept, rank=max(0, int(page.get("index", 99)) - 1), via=query)
                 if not score:
                     continue
                 who = BeautifulSoup(meta.get("Artist", {}).get("value", "unknown"), "html.parser").get_text(" ", strip=True)
@@ -1017,10 +1323,16 @@ class Library:
         return False
 
     def reuse(self, s):
+        """Last resort before a card: re-use the pooled picture whose narration words overlap this scene the most."""
+        mine = {stem(t.lower()) for t in (s.visual_terms or [])}
         for name in [s.concept, *s.extra]:
             options = [m for m in self.pool.get(self.pkey(name, s), []) if m[0] not in self.recent[-8:]]
             if options:
-                s.media, s.kind, s.source, s.credit = options[s.index % len(options)]
+                best = max(options, key=lambda m: len(mine & m[4]) if len(m) > 4 else 0)
+                overlap = len(mine & best[4]) if len(best) > 4 else 0
+                pick = best if overlap else options[s.index % len(options)]
+                s.media, s.kind, s.source, s.credit = pick[:4]
+                s.note = f"reuse overlap={overlap}"
                 return True
         return False
 
@@ -1039,6 +1351,7 @@ class Library:
                       outline=tuple(min(255, c + 35) for c in top), width=3)
         out = self._out(s, ".png")
         im.save(out)
+        s.note = "card: nothing faithful was found"
         return self._take(s, out, "still", "card", "")
 
     def agnes_clips(self, scenes: list[Scene], cancel: threading.Event | None = None) -> dict[int, Path]:
@@ -1050,7 +1363,21 @@ class Library:
         n = min(c.agnes_clips, len(open_))
         if n == 0:
             return {}
-        chosen = [open_[int(i * len(open_) / n)] for i in range(n)]
+        # Spend the AI clips where stock footage is least likely to match: the most specific scenes, kept apart.
+        ranked = sorted(open_, key=lambda x: (-getattr(x, "specificity", 0.0), x.index))
+        gap = max(2, len(open_) // (2 * n))
+        chosen = []
+        for sc in ranked:
+            if all(abs(sc.index - c.index) >= gap for c in chosen):
+                chosen.append(sc)
+            if len(chosen) == n:
+                break
+        for sc in ranked:
+            if len(chosen) == n:
+                break
+            if sc not in chosen:
+                chosen.append(sc)
+        chosen.sort(key=lambda x: x.index)
         end, last, fails, made = time.time() + c.agnes_budget, 0.0, 0, {}
         head = {"Authorization": f"Bearer {c.agnes_key}"}
         cancel = cancel or threading.Event()
@@ -1071,7 +1398,7 @@ class Library:
 
                 def submit():
                     r = requests.post(f"{c.agnes_base}/v1/videos", headers=head, timeout=60, json={
-                        "model": c.agnes_model, "prompt": self.prompt(s), "mode": "text",
+                        "model": c.agnes_model, "prompt": self.prompt(s, motion=True), "mode": "text",
                         "seconds": "5", "size": "720P",
                         "aspect_ratio": "16:9" if w >= h else "9:16", "n": 1})
                     r.raise_for_status()
@@ -1126,26 +1453,25 @@ class Library:
                     break
         return made
 
-    def fetch(self, s: Scene) -> None:
-        self.cur = s
-        order = list(self.cfg.sources)
-        if self.ph_only and "commons" in order and "cloudflare" in order:
-            order.remove("commons")
-            order.insert(order.index("cloudflare"), "commons")
-        for name in order:
+    def _try(self, s, names, floor: int, relaxed: bool) -> bool:
+        """One pass over some sources with a minimum score. Returns True when a picture was taken."""
+        self.floor, self.relaxed = floor, relaxed
+        for name in names:
             if name in ("agnes", "card") or name in self.off:
                 continue
             method = getattr(self, "local_" if name == "local" else name)
             try:
                 found = retry(name, lambda: method(s), self.cfg, self.log)
-                self.misses[name] = 0 if found else self.misses.get(name, 0) + 1
-                if self.misses[name] == 25 and name != "local":
-                    self.log(f"{name}: nothing suitable for the last 25 tries")
+                if floor < FLOOR_OK or not FIDELITY_PASSES:
+                    self.misses[name] = 0 if found else self.misses.get(name, 0) + 1
+                    if self.misses[name] == 25 and name != "local":
+                        self.log(f"{name}: nothing suitable for the last 25 tries")
                 if found:
                     self.fails[name] = 0
-                    self.pool.setdefault(self.pkey(s.concept, s), []).append((s.media, s.kind, s.source, s.credit))
+                    stems = frozenset(stem(t.lower()) for t in (s.visual_terms or []))
+                    self.pool.setdefault(self.pkey(s.concept, s), []).append((s.media, s.kind, s.source, s.credit, stems))
                     self.recent.append(s.media)
-                    return
+                    return True
             except Exception as e:
                 self.fails[name] = self.fails.get(name, 0) + 1
                 self.log(f"{name} failed on scene {s.index + 1}: {_short(e)}")
@@ -1153,12 +1479,30 @@ class Library:
                 if status in (401, 402, 403) or self.fails[name] >= 3:
                     self.off.add(name)
                     self.log(f"{name} is switched off for the rest of this video")
+        return False
+
+    def fetch(self, s: Scene) -> None:
+        """Narration-first: real footage that matches the words, then AI made from the words, then a close match, then generic."""
+        self.cur = s
+        order = list(self.cfg.sources)
+        if self.ph_only and "commons" in order and "cloudflare" in order:
+            order.remove("commons")
+            order.insert(order.index("cloudflare"), "commons")
+        if not FIDELITY_PASSES:
+            passes = [(order, 1, False)]
+        else:
+            stock = [n for n in order if n not in GENERATIVE]
+            gen = [n for n in order if n in GENERATIVE]
+            passes = [(stock, FLOOR_HIGH, False), (stock, FLOOR_OK, False), (gen, 0, False), (stock, 1, True)]
+        for names, floor, relaxed in passes:
+            if names and self._try(s, names, floor, relaxed):
+                return
+        self.floor, self.relaxed = 1, True
         if not self.reuse(s):
             self.card(s)
         self.recent.append(s.media)
 
 
-# ---------------------------------------------------------------- rendering
 def ass_time(t: float) -> str:
     cs = int(round(t * 100))
     return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
@@ -1509,6 +1853,10 @@ def generate(source: str | Path, cfg: Settings,
     for s in scenes:
         counts[s.source] = counts.get(s.source, 0) + 1
     credits = list(dict.fromkeys(s.credit for s in scenes if s.credit))
+    out.with_suffix(".visuals.txt").write_text(
+        "scene | source     | why this picture                  | narration phrases\n" +
+        "\n".join(f"{s.index + 1:>5} | {s.source:<10} | {(s.note or '-'):<33} | {'; '.join(s.phrases[:3]) or '-'}" for s in scenes) + "\n",
+        encoding="utf-8")
     out.with_suffix(".credits.txt").write_text(
         f"{job_info['title']}\n\nPictures and footage:\n" + "\n".join(credits) + "\n",
         encoding="utf-8")
