@@ -1,0 +1,36 @@
+name: Syndicate YouTube Uploads
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  syndicate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run YouTube RSS syndicator
+        env:
+          YT_CHANNEL_ID: ${{ secrets.YOUTUBE_CHANNEL_ID }}
+          WORKER_API_URL: https://poetic-codes.pansensoyglenn150.workers.dev/
+          PC_ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
+          SITE_ORIGIN: https://poetic-codes.pages.dev
+        run: python scripts/syndicate_youtube.py
+
+      - name: Save syndicated state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/syndicated_videos.json
+          git diff --staged --quiet || (git commit -m "chore: record syndicated YouTube videos" && git push)
