@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>EVOTYPE: Build a Typing Creature That Evolves</title>
+    <link>https://poetic-codes.pages.dev/articles/evotype-build-a-typing-creature-that-evolves.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/evotype-build-a-typing-creature-that-evolves.html</guid>
+    <pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>A comprehensive python tutorial.</description>
+  </item>
+  <item>
     <title>The Middle Class as the New Poor in the Philippines</title>
     <link>https://poetic-codes.pages.dev/articles/the-middle-class-as-the-new-poor-in-the-philippines.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/the-middle-class-as-the-new-poor-in-the-philippines.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Sun, 01 Nov 2026 12:00:00 GMT</pubDate>
     <category>AI</category>
     <description>AI's data centers consume vast water and energy, threatening communities and creativity.</description>
-  </item>
-  <item>
-    <title>Salt and Sea: Iloilo's Pre-Colonial Trade</title>
-    <link>https://poetic-codes.pages.dev/articles/salt-and-sea-iloilo-s-pre-colonial-trade.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/salt-and-sea-iloilo-s-pre-colonial-trade.html</guid>
-    <pubDate>Sun, 01 Nov 2026 12:00:00 GMT</pubDate>
-    <category>History</category>
-    <description>Pre-colonial Iloilo traded salt and goods with China before Spanish rule.</description>
   </item>
 </channel>
 </rss>
