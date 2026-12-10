@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Filipino Culture and Corruption: A Closer Look at Causes</title>
+    <link>https://poetic-codes.pages.dev/articles/filipino-culture-and-corruption-a-closer-look-at-causes.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/filipino-culture-and-corruption-a-closer-look-at-causes.html</guid>
+    <pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Local Politics</category>
+    <description>Filipino culture can enable corrupt but weak political institutions, patronage, and impunity can determine whether it thrives.</description>
+  </item>
+  <item>
     <title>Build a Flask Program that Solves an Algebraic Equation</title>
     <link>https://poetic-codes.pages.dev/articles/build-a-flask-program-that-solves-an-algebraic-equation.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/build-a-flask-program-that-solves-an-algebraic-equation.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Mon, 02 Nov 2026 12:00:00 GMT</pubDate>
     <category>History</category>
     <description>Discover how Pancit Molo, Iloilo’s beloved dumpling soup, carries Chinese roots, sugar-boom history, and Ilonggo heritage.</description>
-  </item>
-  <item>
-    <title>Historical and Dialectical Materialism: From Feudalism to Today</title>
-    <link>https://poetic-codes.pages.dev/articles/historical-and-dialectical-materialism-from-feudalism-to-today.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/historical-and-dialectical-materialism-from-feudalism-to-today.html</guid>
-    <pubDate>Mon, 02 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Philosophy</category>
-    <description>A materialist history of feudalism, colonialism, capitalism, imperialism, and today's global system—told through class and production.</description>
   </item>
 </channel>
 </rss>
