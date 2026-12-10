@@ -26,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-10-narration-match-v3"
+GENERATOR_VERSION = "2026-12-10-narration-match-v3b"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 # ---- narration-match settings (all optional; defaults are safe) -------------------------------
@@ -34,6 +34,11 @@ FIDELITY_PASSES = os.environ.get("FIDELITY_PASSES", "1") != "0"   # 0 = old sing
 FLOOR_HIGH = 28        # a clip must score this to win the first (strict) pass: about two concrete narration terms
 FLOOR_OK = 14          # second pass: at least one concrete narration noun/verb/place matched
 PH_TRUST_QUERY = os.environ.get("PH_TRUST_QUERY", "0") == "1"      # 1 = top-3 hits of a "...philippines" query count as Philippine
+TTS_WORKERS = max(1, int(os.environ.get("TTS_WORKERS", "2")))        # simultaneous voice requests (the free service throttles above ~2)
+TTS_ATTEMPTS = max(1, int(os.environ.get("TTS_ATTEMPTS", "8")))      # tries per scene before giving up
+TTS_BACKOFF = float(os.environ.get("TTS_BACKOFF", "4"))              # first pause in seconds; doubles up to 60
+TTS_PAUSE = float(os.environ.get("TTS_PAUSE", "0.4"))                # gap between voice requests
+_TTS_GATE = [0.0]                                                    # when throttled, EVERY voice thread waits until this time
 GENERATIVE = {"cloudflare"}  # sources that always "succeed"; they are tried only after real footage failed the floors
 
 STOP = set("""a an and are as at be because been but by can could do does for from had has have he her here his how i if in into
@@ -868,6 +873,10 @@ def synth(scene: Scene, cfg: Settings, tmp: Path, log) -> None:
 
         def speak():
             import edge_tts
+            wait = _TTS_GATE[0] - time.time()
+            if wait > 0:
+                time.sleep(wait)
+            time.sleep(TTS_PAUSE + random.random() * 0.2)
             mp3.unlink(missing_ok=True)
 
             async def go():
@@ -876,11 +885,23 @@ def synth(scene: Scene, cfg: Settings, tmp: Path, log) -> None:
             if not mp3.is_file() or mp3.stat().st_size < 500:
                 raise RuntimeError("the voice service returned no audio")
 
-        try:
-            retry("Narration", speak, cfg, log)
-        except Exception as e:
-            raise AppError(f"Narration failed on scene {scene.index + 1}: {_short(e)}",
-                           "Check the voice name and connection, or use --tts espeak for a robotic offline voice.")
+        failure = None
+        for attempt in range(1, TTS_ATTEMPTS + 1):
+            try:
+                speak()
+                failure = None
+                break
+            except ImportError:
+                raise
+            except Exception as e:
+                failure = e
+                delay = min(60.0, TTS_BACKOFF * 2 ** (attempt - 1)) + random.random()
+                _TTS_GATE[0] = max(_TTS_GATE[0], time.time() + delay)   # the service is throttling us: all voices pause together
+                if attempt < TTS_ATTEMPTS:
+                    log(f"Narration: scene {scene.index + 1} try {attempt}/{TTS_ATTEMPTS} failed ({_short(e)[:60]}); all voices pause {delay:.0f}s")
+        if failure is not None:
+            raise AppError(f"Narration failed on scene {scene.index + 1}: {_short(failure)}",
+                           "The free voice service kept refusing. Run again later, or lower TTS_WORKERS to 1, or use --tts espeak.")
         run(["ffmpeg", "-y", "-v", "error", "-i", mp3, "-ar", RATE, "-ac", "1", "-c:a", "pcm_s16le", wav], "Converting voice")
     secs = duration_of(wav) + 0.35 + scene.hold
     scene.frames = max(int(math.ceil(secs * cfg.fps)), cfg.fps)
@@ -1801,7 +1822,7 @@ def generate(source: str | Path, cfg: Settings,
     log(f"generator {GENERATOR_VERSION}: {len(scenes)} scenes")
     with tempfile.TemporaryDirectory(prefix="docvideo_") as t:
         tmp = Path(t)
-        voices = 4 if cfg.tts == "edge" else 2
+        voices = TTS_WORKERS if cfg.tts == "edge" else 2
         with ThreadPoolExecutor(max_workers=voices) as pool:
             jobs = [pool.submit(synth, s, cfg, tmp, log) for s in scenes]
             try:
