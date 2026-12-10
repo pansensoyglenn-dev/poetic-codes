@@ -1,0 +1,75 @@
+name: Fix Canonical Tags
+
+on:
+  workflow_dispatch:
+    inputs:
+      write:
+        description: "true = write and commit changes, false = dry run only"
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+      site:
+        description: "Primary canonical site URL"
+        default: "https://poetic-codes.pages.dev"
+        type: string
+      old_host:
+        description: "Comma-separated old hosts to replace in canonical tags"
+        default: "blogspot.com,poetic-codes.vercel.app"
+        type: string
+      rewrite_links:
+        description: "true = also rewrite internal .html and old-host links"
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+permissions:
+  contents: write
+
+jobs:
+  fix-canonicals:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run fix_canonical.py
+        run: |
+          FLAGS=""
+          if [ "${{ inputs.write }}" = "true" ]; then
+            FLAGS="$FLAGS --write"
+          fi
+          if [ "${{ inputs.rewrite_links }}" = "true" ]; then
+            FLAGS="$FLAGS --rewrite-links"
+          fi
+
+          python scripts/fix_canonical.py $FLAGS \
+            --from-dir . \
+            --site "${{ inputs.site }}" \
+            --old-host "${{ inputs.old_host }}" | tee canonical_out.txt
+
+          cat canonical_out.txt >> "$GITHUB_STEP_SUMMARY"
+          rm -f canonical_out.txt
+
+      - name: Commit and push changes
+        if: ${{ inputs.write == 'true' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No canonical changes to commit."
+            exit 0
+          fi
+          git commit -m "Normalize canonical tags"
+          for i in 1 2 3; do
+            git pull --rebase origin "${{ github.ref_name }}" && git push && break || sleep 5
+          done
