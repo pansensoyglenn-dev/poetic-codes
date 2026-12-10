@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Build a Flask Program that Solves an Algebraic Equation</title>
+    <link>https://poetic-codes.pages.dev/articles/build-a-flask-program-that-solves-an-algebraic-equation.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/build-a-flask-program-that-solves-an-algebraic-equation.html</guid>
+    <pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>Flask tutorial for algebraic equation.</description>
+  </item>
+  <item>
     <title>Philippines Remittance Economy: Buying More Than It Makes</title>
     <link>https://poetic-codes.pages.dev/articles/philippines-remittance-economy-buying-more-than-it-makes.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/philippines-remittance-economy-buying-more-than-it-makes.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Mon, 02 Nov 2026 12:00:00 GMT</pubDate>
     <category>Philosophy</category>
     <description>A materialist history of feudalism, colonialism, capitalism, imperialism, and today's global system—told through class and production.</description>
-  </item>
-  <item>
-    <title>El Nido on ₱2,500 a Day: Budget Guide</title>
-    <link>https://poetic-codes.pages.dev/articles/el-nido-on-2-500-a-day-budget-guide.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/el-nido-on-2-500-a-day-budget-guide.html</guid>
-    <pubDate>Sun, 01 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Culture</category>
-    <description>El Nido on ₱2,500 a day is possible with careful planning.</description>
   </item>
 </channel>
 </rss>
