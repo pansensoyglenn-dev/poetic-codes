@@ -1,0 +1,63 @@
+name: Inject AdSense into Articles
+
+on:
+  workflow_dispatch:
+    inputs:
+      write:
+        description: "Write changes and commit? ('true' to apply, 'false' for dry-run)"
+        required: true
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+  push:
+    branches:
+      - main
+    paths:
+      - "articles/**/*.html"
+      - "scripts/inject_adsense.py"
+      - ".github/workflows/inject-adsense.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: inject-adsense-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inject-adsense:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run AdSense check and injection
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.write }}" = "true" ]; then
+            python scripts/inject_adsense.py --articles-dir articles --write
+          else
+            python scripts/inject_adsense.py --articles-dir articles
+          fi
+
+      - name: Commit and push updated articles
+        if: github.event_name == 'push' || inputs.write == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add articles/
+          if git diff --cached --quiet; then
+            echo "No AdSense changes to commit."
+          else
+            git commit -m "Ensure ca-pub-6428799122405621 AdSense script in articles"
+            git pull --rebase origin main
+            git push origin main
+          fi
