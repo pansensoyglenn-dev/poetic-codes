@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build a Flask Program That Solves an Algebraic Equation (Linear and Quadratic, Line by Line) | The Commonplace</title>
+<meta name="description" content="Build a Flask web app that solves algebraic equations you type, such as 2x + 3 = 11 or x^2 - 5x + 6 = 0, with step-by-step working. Full code explained line by line.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://poetic-codes.vercel.app/articles/flask-algebra-equation-solver.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Build a Flask Program That Solves an Algebraic Equation">
+<meta property="og:description" content="Build a Flask web app that solves algebraic equations you type, such as 2x + 3 = 11 or x^2 - 5x + 6 = 0, with step-by-step working. Full code explained line by line.">
+<meta property="og:url" content="https://poetic-codes.vercel.app/articles/flask-algebra-equation-solver.html">
+<meta name="theme-color" content="#3c2a1f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6428799122405621" crossorigin="anonymous"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Build a Flask Program That Solves an Algebraic Equation (Linear and Quadratic, Line by Line)","description":"Build a Flask web app that solves algebraic equations you type, such as 2x + 3 = 11 or x^2 - 5x + 6 = 0, with step-by-step working. Full code explained line by line.","datePublished":"2026-12-10","dateModified":"2026-12-10","mainEntityOfPage":"https://poetic-codes.vercel.app/articles/flask-algebra-equation-solver.html","inLanguage":"en","author":{"@type":"Person","name":"Glenn Junsay Pansensoy"},"publisher":{"@type":"Organization","name":"The Commonplace"}}</script>
+<style>
+:root{--bg:#faf6ef;--ink:#2b2118;--faint:#7a6a5a;--accent:#8a3b12;--border:#e0d5c4;--code:#f1e8d8}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1812;--ink:#eadfce;--faint:#a89883;--accent:#e0915f;--border:#3a3128;--code:#2a231b}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Source Serif 4",Georgia,serif;line-height:1.75;font-size:1.1rem}
+main{max-width:42rem;margin:0 auto;padding:1.5rem 1rem 3rem}
+h1{font-family:"Libre Caslon Display",Georgia,serif;font-size:2.1rem;line-height:1.2;margin:.6rem 0}
+h2{font-size:1.4rem;margin:2.2rem 0 .4rem;line-height:1.3}
+h3{font-size:1.15rem;margin:1.4rem 0 .3rem}
+a{color:var(--accent)}
+.meta{color:var(--faint);font-size:.9rem;margin-bottom:1.5rem}
+code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.85em;background:var(--code);padding:.05em .3em;border-radius:4px;overflow-wrap:anywhere}
+.code-container{border:1px solid #8B5E34;border-radius:8px;overflow:hidden;margin:1rem 0;background:var(--code)}
+.code-header{display:flex;justify-content:space-between;align-items:center;padding:.25rem .6rem;font-size:.75rem;color:var(--faint);border-bottom:1px solid var(--border)}
+.code-container pre{margin:0;padding:.8rem;overflow-x:auto;font-size:.8rem;line-height:1.5}
+.code-container pre code{background:none;padding:0;font-size:inherit}
+button{font:inherit;cursor:pointer}
+.copy{background:transparent;color:var(--faint);border:1px solid var(--border);border-radius:6px;padding:.1rem .6rem;font-size:.75rem}
+#runBtn{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:.4rem 1rem}
+table.ex{border-collapse:collapse;width:100%;font-size:.95rem;margin:1rem 0}
+table.ex th,table.ex td{border:1px solid var(--border);padding:.4rem .6rem;text-align:left;vertical-align:top}
+footer{border-top:1px solid var(--border);margin-top:2.5rem;padding-top:1rem;font-size:.85rem;color:var(--faint)}
+</style>
+</head>
+<body>
+<main>
+<a href="/">← The Commonplace</a>
+<article>
+<h1>Build a Flask Program That Solves an Algebraic Equation</h1>
+<p class="meta">By Glenn Junsay Pansensoy · December 10, 2026 · Python and Mathematics</p>
+
+<h2>Introduction</h2>
+<p>Most of us met algebra as a page of problems: find x in <code>2x + 3 = 11</code>, then find x in <code>x² − 5x + 6 = 0</code>. We learned a set of moves and repeated them until they became habit. A computer can repeat those moves faster and without getting tired, but first somebody has to teach it the moves. That is what we do in this lesson.</p>
+<p>We will build a small web program with Python and Flask. You type an algebraic problem into a box, press Solve, and the program shows the answer together with every step it used to get there, and then checks the answer by putting it back into your original equation. It understands brackets, fractions, decimals, negative numbers, and shorthand such as <code>2x</code> and <code>3(x - 4)</code>. It solves linear equations and quadratic equations, and it explains clearly when an equation has no solution, has every number as a solution, or has solutions that are not real numbers.</p>
+<p>There is no hidden library doing the work. Everything is plain Python, so you can read every line. By the end you will understand how a program reads mathematical writing, how it represents an expression such as <code>(x + 1)(x − 1)</code> in memory, how exact fractions avoid the rounding errors that ruin many calculators, and how a web page can hand a problem to Python and show the working. The same ideas sit behind graphing tools, spreadsheet formulas, and the calculators that teachers use.</p>
+
+<h2>A Short History: Where the Word “Algebra” Comes From</h2>
+<p>The word algebra comes from the Arabic <em>al-jabr</em>, one of the two operations in the title of a book written in Baghdad around the year 820 by the scholar Muhammad ibn Musa al-Khwarizmi. In that book, <em>al-jabr</em> meant restoring or completing: if a quantity is subtracted on one side of an equation, you restore the balance by adding it to both sides. The second word, <em>al-muqabala</em>, meant balancing, which is the cancelling of equal terms on both sides.</p>
+<p>These two ideas are still the heart of solving equations. Notice that they are both about fairness. An equation is a statement that two things are equal, like a balanced pair of scales. Whatever you do to one side, you must also do to the other. Our program follows that rule in every step, and when you read its output you will see the same two moves that al-Khwarizmi described more than a thousand years ago: move terms across, then simplify.</p>
+<p>The name Khwarizmi also gave us another word you use in programming every day. His name, written in Latin as <em>Algoritmi</em>, became the word <em>algorithm</em>. An algorithm is a precise list of steps that always leads to an answer, which is exactly what a solver program is.</p>
+
+<h2>What the Program Will Do</h2>
+<p>Before writing code, it helps to decide exactly what the program accepts and what it gives back. Our rules are simple.</p>
+<ul>
+<li><strong>Input:</strong> one equation, as text, with one letter for the unknown. You can write <code>2x + 3 = 11</code>, <code>3(x - 4) = x + 6</code>, <code>x/2 + x/3 = 5</code>, or <code>2x^2 + 3x - 2 = 0</code>. The symbol <code>^</code> means “to the power of”.</li>
+<li><strong>Output:</strong> the solutions, written as exact fractions when possible, with a numbered list of steps and a check of each solution.</li>
+<li><strong>Limits:</strong> the equation may contain powers up to 2. Division is allowed only by numbers, not by expressions containing x, because that would turn the problem into something else entirely.</li>
+<li><strong>Errors:</strong> if the text is not a valid equation, the program explains what went wrong in plain English instead of crashing.</li>
+</ul>
+<p>Deciding these rules first is good engineering. When you know the limits, you can test them, and your users know what to expect.</p>
+
+<h2>The Mathematics We Need</h2>
+<h3>Linear equations</h3>
+<p>A linear equation has x only to the first power. After moving every term to the left side it always has the shape <code>ax + b = 0</code>. The solution is then <code>x = −b / a</code>, as long as a is not zero. For <code>2x + 3 = 11</code>, move the 11 across to get <code>2x − 8 = 0</code>, so a = 2, b = −8, and x = 8 / 2 = 4.</p>
+<p>Two special cases need care. If every x cancels and what remains is a false statement, such as <code>x + 1 = x + 2</code>, which becomes <code>−1 = 0</code>, then no value of x can ever work and there is no solution. If everything cancels and what remains is true, such as <code>2x + 3 = 2x + 3</code>, then every number works. A good solver must recognise both.</p>
+<h3>Quadratic equations</h3>
+<p>A quadratic equation has an x² term, and after moving everything left it looks like <code>ax² + bx + c = 0</code>. The famous quadratic formula says that <code>x = (−b ± √D) / 2a</code>, where <code>D = b² − 4ac</code> is called the discriminant. The discriminant tells you what kind of answer to expect before you calculate anything:</p>
+<ul>
+<li>If D is greater than zero, there are two different real solutions.</li>
+<li>If D equals zero, there is exactly one solution, repeated.</li>
+<li>If D is less than zero, there are no real solutions, because you cannot take the square root of a negative number among real numbers. There are two complex solutions that involve the imaginary unit i.</li>
+</ul>
+<p>When D is a perfect square, such as 1, 4, 9 or 25/4, the roots are neat fractions. When it is not, such as 2 or 5, the roots are irrational and the program shows decimals. To tell the difference reliably, we will use exact fractions, not floating-point decimals, so that “is this a perfect square?” has a true or false answer with no rounding doubt.</p>
+
+<h2>Project Layout and Setup</h2>
+<p>Make a folder called <code>algebra_solver</code> containing five files:</p>
+<div class="code-container"><div class="code-header"><span>folder layout</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-text">algebra_solver/
+  poly.py
+  equation_parser.py
+  solver.py
+  app.py
+  templates/
+    index.html</code></pre></div>
+<p>We split the work in three parts that each do one job. <code>poly.py</code> knows how to store and combine algebraic expressions. <code>equation_parser.py</code> turns the typed text into those expressions. <code>solver.py</code> does the mathematics and writes the steps. Only <code>app.py</code> knows about the web. Because the first three files never import Flask, you can test them on their own, and you could reuse them in a desktop program or a phone app. This habit, keeping the thinking separate from the screen, is one of the most useful in all of programming.</p>
+<p>Install Flask inside a virtual environment:</p>
+<div class="code-container"><div class="code-header"><span>terminal</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-bash">python -m venv venv
+source venv/bin/activate
+pip install flask</code></pre></div>
+
+<h2>poly.py: Teaching Python What an Expression Is</h2>
+<p>Python can add numbers, but it does not know that <code>2x + 3</code> is something that can be added to <code>x − 1</code>. We need our own type. A polynomial is a sum of terms, each with a power of x and a number in front, called a coefficient. So <code>2x² − 5x + 3</code> has coefficient 2 at power 2, coefficient −5 at power 1, and coefficient 3 at power 0. The most natural way to store that in Python is a dictionary that maps each power to its coefficient: <code>{2: 2, 1: -5, 0: 3}</code>.</p>
+<div class="code-container"><div class="code-header"><span>python · poly.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">from fractions import Fraction
+
+
+class AlgebraError(ValueError):
+    &quot;&quot;&quot;Raised for anything the solver cannot understand or cannot solve.&quot;&quot;&quot;
+
+
+class Poly:
+    &quot;&quot;&quot;A polynomial such as 2x^2 - 5x + 3, stored as {power: coefficient}.&quot;&quot;&quot;
+
+    def __init__(self, terms=None):
+        self.t = {p: Fraction(c) for p, c in (terms or {}).items() if c != 0}</code></pre></div>
+<p>We use <code>Fraction</code> from Python’s standard library for every coefficient. A Fraction keeps <code>1/3</code> as exactly one third, while a float would store 0.3333333333333333 and slowly drift. That matters here. With floats, the check “is the discriminant exactly zero?” would sometimes fail by a tiny amount. With fractions, it is always right.</p>
+<p>The class <code>AlgebraError</code> is our own kind of mistake. It inherits from <code>ValueError</code>. By using one error type for everything the user could do wrong, the web code can catch exactly those errors and show a friendly message, while genuine bugs in our own code still show up loudly during development.</p>
+<p>In <code>__init__</code>, the line <code>self.t = {p: Fraction(c) for p, c in (terms or {}).items() if c != 0}</code> builds the dictionary and quietly drops any term whose coefficient is zero. That keeps the representation tidy: <code>0x² + 3</code> and <code>3</code> are stored identically, so we never have to ask whether a zero term is hiding somewhere.</p>
+<div class="code-container"><div class="code-header"><span>python · poly.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">    def __add__(self, o):
+        r = dict(self.t)
+        for p, c in o.t.items():
+            r[p] = r.get(p, 0) + c
+        return Poly(r)
+
+    def __neg__(self):
+        return Poly({p: -c for p, c in self.t.items()})
+
+    def __sub__(self, o):
+        return self + (-o)
+
+    def __mul__(self, o):
+        r = {}
+        for p1, c1 in self.t.items():
+            for p2, c2 in o.t.items():
+                r[p1 + p2] = r.get(p1 + p2, 0) + c1 * c2
+        return Poly(r)</code></pre></div>
+<p>These four methods give us the arithmetic. Python lets a class define what the symbols <code>+</code>, <code>-</code> and <code>*</code> mean for it by writing methods with special double-underscore names. Because of that, later in the program we can simply write <code>left - right</code> or <code>value * self.unary()</code> and Python calls our code.</p>
+<p>Addition combines like terms: it starts with a copy of one dictionary and adds each coefficient of the other to the matching power. Multiplication is the rule you learned for expanding brackets: every term of one expression multiplies every term of the other, the coefficients multiply, and the powers add, since x² times x³ is x⁵. That one loop is the whole of “expand the brackets”. When the program sees <code>(x + 1)(x − 1)</code> it multiplies out to <code>x² − 1</code> without any special case.</p>
+<div class="code-container"><div class="code-header"><span>python · poly.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">    def divide_by_number(self, o):
+        if not o.is_const() or o.coef(0) == 0:
+            raise AlgebraError(&quot;You can only divide by a non-zero number, not by an expression with x.&quot;)
+        d = o.coef(0)
+        return Poly({p: c / d for p, c in self.t.items()})
+
+    def power(self, o):
+        if not o.is_const() or o.coef(0).denominator != 1 or o.coef(0) &lt; 0:
+            raise AlgebraError(&quot;Exponents must be whole numbers such as 2 or 3.&quot;)
+        n = int(o.coef(0))
+        if n &gt; 8:
+            raise AlgebraError(&quot;That exponent is too large for this solver (maximum 8).&quot;)
+        out = Poly.const(1)
+        for _ in range(n):
+            out = out * self
+        return out</code></pre></div>
+<p>Division and powers are restricted on purpose. We only allow dividing by a plain non-zero number, so <code>x/2</code> is fine but <code>x/x</code> is rejected with a clear message. For powers we only allow whole-number exponents up to 8, built by repeated multiplication. The cap protects the server: a user who typed <code>(x+1)^99999</code> could otherwise make the program do a huge amount of work.</p>
+
+<h2>equation_parser.py: Reading Mathematical Writing</h2>
+<p>When you read <code>3(x - 4) = x + 6</code>, your brain does several things at once. It notices that the equals sign splits the sentence into two sides, it groups the symbols into meaningful pieces, and it knows that multiplication goes before addition. A program must do each of these deliberately. We do it in two stages.</p>
+<h3>Stage one: tokenizing</h3>
+<div class="code-container"><div class="code-header"><span>python · equation_parser.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">TOKEN = re.compile(r&quot;\s*(?:(\d+\.?\d*|\.\d+)|([A-Za-z])|(.))&quot;)
+
+
+def tokenize(text):
+    tokens, pos = [], 0
+    text = text.replace(&quot;**&quot;, &quot;^&quot;).replace(&quot;−&quot;, &quot;-&quot;).replace(&quot;×&quot;, &quot;*&quot;).replace(&quot;÷&quot;, &quot;/&quot;)
+    while pos &lt; len(text):
+        m = TOKEN.match(text, pos)
+        if not m:
+            break
+        pos = m.end()
+        number, letter, other = m.groups()
+        if number is not None:
+            tokens.append((&quot;num&quot;, number))
+        elif letter is not None:
+            tokens.append((&quot;var&quot;, letter.lower()))
+        elif other.strip():
+            if other not in &quot;+-*/^()=&quot;:
+                raise AlgebraError(f&quot;I do not understand the symbol &#x27;{other}&#x27;.&quot;)
+            tokens.append((&quot;op&quot;, other))
+    return tokens</code></pre></div>
+<p>A <strong>token</strong> is one meaningful piece of text: a number, a letter, or a symbol. The regular expression in <code>TOKEN</code> has three alternatives. The first matches a number such as <code>12</code>, <code>3.5</code> or <code>.5</code>. The second matches a single letter, which will be our variable. The third matches any other single character. Leading spaces are ignored with <code>\s*</code>, which is why <code>2 x ^ 2</code> works just like <code>2x^2</code>.</p>
+<p>Before matching, a few replacements tidy the text so that people can type naturally. Python’s double star becomes a caret, and the typographic minus, multiplication and division signs that phones like to insert become the plain ones. Any symbol outside <code>+ - * / ^ ( ) =</code> raises an error that names the offending character, which is much more helpful than a crash.</p>
+<h3>Stage two: parsing with precedence</h3>
+<p>Now we must give the tokens meaning. The key rule is the order of operations. Powers bind tightest, then multiplication and division, then addition and subtraction. We encode that rule in the shape of the code itself. There is one method for each level, and each level calls the one above it for its building blocks. This technique is called recursive descent, and it is how many real programming languages are read.</p>
+<div class="code-container"><div class="code-header"><span>python · equation_parser.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">    def expr(self):
+        value = self.term()
+        while self.peek() in ((&quot;op&quot;, &quot;+&quot;), (&quot;op&quot;, &quot;-&quot;)):
+            op = self.take()[1]
+            rhs = self.term()
+            value = value + rhs if op == &quot;+&quot; else value - rhs
+        return value
+
+    def term(self):
+        value = self.unary()
+        while True:
+            kind, val = self.peek()
+            if (kind, val) == (&quot;op&quot;, &quot;*&quot;):
+                self.take()
+                value = value * self.unary()
+            elif (kind, val) == (&quot;op&quot;, &quot;/&quot;):
+                self.take()
+                value = value.divide_by_number(self.unary())
+            elif kind in (&quot;num&quot;, &quot;var&quot;) or (kind, val) == (&quot;op&quot;, &quot;(&quot;):
+                value = value * self.unary()          # implicit multiplication
+            else:
+                return value</code></pre></div>
+<p><code>expr</code> handles <code>+</code> and <code>-</code>. It reads one term, and while the next token is a plus or minus it reads another term and combines them. <code>term</code> does the same for <code>*</code> and <code>/</code>, but its building blocks are the tighter-binding units. Because <code>expr</code> asks <code>term</code> for its pieces, a product is always completed before a sum, which is exactly the order of operations.</p>
+<p>Look at the third branch inside <code>term</code>. If the next token is a number, a letter or an opening bracket, with no operator in between, the parser treats it as multiplication. This is <strong>implicit multiplication</strong>, the convention behind <code>2x</code>, <code>3(x − 4)</code> and <code>(x + 1)(x − 1)</code>. Without that branch our program would reject most of the algebra people actually write.</p>
+<div class="code-container"><div class="code-header"><span>python · equation_parser.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">    def unary(self):
+        if self.peek() == (&quot;op&quot;, &quot;-&quot;):
+            self.take()
+            return -self.unary()
+        if self.peek() == (&quot;op&quot;, &quot;+&quot;):
+            self.take()
+            return self.unary()
+        return self.power()
+
+    def power(self):
+        base = self.atom()
+        if self.peek() == (&quot;op&quot;, &quot;^&quot;):
+            self.take()
+            neg = self.peek() == (&quot;op&quot;, &quot;-&quot;)
+            if neg:
+                self.take()
+            exponent = self.atom()
+            if neg:
+                exponent = -exponent
+            return base.power(exponent)
+        return base
+
+    def atom(self):
+        kind, val = self.take()
+        if kind == &quot;num&quot;:
+            return Poly.const(Fraction(val))
+        if kind == &quot;var&quot;:
+            if val != self.var:
+                raise AlgebraError(f&quot;Use only one letter in an equation. I found both &#x27;{self.var}&#x27; and &#x27;{val}&#x27;.&quot;)
+            return Poly.x()
+        if (kind, val) == (&quot;op&quot;, &quot;(&quot;):
+            inner = self.expr()
+            if self.take() != (&quot;op&quot;, &quot;)&quot;):
+                raise AlgebraError(&quot;A bracket was opened but never closed.&quot;)
+            return inner
+        raise AlgebraError(&quot;The equation ends too early or has two operators in a row.&quot;)</code></pre></div>
+<p><code>unary</code> deals with a leading minus or plus, so <code>-x</code> and <code>-(x + 2)</code> work. <code>power</code> reads a base and then, if it sees a caret, an exponent. <code>atom</code> is the bottom level: a number becomes a constant polynomial, the letter becomes the polynomial x, and an opening bracket restarts the whole process with <code>expr</code> and then demands a closing bracket. That restart is the recursion. It lets brackets nest as deeply as you like, because each pair simply calls the same machinery again.</p>
+<p>Notice the two checks in <code>atom</code> and <code>find_variable</code>. If an equation uses two different letters, such as <code>x + y = 3</code>, the program stops and says so, because a single equation with two unknowns has no single answer. If it finds no letter at all, it assumes <code>x</code>.</p>
+<div class="code-container"><div class="code-header"><span>python · equation_parser.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">def parse_equation(text):
+    if text.count(&quot;=&quot;) != 1:
+        raise AlgebraError(&quot;Write exactly one equals sign, for example 2x + 3 = 11.&quot;)
+    left_text, right_text = text.split(&quot;=&quot;)
+    if not left_text.strip() or not right_text.strip():
+        raise AlgebraError(&quot;There must be something on both sides of the equals sign.&quot;)
+    tl, tr = tokenize(left_text), tokenize(right_text)
+    var = find_variable(tl + tr)
+    sides = []
+    for tokens in (tl, tr):
+        p = Parser(tokens, var)
+        value = p.expr()
+        if p.i != len(tokens):
+            raise AlgebraError(&quot;There is something I cannot read in this equation. Check the brackets and operators.&quot;)
+        sides.append(value)
+    return sides[0], sides[1], var</code></pre></div>
+<p>The final function ties it together. It insists on exactly one equals sign, splits the text in two, tokenizes and parses each side into a polynomial, and checks that the parser consumed every token. That last check catches leftovers such as a stray closing bracket. It returns the left polynomial, the right polynomial and the variable letter.</p>
+
+<h2>solver.py: Doing the Algebra and Showing the Work</h2>
+<h3>Printing polynomials nicely</h3>
+<div class="code-container"><div class="code-header"><span>python · solver.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">def show(c):
+    &quot;&quot;&quot;A Fraction as &#x27;5&#x27;, &#x27;-3/2&#x27; or &#x27;0.5&#x27;-free exact text.&quot;&quot;&quot;
+    c = Fraction(c)
+    return str(c.numerator) if c.denominator == 1 else f&quot;{c.numerator}/{c.denominator}&quot;
+
+
+def poly_text(p, var):
+    if not p.t:
+        return &quot;0&quot;
+    out = []
+    for power in sorted(p.t, reverse=True):
+        c = p.t[power]
+        sign = &quot;-&quot; if c &lt; 0 else &quot;+&quot;
+        mag = abs(c)
+        if power == 0:
+            body = show(mag)
+        else:
+            coef = &quot;&quot; if mag == 1 else show(mag)
+            body = coef + var + (&quot;&quot; if power == 1 else f&quot;^{power}&quot;)
+        out.append((sign, body))
+    first_sign, first_body = out[0]
+    text = (&quot;-&quot; if first_sign == &quot;-&quot; else &quot;&quot;) + first_body
+    for sign, body in out[1:]:
+        text += f&quot; {sign} {body}&quot;
+    return text</code></pre></div>
+<p><code>show</code> turns a Fraction into text, printing <code>5</code> instead of <code>5/1</code>. <code>poly_text</code> turns a polynomial back into school-style writing. It walks the powers from high to low, hides a coefficient of 1 so you see <code>x</code> and not <code>1x</code>, hides the power on x and the zero power on numbers, and joins the terms with the correct plus and minus signs, so a negative coefficient prints as <code> - 5x</code> and not <code> + -5x</code>. Small touches like these are what make the steps look like something a teacher would write.</p>
+<h3>Clearing fractions</h3>
+<div class="code-container"><div class="code-header"><span>python · solver.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">def clear_fractions(p):
+    mult = 1
+    for c in p.t.values():
+        mult = mult * c.denominator // math.gcd(mult, c.denominator)
+    scaled = Poly({k: c * mult for k, c in p.t.items()})
+    g = 0
+    for c in scaled.t.values():
+        g = math.gcd(g, int(c))
+    if g &gt; 1:
+        scaled = Poly({k: c / g for k, c in scaled.t.items()})
+    return scaled, mult, g
+
+
+def exact_sqrt(f):
+    f = Fraction(f)
+    n, d = math.isqrt(f.numerator), math.isqrt(f.denominator)
+    return Fraction(n, d) if n * n == f.numerator and d * d == f.denominator else None</code></pre></div>
+<p>The equation <code>x/2 + x/3 = 5</code> has fractions in it. Mathematicians clear them by multiplying the whole equation by a common denominator. <code>clear_fractions</code> finds the least common multiple of all the denominators with the formula <code>a × b / gcd(a, b)</code>, multiplies every coefficient by it, and then divides by the greatest common divisor of the results so that the numbers are as small as possible. The returned tuple also records the multiplier and divisor so the steps can say that this tidying happened. <code>exact_sqrt</code> uses <code>math.isqrt</code>, an integer square root, to check whether a fraction has an exact rational square root. It tests the numerator and denominator separately and confirms by squaring back, so there is no rounding at all.</p>
+<h3>The solve function</h3>
+<div class="code-container"><div class="code-header"><span>python · solver.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">def solve(text):
+    left, right, var = parse_equation(text)
+    steps = [f&quot;Read the equation as: {poly_text(left, var)} = {poly_text(right, var)}&quot;]
+    p = left - right
+    steps.append(f&quot;Move everything to the left side: {poly_text(p, var)} = 0&quot;)
+    if p.degree &gt; 2:
+        raise AlgebraError(f&quot;This equation has {var}^{p.degree}. This solver handles equations up to {var}^2 (linear and quadratic).&quot;)
+    if not p.t:
+        steps.append(&quot;Every term cancelled, so the equation is true for any value of the variable.&quot;)
+        return {&quot;var&quot;: var, &quot;kind&quot;: &quot;identity&quot;, &quot;steps&quot;: steps, &quot;solutions&quot;: [], &quot;message&quot;: &quot;Infinitely many solutions: every number works.&quot;}
+    if p.degree == 0:
+        steps.append(f&quot;Only the number {show(p.coef(0))} is left, and it is not zero, so the equation can never be true.&quot;)
+        return {&quot;var&quot;: var, &quot;kind&quot;: &quot;none&quot;, &quot;steps&quot;: steps, &quot;solutions&quot;: [], &quot;message&quot;: &quot;No solution.&quot;}
+
+    scaled, mult, g = clear_fractions(p)
+    if mult != 1 or g != 1:
+        steps.append(f&quot;Tidy the numbers into whole numbers with no common factor: {poly_text(scaled, var)} = 0&quot;)
+        p = scaled</code></pre></div>
+<p>The function begins by parsing the text and starting a list called <code>steps</code>. Every time it does something, it appends one sentence. The steps list is the soul of this program: the answer is only one number, but the steps are what teach. First it moves everything to the left by subtracting the right polynomial from the left one, which is the “restore and balance” of al-Khwarizmi in a single line of Python.</p>
+<p>Next come the guard conditions. If the highest power is above 2, we refuse politely and say what we can do. If the polynomial has no terms at all, every term cancelled and the equation is an identity. If only a constant remains, which cannot be zero because a zero constant would have been dropped earlier, the equation is a contradiction. Handling these special cases first keeps the rest of the function simple, because after the guards we know that x really is in the equation.</p>
+<div class="code-container"><div class="code-header"><span>python · solver.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">    if p.degree == 1:
+        a, b = p.coef(1), p.coef(0)
+        steps.append(f&quot;This is linear: a = {show(a)}, b = {show(b)}, in a{var} + b = 0&quot;)
+        lead = &quot;&quot; if a == 1 else show(a)
+        steps.append(f&quot;Subtract b from both sides: {lead}{var} = {show(-b)}&quot;)
+        if a != 1:
+            steps.append(f&quot;Divide both sides by {show(a)}: {var} = {show(-b / a)}&quot;)
+        sol = -b / a
+        return finish(text, left, right, var, &quot;linear&quot;, steps, [sol])
+
+    a, b, c = p.coef(2), p.coef(1), p.coef(0)
+    steps.append(f&quot;This is quadratic: a = {show(a)}, b = {show(b)}, c = {show(c)}, in a{var}^2 + b{var} + c = 0&quot;)</code></pre></div>
+<p>The linear case is three lines of real work: read a and b from the dictionary, explain, and compute <code>-b / a</code>. Because the coefficients are Fractions, the division is exact, so <code>x = 3/2</code> is displayed as exactly that and not as 1.5000000000000002.</p>
+<div class="code-container"><div class="code-header"><span>python · solver.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">    disc = b * b - 4 * a * c
+    steps.append(f&quot;Discriminant: D = b^2 - 4ac = ({show(b)})^2 - 4({show(a)})({show(c)}) = {show(disc)}&quot;)
+    if disc == 0:
+        sol = -b / (2 * a)
+        steps.append(&quot;D = 0, so there is exactly one (repeated) solution: x = -b / 2a&quot;)
+        steps.append(f&quot;{var} = {show(sol)}&quot;)
+        return finish(text, left, right, var, &quot;quadratic&quot;, steps, [sol])
+    if disc &gt; 0:
+        root = exact_sqrt(disc)
+        if root is not None:
+            s1, s2 = (-b + root) / (2 * a), (-b - root) / (2 * a)
+            steps.append(f&quot;D &gt; 0 and its square root is exact: sqrt(D) = {show(root)}&quot;)
+            steps.append(f&quot;{var} = (-b ± sqrt(D)) / 2a = ({show(-b)} ± {show(root)}) / {show(2 * a)}&quot;)
+            steps.append(f&quot;{var} = {show(s1)} or {var} = {show(s2)}&quot;)
+            return finish(text, left, right, var, &quot;quadratic&quot;, steps, sorted({s1, s2}))
+        r = math.sqrt(disc)
+        s1, s2 = (-float(b) + r) / (2 * float(a)), (-float(b) - r) / (2 * float(a))
+        steps.append(&quot;D &gt; 0 but not a perfect square, so there are two irrational solutions.&quot;)
+        steps.append(f&quot;{var} = ({show(-b)} ± sqrt({show(disc)})) / {show(2 * a)}&quot;)
+        steps.append(f&quot;{var} ≈ {s1:.4f} or {var} ≈ {s2:.4f}&quot;)
+        return finish(text, left, right, var, &quot;quadratic&quot;, steps, sorted([s1, s2]))
+    re_part = float(-b / (2 * a))
+    im_part = math.sqrt(float(-disc)) / abs(2 * float(a))
+    steps.append(&quot;D &lt; 0, so there is no real solution. The two solutions are complex numbers.&quot;)
+    steps.append(f&quot;{var} = ({show(-b)} ± i·sqrt({show(-disc)})) / {show(2 * a)}&quot;)
+    steps.append(f&quot;{var} ≈ {re_part:.4f} ± {im_part:.4f}i&quot;)
+    return {&quot;var&quot;: var, &quot;kind&quot;: &quot;complex&quot;, &quot;steps&quot;: steps, &quot;solutions&quot;: [],
+            &quot;message&quot;: f&quot;No real solution. Complex solutions: {var} ≈ {re_part:.4f} ± {im_part:.4f}i&quot;}</code></pre></div>
+<p>In the quadratic case, we compute the discriminant and branch on its sign. With D equal to zero there is one repeated root, <code>-b / 2a</code>. With D positive we ask <code>exact_sqrt</code> for a rational root. If it exists, both solutions are exact fractions, such as <code>1/2</code> and <code>-2</code> for <code>2x² + 3x − 2 = 0</code>. If it does not, we fall back to <code>math.sqrt</code> and show decimals, but we also print the exact form with the square root symbol so that no information is lost. With D negative we report that there is no real solution and show the complex pair as a real part plus or minus an imaginary part.</p>
+<div class="code-container"><div class="code-header"><span>python · solver.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">def finish(text, left, right, var, kind, steps, sols):
+    checks = []
+    for s in sols:
+        l, r = left.at(s), right.at(s)
+        ok = abs(float(l) - float(r)) &lt; 1e-9
+        checks.append(f&quot;Check {var} = {show(s) if isinstance(s, Fraction) else f&#x27;{s:.4f}&#x27;}: left = {float(l):.4f}, right = {float(r):.4f} -&gt; {&#x27;correct&#x27; if ok else &#x27;mismatch&#x27;}&quot;)
+    steps += checks
+    shown = [show(s) if isinstance(s, Fraction) else f&quot;{s:.4f}&quot; for s in sols]
+    msg = &quot; or &quot;.join(f&quot;{var} = {x}&quot; for x in shown)
+    return {&quot;var&quot;: var, &quot;kind&quot;: kind, &quot;steps&quot;: steps, &quot;solutions&quot;: [str(x) for x in shown], &quot;message&quot;: msg}</code></pre></div>
+<p><code>finish</code> is the proof-reader. For each solution, it substitutes back into the original left and right sides and prints both numbers. A solution is accepted only if they agree to nine decimal places. Checking is the habit that separates careful mathematicians from hopeful ones, and here it costs only a few lines. It also gives students a way to see for themselves that the answer works.</p>
+
+<h2>app.py: Connecting the Solver to the Web</h2>
+<div class="code-container"><div class="code-header"><span>python · app.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-flask">from flask import Flask, render_template, request, jsonify
+
+from poly import AlgebraError
+from solver import solve
+
+app = Flask(__name__)
+
+EXAMPLES = [&quot;2x + 3 = 11&quot;, &quot;3(x - 4) = x + 6&quot;, &quot;x/2 + x/3 = 5&quot;, &quot;x^2 - 5x + 6 = 0&quot;, &quot;2x^2 + 3x - 2 = 0&quot;, &quot;x^2 + 2x + 5 = 0&quot;]
+
+
+@app.route(&quot;/&quot;, methods=[&quot;GET&quot;, &quot;POST&quot;])
+def index():
+    equation = request.form.get(&quot;equation&quot;, &quot;&quot;).strip() if request.method == &quot;POST&quot; else &quot;&quot;
+    answer, error = None, None
+    if equation:
+        try:
+            answer = solve(equation)
+        except AlgebraError as e:
+            error = str(e)
+    return render_template(&quot;index.html&quot;, equation=equation, answer=answer, error=error, examples=EXAMPLES)
+
+
+@app.route(&quot;/api/solve&quot;, methods=[&quot;POST&quot;])
+def api_solve():
+    data = request.get_json(silent=True) or {}
+    try:
+        return jsonify(solve(str(data.get(&quot;equation&quot;, &quot;&quot;))))
+    except AlgebraError as e:
+        return jsonify(error=str(e)), 400
+
+
+if __name__ == &quot;__main__&quot;:
+    app.run(debug=True)</code></pre></div>
+<p>The first line imports the Flask tools we need: <code>Flask</code> to create the app, <code>render_template</code> to fill an HTML file with values, <code>request</code> to read what the browser sent, and <code>jsonify</code> to send back JSON. <code>app = Flask(__name__)</code> creates the application and tells Flask where to find the <code>templates</code> folder.</p>
+<p><code>EXAMPLES</code> is a list of sample problems that the page will show as clickable suggestions. Beginners often stare at an empty box and do not know what format to use, so examples are the cheapest and most effective piece of user interface.</p>
+<p>The <code>@app.route("/", methods=["GET", "POST"])</code> decorator links the address <code>/</code> to the function below it and allows both ordinary page visits (GET) and form submissions (POST). Inside <code>index</code>, we read the typed equation only when the request is a POST, and <code>.strip()</code> removes stray spaces. If there is an equation we call <code>solve</code> inside <code>try</code>. When our code raises an <code>AlgebraError</code> the <code>except</code> block saves its message in <code>error</code>. The function always ends by rendering the template with whatever we have: an answer, an error, or neither on a first visit. Because the equation is passed back to the template, the box keeps what the user typed so they can fix a small typo without retyping everything.</p>
+<p>The second route, <code>/api/solve</code>, accepts JSON and returns JSON. It exists for other programs, such as a mobile app or a script, that want to use the solver without a web page. A failure returns the message with status code 400, the standard way to say “your request was bad”. The last two lines start Flask’s built-in development server when you run the file directly. Remember that <code>debug=True</code> is for your own computer only, because the debug page can expose your code to visitors.</p>
+
+<h2>templates/index.html: The Page the User Sees</h2>
+<div class="code-container"><div class="code-header"><span>html · templates/index.html</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+&lt;title&gt;Algebra Equation Solver&lt;/title&gt;
+&lt;style&gt;
+  body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+  input[type=text] { width: 100%; font: inherit; padding: .5rem; box-sizing: border-box; }
+  button { font: inherit; padding: .5rem 1rem; margin-top: .6rem; }
+  .answer { background: #e8f5e9; padding: 1rem; border-radius: 8px; margin-top: 1rem; }
+  .error { background: #ffebee; padding: 1rem; border-radius: 8px; margin-top: 1rem; }
+  ol { padding-left: 1.2rem; }
+  .ex a { margin-right: .8rem; white-space: nowrap; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;Algebra Equation Solver&lt;/h1&gt;
+&lt;form method=&quot;post&quot;&gt;
+  &lt;label for=&quot;eq&quot;&gt;Type an equation with one letter:&lt;/label&gt;
+  &lt;input type=&quot;text&quot; id=&quot;eq&quot; name=&quot;equation&quot; value=&quot;{{ equation }}&quot; placeholder=&quot;2x + 3 = 11&quot; autocomplete=&quot;off&quot;&gt;
+  &lt;button type=&quot;submit&quot;&gt;Solve&lt;/button&gt;
+&lt;/form&gt;
+&lt;p class=&quot;ex&quot;&gt;Try:
+{% for e in examples %}&lt;a href=&quot;#&quot; onclick=&quot;document.getElementById(&#x27;eq&#x27;).value=this.textContent;return false;&quot;&gt;{{ e }}&lt;/a&gt;{% endfor %}
+&lt;/p&gt;
+{% if answer %}
+&lt;div class=&quot;answer&quot;&gt;
+  &lt;strong&gt;{{ answer.message }}&lt;/strong&gt;
+  &lt;ol&gt;{% for step in answer.steps %}&lt;li&gt;{{ step }}&lt;/li&gt;{% endfor %}&lt;/ol&gt;
+&lt;/div&gt;
+{% endif %}
+{% if error %}&lt;div class=&quot;error&quot;&gt;{{ error }}&lt;/div&gt;{% endif %}
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div>
+<p>Flask uses a template language called Jinja. Anything in double curly braces is a value to print, and anything in curly-percent tags is logic. The form uses <code>method="post"</code> so the equation travels in the request body, and the input’s <code>name="equation"</code> is the same key that <code>app.py</code> reads from <code>request.form</code>. Those two names must match exactly.</p>
+<p>The value of the box is <code>{{ equation }}</code>, which is how the page remembers what you typed. Jinja escapes special characters automatically, so a visitor who types HTML tags into the box cannot inject anything into your page. The examples are produced by a <code>{% for %}</code> loop, and each link uses a tiny piece of JavaScript to copy its text into the box. The answer area appears only <code>{% if answer %}</code> there is one, and it lists the steps with an ordered list, so the numbering is automatic. The error area works the same way.</p>
+
+<h2>Running the Program</h2>
+<p>From inside the <code>algebra_solver</code> folder, with the virtual environment active, run:</p>
+<div class="code-container"><div class="code-header"><span>terminal</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-bash">python app.py</code></pre></div>
+<p>Open the address Flask prints, usually <code>http://127.0.0.1:5000</code>. Type <code>x^2 - 5x + 6 = 0</code> and press Solve. You should see two solutions, 2 and 3, with a discriminant of 1 and a check for each. Try the example links, then try to break it: write <code>x^3 = 8</code>, <code>x/x = 1</code>, <code>2x +</code> and <code>y + x = 3</code>, and read the message each one produces.</p>
+
+<h2>Try the Solver in Your Browser</h2>
+<p>Flask needs a server, but our solver does not. The three maths files are plain Python, so the button below can run them directly in your browser. It loads the full source of <code>poly.py</code>, <code>equation_parser.py</code> and <code>solver.py</code> from the end of this page, then runs this short script:</p>
+<div class="code-container" id="pycode"><div class="code-header"><span>python · demo</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-pyfrag">from solver import solve
+
+for problem in [&quot;2x + 3 = 11&quot;, &quot;x^2 - 5x + 6 = 0&quot;, &quot;x^2 - 2 = 0&quot;]:
+    answer = solve(problem)
+    print(problem, &quot;-&gt;&quot;, answer[&quot;message&quot;])
+    for number, step in enumerate(answer[&quot;steps&quot;], 1):
+        print(&quot;  &quot;, number, step)
+    print()</code></pre></div>
+<div class="runner" id="runner">
+<p><button id="runBtn" type="button">Run Python</button> <span id="runStatus">First run downloads Python (about 10 MB).</span></p>
+<pre id="runOut" aria-live="polite" style="white-space:pre-wrap;word-break:break-word;background:#1d1812;color:#eadfce;padding:.8rem;border-radius:8px;min-height:3rem"></pre>
+</div>
+<p>You should see the numbered steps for three problems, including one with an irrational answer. Change the problems in the list and run it again.</p>
+
+<h2>Worked Examples</h2>
+<p>These are real outputs of the program, generated by running it on each problem:</p>
+<table class="ex"><thead><tr><th>Problem</th><th>Result</th></tr></thead><tbody><tr><td><code>2x + 3 = 11</code></td><td>x = 4</td></tr><tr><td><code>3(x - 4) = x + 6</code></td><td>x = 9</td></tr><tr><td><code>x/2 + x/3 = 5</code></td><td>x = 6</td></tr><tr><td><code>x^2 - 5x + 6 = 0</code></td><td>x = 2 or x = 3</td></tr><tr><td><code>2x^2 + 3x - 2 = 0</code></td><td>x = -2 or x = 1/2</td></tr><tr><td><code>x^2 - 2 = 0</code></td><td>x = -1.4142 or x = 1.4142</td></tr><tr><td><code>x^2 + 2x + 5 = 0</code></td><td>No real solution. Complex solutions: x ≈ -1.0000 ± 2.0000i</td></tr><tr><td><code>x + 1 = x + 2</code></td><td>No solution.</td></tr><tr><td><code>2x + 3 = 2x + 3</code></td><td>Infinitely many solutions: every number works.</td></tr></tbody></table>
+<p>Look at how different the last three are from the rest. Two of them contain no x at the end, because x cancelled out. The program does not crash or print nonsense. It states a conclusion and shows the reason. The complex-number result for <code>x² + 2x + 5 = 0</code> is not an error either. It simply means that the parabola never touches the x-axis.</p>
+
+<h2>Testing Without a Browser</h2>
+<p>Flask includes a test client that behaves like a browser but runs inside Python. This script sends four problems to the JSON route, including one deliberately broken:</p>
+<div class="code-container"><div class="code-header"><span>python · test_app.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-flask">from app import app
+
+client = app.test_client()
+
+for equation in [&quot;2x + 3 = 11&quot;, &quot;x^2 - 5x + 6 = 0&quot;, &quot;x + 1 = x + 2&quot;, &quot;2x = 3 +&quot;]:
+    reply = client.post(&quot;/api/solve&quot;, json={&quot;equation&quot;: equation})
+    body = reply.get_json()
+    print(equation, &quot;-&gt;&quot;, reply.status_code, body.get(&quot;message&quot;) or body.get(&quot;error&quot;))</code></pre></div>
+<p>The first three should print status 200 with an answer, and the last should print status 400 with an explanation of the problem. Add a line like this to your own tests every time you fix a bug, so the bug can never silently return. Testing is not extra work. It is how you move quickly without breaking what already works.</p>
+
+<h2>Common Mistakes and How the Program Handles Them</h2>
+<ul>
+<li><strong>Forgetting the equals sign.</strong> <code>2x + 3</code> is an expression, not an equation. The program asks for exactly one equals sign.</li>
+<li><strong>Two unknown letters.</strong> One equation with x and y has infinitely many solution pairs, so the program refuses and explains.</li>
+<li><strong>Dividing by x.</strong> <code>1/x = 2</code> is a different kind of equation, with a restriction that x cannot be zero. We reject it clearly rather than answering wrongly.</li>
+<li><strong>Unclosed brackets.</strong> <code>(x + 1 = 3</code> is caught by <code>atom</code>, which expects a closing bracket.</li>
+<li><strong>Higher powers.</strong> <code>x^3 = 8</code> has a real solution, 2, but the solver says it is outside its scope instead of guessing.</li>
+<li><strong>Floating-point surprises.</strong> Using floats instead of Fractions would make <code>0.1 + 0.2</code> not equal <code>0.3</code>. With Fractions the problem does not arise.</li>
+</ul>
+
+<h2>How to Improve It</h2>
+<ul>
+<li><strong>Cubic and higher equations.</strong> Add the rational root theorem to find fraction roots, then divide them out to leave a quadratic.</li>
+<li><strong>Two equations, two unknowns.</strong> Extend the parser to read several equations and solve them with substitution or elimination.</li>
+<li><strong>A graph.</strong> Draw the line or parabola with an inline SVG so students see why the solutions are where the curve crosses the axis.</li>
+<li><strong>A history list.</strong> Save solved problems in the browser so a student can review them later.</li>
+<li><strong>Use SymPy.</strong> For anything beyond school algebra, the SymPy library solves a vast range of equations. Writing your own first, as you did here, shows you what such a library is doing for you.</li>
+</ul>
+
+<h2>Conclusion</h2>
+<p>You have built a complete application from the ground up: a data type for algebraic expressions, a parser that understands the way people write mathematics, a solver that explains itself, and a web page that ties them together. Each part is small, and each part can be tested alone. That is the real lesson. Large programs are not written in one piece. They are small, clear parts, joined carefully.</p>
+<p>Algebra began as a way to balance a scale. A thousand years later you taught a machine to do it, and the machine, like a good teacher, shows its working. Try the examples, break it with strange input, and then extend it. The best way to understand a program is to change it.</p>
+
+<h2>Quick Quiz</h2>
+<div id="quiz">
+<div class="q" data-ans="b"><p><strong>1.</strong> Why does the solver use Fraction instead of float?</p>
+<label><input type="radio" name="q1" value="a"> Fractions are faster</label><br>
+<label><input type="radio" name="q1" value="b"> Fractions are exact, so “is the discriminant zero?” has a reliable answer</label><br>
+<label><input type="radio" name="q1" value="c"> Flask requires it</label>
+<p class="why" hidden>Correct. Floats drift by tiny amounts, so exact comparisons can fail.</p></div>
+<div class="q" data-ans="c"><p><strong>2.</strong> What does a negative discriminant tell you?</p>
+<label><input type="radio" name="q2" value="a"> Two different real solutions</label><br>
+<label><input type="radio" name="q2" value="b"> Exactly one solution</label><br>
+<label><input type="radio" name="q2" value="c"> No real solution; the solutions are complex</label>
+<p class="why" hidden>Correct. A square root of a negative number is not a real number.</p></div>
+<div class="q" data-ans="a"><p><strong>3.</strong> Why keep poly.py, equation_parser.py and solver.py free of Flask?</p>
+<label><input type="radio" name="q3" value="a"> So they can be tested and reused without a web server</label><br>
+<label><input type="radio" name="q3" value="b"> Because Flask cannot do maths</label><br>
+<label><input type="radio" name="q3" value="c"> To make the program longer</label>
+<p class="why" hidden>Correct. Separating thinking from display makes each part easier to test.</p></div>
+</div>
+
+<h2>Full Source</h2>
+<p>These are the three complete maths files. They are the same code the “Run Python” button uses. The Flask file and the template appear in full above.</p>
+<div class="code-container" data-file="poly.py"><div class="code-header"><span>python · poly.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;" id="fullSourcePre"><code class="language-python">from fractions import Fraction
+
+
+class AlgebraError(ValueError):
+    &quot;&quot;&quot;Raised for anything the solver cannot understand or cannot solve.&quot;&quot;&quot;
+
+
+class Poly:
+    &quot;&quot;&quot;A polynomial such as 2x^2 - 5x + 3, stored as {power: coefficient}.&quot;&quot;&quot;
+
+    def __init__(self, terms=None):
+        self.t = {p: Fraction(c) for p, c in (terms or {}).items() if c != 0}
+
+    @staticmethod
+    def const(c):
+        return Poly({0: Fraction(c)})
+
+    @staticmethod
+    def x():
+        return Poly({1: Fraction(1)})
+
+    @property
+    def degree(self):
+        return max(self.t) if self.t else 0
+
+    def coef(self, power):
+        return self.t.get(power, Fraction(0))
+
+    def __add__(self, o):
+        r = dict(self.t)
+        for p, c in o.t.items():
+            r[p] = r.get(p, 0) + c
+        return Poly(r)
+
+    def __neg__(self):
+        return Poly({p: -c for p, c in self.t.items()})
+
+    def __sub__(self, o):
+        return self + (-o)
+
+    def __mul__(self, o):
+        r = {}
+        for p1, c1 in self.t.items():
+            for p2, c2 in o.t.items():
+                r[p1 + p2] = r.get(p1 + p2, 0) + c1 * c2
+        return Poly(r)
+
+    def is_const(self):
+        return all(p == 0 for p in self.t)
+
+    def divide_by_number(self, o):
+        if not o.is_const() or o.coef(0) == 0:
+            raise AlgebraError(&quot;You can only divide by a non-zero number, not by an expression with x.&quot;)
+        d = o.coef(0)
+        return Poly({p: c / d for p, c in self.t.items()})
+
+    def power(self, o):
+        if not o.is_const() or o.coef(0).denominator != 1 or o.coef(0) &lt; 0:
+            raise AlgebraError(&quot;Exponents must be whole numbers such as 2 or 3.&quot;)
+        n = int(o.coef(0))
+        if n &gt; 8:
+            raise AlgebraError(&quot;That exponent is too large for this solver (maximum 8).&quot;)
+        out = Poly.const(1)
+        for _ in range(n):
+            out = out * self
+        return out
+
+    def at(self, value):
+        return sum((c * value ** p for p, c in self.t.items()), 0)</code></pre></div>
+<div class="code-container" data-file="equation_parser.py"><div class="code-header"><span>python · equation_parser.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-python">import re
+from fractions import Fraction
+
+from poly import Poly, AlgebraError
+
+TOKEN = re.compile(r&quot;\s*(?:(\d+\.?\d*|\.\d+)|([A-Za-z])|(.))&quot;)
+
+
+def tokenize(text):
+    tokens, pos = [], 0
+    text = text.replace(&quot;**&quot;, &quot;^&quot;).replace(&quot;−&quot;, &quot;-&quot;).replace(&quot;×&quot;, &quot;*&quot;).replace(&quot;÷&quot;, &quot;/&quot;)
+    while pos &lt; len(text):
+        m = TOKEN.match(text, pos)
+        if not m:
+            break
+        pos = m.end()
+        number, letter, other = m.groups()
+        if number is not None:
+            tokens.append((&quot;num&quot;, number))
+        elif letter is not None:
+            tokens.append((&quot;var&quot;, letter.lower()))
+        elif other.strip():
+            if other not in &quot;+-*/^()=&quot;:
+                raise AlgebraError(f&quot;I do not understand the symbol &#x27;{other}&#x27;.&quot;)
+            tokens.append((&quot;op&quot;, other))
+    return tokens
+
+
+class Parser:
+    &quot;&quot;&quot;Recursive descent: expr -&gt; term -&gt; power -&gt; atom, with implicit multiplication (2x, 3(x+1), (x+1)(x-1)).&quot;&quot;&quot;
+
+    def __init__(self, tokens, variable):
+        self.tokens, self.i, self.var = tokens, 0, variable
+
+    def peek(self):
+        return self.tokens[self.i] if self.i &lt; len(self.tokens) else (None, None)
+
+    def take(self):
+        tok = self.peek()
+        self.i += 1
+        return tok
+
+    def expr(self):
+        value = self.term()
+        while self.peek() in ((&quot;op&quot;, &quot;+&quot;), (&quot;op&quot;, &quot;-&quot;)):
+            op = self.take()[1]
+            rhs = self.term()
+            value = value + rhs if op == &quot;+&quot; else value - rhs
+        return value
+
+    def term(self):
+        value = self.unary()
+        while True:
+            kind, val = self.peek()
+            if (kind, val) == (&quot;op&quot;, &quot;*&quot;):
+                self.take()
+                value = value * self.unary()
+            elif (kind, val) == (&quot;op&quot;, &quot;/&quot;):
+                self.take()
+                value = value.divide_by_number(self.unary())
+            elif kind in (&quot;num&quot;, &quot;var&quot;) or (kind, val) == (&quot;op&quot;, &quot;(&quot;):
+                value = value * self.unary()          # implicit multiplication
+            else:
+                return value
+
+    def unary(self):
+        if self.peek() == (&quot;op&quot;, &quot;-&quot;):
+            self.take()
+            return -self.unary()
+        if self.peek() == (&quot;op&quot;, &quot;+&quot;):
+            self.take()
+            return self.unary()
+        return self.power()
+
+    def power(self):
+        base = self.atom()
+        if self.peek() == (&quot;op&quot;, &quot;^&quot;):
+            self.take()
+            neg = self.peek() == (&quot;op&quot;, &quot;-&quot;)
+            if neg:
+                self.take()
+            exponent = self.atom()
+            if neg:
+                exponent = -exponent
+            return base.power(exponent)
+        return base
+
+    def atom(self):
+        kind, val = self.take()
+        if kind == &quot;num&quot;:
+            return Poly.const(Fraction(val))
+        if kind == &quot;var&quot;:
+            if val != self.var:
+                raise AlgebraError(f&quot;Use only one letter in an equation. I found both &#x27;{self.var}&#x27; and &#x27;{val}&#x27;.&quot;)
+            return Poly.x()
+        if (kind, val) == (&quot;op&quot;, &quot;(&quot;):
+            inner = self.expr()
+            if self.take() != (&quot;op&quot;, &quot;)&quot;):
+                raise AlgebraError(&quot;A bracket was opened but never closed.&quot;)
+            return inner
+        raise AlgebraError(&quot;The equation ends too early or has two operators in a row.&quot;)
+
+
+def find_variable(tokens):
+    letters = {v for k, v in tokens if k == &quot;var&quot;}
+    if len(letters) &gt; 1:
+        raise AlgebraError(&quot;Use only one letter in an equation, for example x.&quot;)
+    return letters.pop() if letters else &quot;x&quot;
+
+
+def parse_equation(text):
+    if text.count(&quot;=&quot;) != 1:
+        raise AlgebraError(&quot;Write exactly one equals sign, for example 2x + 3 = 11.&quot;)
+    left_text, right_text = text.split(&quot;=&quot;)
+    if not left_text.strip() or not right_text.strip():
+        raise AlgebraError(&quot;There must be something on both sides of the equals sign.&quot;)
+    tl, tr = tokenize(left_text), tokenize(right_text)
+    var = find_variable(tl + tr)
+    sides = []
+    for tokens in (tl, tr):
+        p = Parser(tokens, var)
+        value = p.expr()
+        if p.i != len(tokens):
+            raise AlgebraError(&quot;There is something I cannot read in this equation. Check the brackets and operators.&quot;)
+        sides.append(value)
+    return sides[0], sides[1], var</code></pre></div>
+<div class="code-container" data-file="solver.py"><div class="code-header"><span>python · solver.py</span><button class="copy" type="button">Copy</button></div><pre style="white-space:pre-wrap;word-break:break-word;"><code class="language-python">import math
+from fractions import Fraction
+
+from equation_parser import parse_equation
+from poly import Poly, AlgebraError
+
+
+def show(c):
+    &quot;&quot;&quot;A Fraction as &#x27;5&#x27;, &#x27;-3/2&#x27; or &#x27;0.5&#x27;-free exact text.&quot;&quot;&quot;
+    c = Fraction(c)
+    return str(c.numerator) if c.denominator == 1 else f&quot;{c.numerator}/{c.denominator}&quot;
+
+
+def poly_text(p, var):
+    if not p.t:
+        return &quot;0&quot;
+    out = []
+    for power in sorted(p.t, reverse=True):
+        c = p.t[power]
+        sign = &quot;-&quot; if c &lt; 0 else &quot;+&quot;
+        mag = abs(c)
+        if power == 0:
+            body = show(mag)
+        else:
+            coef = &quot;&quot; if mag == 1 else show(mag)
+            body = coef + var + (&quot;&quot; if power == 1 else f&quot;^{power}&quot;)
+        out.append((sign, body))
+    first_sign, first_body = out[0]
+    text = (&quot;-&quot; if first_sign == &quot;-&quot; else &quot;&quot;) + first_body
+    for sign, body in out[1:]:
+        text += f&quot; {sign} {body}&quot;
+    return text
+
+
+def clear_fractions(p):
+    mult = 1
+    for c in p.t.values():
+        mult = mult * c.denominator // math.gcd(mult, c.denominator)
+    scaled = Poly({k: c * mult for k, c in p.t.items()})
+    g = 0
+    for c in scaled.t.values():
+        g = math.gcd(g, int(c))
+    if g &gt; 1:
+        scaled = Poly({k: c / g for k, c in scaled.t.items()})
+    return scaled, mult, g
+
+
+def exact_sqrt(f):
+    f = Fraction(f)
+    n, d = math.isqrt(f.numerator), math.isqrt(f.denominator)
+    return Fraction(n, d) if n * n == f.numerator and d * d == f.denominator else None
+
+
+def solve(text):
+    left, right, var = parse_equation(text)
+    steps = [f&quot;Read the equation as: {poly_text(left, var)} = {poly_text(right, var)}&quot;]
+    p = left - right
+    steps.append(f&quot;Move everything to the left side: {poly_text(p, var)} = 0&quot;)
+    if p.degree &gt; 2:
+        raise AlgebraError(f&quot;This equation has {var}^{p.degree}. This solver handles equations up to {var}^2 (linear and quadratic).&quot;)
+    if not p.t:
+        steps.append(&quot;Every term cancelled, so the equation is true for any value of the variable.&quot;)
+        return {&quot;var&quot;: var, &quot;kind&quot;: &quot;identity&quot;, &quot;steps&quot;: steps, &quot;solutions&quot;: [], &quot;message&quot;: &quot;Infinitely many solutions: every number works.&quot;}
+    if p.degree == 0:
+        steps.append(f&quot;Only the number {show(p.coef(0))} is left, and it is not zero, so the equation can never be true.&quot;)
+        return {&quot;var&quot;: var, &quot;kind&quot;: &quot;none&quot;, &quot;steps&quot;: steps, &quot;solutions&quot;: [], &quot;message&quot;: &quot;No solution.&quot;}
+
+    scaled, mult, g = clear_fractions(p)
+    if mult != 1 or g != 1:
+        steps.append(f&quot;Tidy the numbers into whole numbers with no common factor: {poly_text(scaled, var)} = 0&quot;)
+        p = scaled
+
+    if p.degree == 1:
+        a, b = p.coef(1), p.coef(0)
+        steps.append(f&quot;This is linear: a = {show(a)}, b = {show(b)}, in a{var} + b = 0&quot;)
+        lead = &quot;&quot; if a == 1 else show(a)
+        steps.append(f&quot;Subtract b from both sides: {lead}{var} = {show(-b)}&quot;)
+        if a != 1:
+            steps.append(f&quot;Divide both sides by {show(a)}: {var} = {show(-b / a)}&quot;)
+        sol = -b / a
+        return finish(text, left, right, var, &quot;linear&quot;, steps, [sol])
+
+    a, b, c = p.coef(2), p.coef(1), p.coef(0)
+    steps.append(f&quot;This is quadratic: a = {show(a)}, b = {show(b)}, c = {show(c)}, in a{var}^2 + b{var} + c = 0&quot;)
+    disc = b * b - 4 * a * c
+    steps.append(f&quot;Discriminant: D = b^2 - 4ac = ({show(b)})^2 - 4({show(a)})({show(c)}) = {show(disc)}&quot;)
+    if disc == 0:
+        sol = -b / (2 * a)
+        steps.append(&quot;D = 0, so there is exactly one (repeated) solution: x = -b / 2a&quot;)
+        steps.append(f&quot;{var} = {show(sol)}&quot;)
+        return finish(text, left, right, var, &quot;quadratic&quot;, steps, [sol])
+    if disc &gt; 0:
+        root = exact_sqrt(disc)
+        if root is not None:
+            s1, s2 = (-b + root) / (2 * a), (-b - root) / (2 * a)
+            steps.append(f&quot;D &gt; 0 and its square root is exact: sqrt(D) = {show(root)}&quot;)
+            steps.append(f&quot;{var} = (-b ± sqrt(D)) / 2a = ({show(-b)} ± {show(root)}) / {show(2 * a)}&quot;)
+            steps.append(f&quot;{var} = {show(s1)} or {var} = {show(s2)}&quot;)
+            return finish(text, left, right, var, &quot;quadratic&quot;, steps, sorted({s1, s2}))
+        r = math.sqrt(disc)
+        s1, s2 = (-float(b) + r) / (2 * float(a)), (-float(b) - r) / (2 * float(a))
+        steps.append(&quot;D &gt; 0 but not a perfect square, so there are two irrational solutions.&quot;)
+        steps.append(f&quot;{var} = ({show(-b)} ± sqrt({show(disc)})) / {show(2 * a)}&quot;)
+        steps.append(f&quot;{var} ≈ {s1:.4f} or {var} ≈ {s2:.4f}&quot;)
+        return finish(text, left, right, var, &quot;quadratic&quot;, steps, sorted([s1, s2]))
+    re_part = float(-b / (2 * a))
+    im_part = math.sqrt(float(-disc)) / abs(2 * float(a))
+    steps.append(&quot;D &lt; 0, so there is no real solution. The two solutions are complex numbers.&quot;)
+    steps.append(f&quot;{var} = ({show(-b)} ± i·sqrt({show(-disc)})) / {show(2 * a)}&quot;)
+    steps.append(f&quot;{var} ≈ {re_part:.4f} ± {im_part:.4f}i&quot;)
+    return {&quot;var&quot;: var, &quot;kind&quot;: &quot;complex&quot;, &quot;steps&quot;: steps, &quot;solutions&quot;: [],
+            &quot;message&quot;: f&quot;No real solution. Complex solutions: {var} ≈ {re_part:.4f} ± {im_part:.4f}i&quot;}
+
+
+def finish(text, left, right, var, kind, steps, sols):
+    checks = []
+    for s in sols:
+        l, r = left.at(s), right.at(s)
+        ok = abs(float(l) - float(r)) &lt; 1e-9
+        checks.append(f&quot;Check {var} = {show(s) if isinstance(s, Fraction) else f&#x27;{s:.4f}&#x27;}: left = {float(l):.4f}, right = {float(r):.4f} -&gt; {&#x27;correct&#x27; if ok else &#x27;mismatch&#x27;}&quot;)
+    steps += checks
+    shown = [show(s) if isinstance(s, Fraction) else f&quot;{s:.4f}&quot; for s in sols]
+    msg = &quot; or &quot;.join(f&quot;{var} = {x}&quot; for x in shown)
+    return {&quot;var&quot;: var, &quot;kind&quot;: kind, &quot;steps&quot;: steps, &quot;solutions&quot;: [str(x) for x in shown], &quot;message&quot;: msg}</code></pre></div>
+</article>
+
+<footer>
+<a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms</a> · <a href="/cookies.html">Cookies</a> · <a href="/about.html">About</a> · <a href="/contact.html">Contact</a> · <a href="/sitemap.html">Sitemap</a>
+<p>© 2026 The Commonplace · Glenn Junsay Pansensoy</p>
+</footer>
+</main>
+<script>
+document.querySelectorAll('.copy').forEach(function(b){
+  b.addEventListener('click',function(){
+    var t=b.closest('.code-container').querySelector('pre').textContent;
+    function done(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)}
+    if(navigator.clipboard){navigator.clipboard.writeText(t).then(done,function(){})}else{done()}
+  });
+});
+document.querySelectorAll('#quiz .q').forEach(function(q){
+  q.addEventListener('change',function(e){
+    var ok=e.target.value===q.getAttribute('data-ans'),why=q.querySelector('.why');
+    why.hidden=false;why.style.color=ok?'#2e7d32':'#b3261e';
+    why.textContent=(ok?'Correct. ':'Not quite. ')+why.textContent.replace(/^(Correct\. |Not quite\. )/,'');
+  });
+});
+var pyodideP=null;
+function loadPy(){
+  if(pyodideP)return pyodideP;
+  pyodideP=new Promise(function(res,rej){
+    var s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+    s.onload=function(){loadPyodide().then(res,rej)};
+    s.onerror=function(){rej(new Error('Could not load Python. Check your connection.'))};
+    document.head.appendChild(s);
+  });
+  return pyodideP;
+}
+var btn=document.getElementById('runBtn');
+if(btn){btn.addEventListener('click',function(){
+  var out=document.getElementById('runOut'),st=document.getElementById('runStatus');
+  var code=document.querySelector('#pycode code').textContent;
+  out.textContent='';btn.disabled=true;st.textContent='Loading Python...';
+  loadPy().then(function(py){
+    py.setStdout({batched:function(l){out.textContent+=l+'\n'}});
+    py.setStderr({batched:function(l){out.textContent+=l+'\n'}});
+    document.querySelectorAll('[data-file]').forEach(function(box){
+      py.FS.writeFile(box.getAttribute('data-file'),box.querySelector('code').textContent);
+    });
+    st.textContent='Running...';
+    return py.runPythonAsync(code);
+  }).then(function(){st.textContent='Done.'}).catch(function(e){out.textContent+=String(e);st.textContent='Error.'}).then(function(){btn.disabled=false});
+});}
+</script>
+</body>
+</html>
