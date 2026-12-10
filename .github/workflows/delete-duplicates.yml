@@ -1,0 +1,47 @@
+name: Delete duplicate HTML files
+
+on:
+  workflow_dispatch:
+    inputs:
+      write:
+        description: "true = delete duplicate files and commit, false = dry run only"
+        default: "false"
+      mode:
+        description: "Duplicate check mode: both, canonical, or hash"
+        default: "both"
+
+permissions:
+  contents: write
+
+jobs:
+  delete-duplicates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run duplicate cleaner
+        run: |
+          WRITE_FLAG=""
+          if [ "${{ github.event.inputs.write }}" = "true" ]; then
+            WRITE_FLAG="--write"
+          fi
+          python scripts/delete_duplicates.py \
+            --from-dir . \
+            --mode "${{ github.event.inputs.mode }}" \
+            $WRITE_FLAG | tee dup_out.txt
+          cat dup_out.txt >> "$GITHUB_STEP_SUMMARY"
+          rm -f dup_out.txt
+
+      - name: Commit deletions
+        if: ${{ github.event.inputs.write == 'true' }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git diff --cached --quiet && echo "nothing to commit" && exit 0
+          git commit -m "Remove duplicate HTML files"
+          for i in 1 2 3; do git pull --rebase origin main && git push && break || sleep 5; done
