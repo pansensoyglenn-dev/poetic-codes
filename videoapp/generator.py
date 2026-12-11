@@ -26,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-10-narration-match-v3b"
+GENERATOR_VERSION = "2026-12-11-narration-match-v3c"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 # ---- narration-match settings (all optional; defaults are safe) -------------------------------
@@ -38,6 +38,9 @@ TTS_WORKERS = max(1, int(os.environ.get("TTS_WORKERS", "2")))        # simultane
 TTS_ATTEMPTS = max(1, int(os.environ.get("TTS_ATTEMPTS", "8")))      # tries per scene before giving up
 TTS_BACKOFF = float(os.environ.get("TTS_BACKOFF", "4"))              # first pause in seconds; doubles up to 60
 TTS_PAUSE = float(os.environ.get("TTS_PAUSE", "0.4"))                # gap between voice requests
+DUP_BITS = int(os.environ.get("DUP_BITS", "8"))        # a new picture this close (of 64 bits) to ANY earlier one is the same picture
+NEAR_BITS = int(os.environ.get("NEAR_BITS", "14"))     # ...and this close to one of the last few scenes looks too alike next to it
+NEAR_SCENES = 4
 _TTS_GATE = [0.0]                                                    # when throttled, EVERY voice thread waits until this time
 GENERATIVE = {"cloudflare"}  # sources that always "succeed"; they are tried only after real footage failed the floors
 
@@ -120,6 +123,7 @@ class Scene:
     spoken: str = ""      # what the voice says when it differs from the caption text
     hold: float = 0.0     # extra seconds to stay on the last picture
     visual_terms: list = field(default_factory=list)  # concrete words from this scene's narration
+    variant: int = 0                                  # 0 = first showing of this picture; 1, 2 ... = shown again with another framing
     phrases: list = field(default_factory=list)       # filmable phrases from the narration, best first
     specificity: float = 0.0                          # how picture-specific the scene is (used to place AI clips)
     note: str = ""                                    # why this picture was chosen (written to <video>.visuals.txt)
@@ -925,6 +929,38 @@ def _meta_blob(*parts) -> str:
     return " ".join(chunks).lower()
 
 
+# ---------------------------------------------------------------- repeat protection
+def picture_hash(path: Path, kind: str, tmp: Path) -> int | None:
+    """A 64-bit 'difference hash': two files that LOOK alike (re-uploads, same shoot, other size) differ by only a few bits."""
+    try:
+        src = path
+        if kind == "video":
+            dur = duration_of(path)
+            frame = tmp / f"fp_{path.stem}.jpg"
+            run(["ffmpeg", "-y", "-v", "error", "-ss", f"{min(1.5, dur / 2):.2f}", "-i", path, "-frames:v", "1",
+                 "-vf", "scale=96:-2", frame], "Fingerprint", timeout=60)
+            src = frame
+        with Image.open(src) as im:
+            im.draft("L", (200, 200))
+            px = list(ImageOps.exif_transpose(im).convert("L").resize((9, 8), Image.LANCZOS).getdata())
+        bits = 0
+        for r in range(8):
+            for c in range(8):
+                bits = (bits << 1) | (px[r * 9 + c] > px[r * 9 + c + 1])
+        return bits
+    except Exception:
+        return None
+
+
+def hamming(a: int, b: int) -> int:
+    return bin(a ^ b).count("1")
+
+
+# Six different framings, used when a picture has to be shown again: (how far right, how far down) the 72% window sits.
+VARIANT_CROPS = [(0.0, 0.0), (1.0, 1.0), (0.5, 0.0), (1.0, 0.0), (0.0, 1.0), (0.5, 1.0)]
+VARIANT_SIZE = 0.72
+
+
 class Library:
     def __init__(self, cfg: Settings, tmp: Path, log, place: str, seed: str = ""):
         self.cfg, self.tmp, self.log, self.place = cfg, tmp, log, place or cfg.place
@@ -939,6 +975,9 @@ class Library:
         self.recent: list = []
         self.cur: Scene | None = None
         self._ground: dict = {}
+        self.fps: list = []                       # (scene index, picture hash) of every picture used so far
+        self.uses: dict[str, int] = {}            # how many scenes show each file
+        self.last_shown: dict[str, int] = {}      # the last scene that showed each file
         self.floor, self.relaxed = 1, False
         root = Path(cfg.footage_dir)
         self.local = sorted(p for p in root.rglob("*") if p.suffix.lower() in VIDEO_EXT | IMAGE_EXT) if root.is_dir() else []
@@ -1154,6 +1193,18 @@ class Library:
         if kind == "still":
             with Image.open(path) as im:
                 im.load()
+        if source != "card":
+            fp = picture_hash(Path(path), kind, self.tmp)
+            if fp is not None and source not in ("cloudflare", "local"):
+                for idx, other in self.fps:
+                    d = hamming(fp, other)
+                    if d <= DUP_BITS or (d <= NEAR_BITS and s.index - idx <= NEAR_SCENES and s.index > idx):
+                        raise RuntimeError(f"too like the picture in scene {idx + 1} ({d} bits apart)")
+            if fp is not None:
+                self.fps.append((s.index, fp))
+        self.uses[str(path)] = 1
+        self.last_shown[str(path)] = s.index
+        s.variant = 0
         s.media, s.kind, s.source, s.credit = path, kind, source, credit
         return True
 
@@ -1207,7 +1258,7 @@ class Library:
             near = [r for r in ranked if r[0] >= ranked[0][0] - 5]
             k = (self.seed + s.index) % len(near)
             ranked = near[k:] + near[:k] + ranked[len(near):]
-        for score, key, url, credit in ranked[:3]:
+        for score, key, url, credit in ranked[:5]:
             try:
                 if source == "commons":
                     time.sleep(0.5)
@@ -1344,18 +1395,28 @@ class Library:
         return False
 
     def reuse(self, s):
-        """Last resort before a card: re-use the pooled picture whose narration words overlap this scene the most."""
+        """Last resort before a card: show a picture we already have again, but pick the one that fits the words best,
+        has been shown the fewest times and was shown the longest ago. render_scene then frames it differently."""
         mine = {stem(t.lower()) for t in (s.visual_terms or [])}
+        opts = []
         for name in [s.concept, *s.extra]:
-            options = [m for m in self.pool.get(self.pkey(name, s), []) if m[0] not in self.recent[-8:]]
-            if options:
-                best = max(options, key=lambda m: len(mine & m[4]) if len(m) > 4 else 0)
-                overlap = len(mine & best[4]) if len(best) > 4 else 0
-                pick = best if overlap else options[s.index % len(options)]
-                s.media, s.kind, s.source, s.credit = pick[:4]
-                s.note = f"reuse overlap={overlap}"
-                return True
-        return False
+            opts += self.pool.get(self.pkey(name, s), [])
+        def gap(m):
+            return s.index - self.last_shown.get(str(m[0]), -99)
+        usable = [m for m in opts if gap(m) >= 6] or [m for m in opts if gap(m) >= 3]
+        if not usable:
+            return False
+        def value(m):
+            ov = len(mine & m[4]) if len(m) > 4 else 0
+            return ov * 3 + min(gap(m), 40) / 8 - self.uses.get(str(m[0]), 1) * 2.5
+        best = max(usable, key=value)
+        key = str(best[0])
+        s.media, s.kind, s.source, s.credit = best[:4]
+        s.variant = self.uses.get(key, 1)
+        self.uses[key] = s.variant + 1
+        self.last_shown[key] = s.index
+        s.note = f"shown again (#{s.variant + 1}) with a new framing"
+        return True
 
     def card(self, s):
         w, h = self.cfg.size
@@ -1667,10 +1728,19 @@ def render_scene(s: Scene, cfg: Settings, tmp: Path, prev_tail: Path | None) -> 
         slow = min(max(secs / clip, 1.0), 1.4)
         inputs = ["-stream_loop", "-1", "-t", f"{secs * 1.5 + 2:.2f}", "-i", s.media] if clip >= secs else \
                  ["-stream_loop", str(int(secs / clip) + 1), "-i", s.media]
-        chain = f"[0:v]setpts={slow:.4f}*(PTS-STARTPTS),fps={cfg.fps},{cover_filter(cfg)}"
+        reframe = ""
+        if s.variant:
+            fx, fy = VARIANT_CROPS[(s.variant - 1) % len(VARIANT_CROPS)]
+            reframe = (f"crop=trunc(iw*{VARIANT_SIZE}/2)*2:trunc(ih*{VARIANT_SIZE}/2)*2:(iw-ow)*{fx}:(ih-oh)*{fy},")
+        chain = f"[0:v]setpts={slow:.4f}*(PTS-STARTPTS),fps={cfg.fps},{reframe}{cover_filter(cfg)}"
     else:
         im = load_still(s, cfg)
-        move = MOVES[s.index % len(MOVES)]
+        if s.variant:
+            fx, fy = VARIANT_CROPS[(s.variant - 1) % len(VARIANT_CROPS)]
+            cw, ch = round(im.width * VARIANT_SIZE), round(im.height * VARIANT_SIZE)
+            left, top = round((im.width - cw) * fx), round((im.height - ch) * fy)
+            im = im.crop((left, top, left + cw, top + ch))
+        move = MOVES[(s.index + 2 * s.variant) % len(MOVES)]
         frames_in = (camera_frame(im, (w, h), move, i / max(s.frames - 1, 1)) for i in range(s.frames))
         inputs = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", cfg.fps, "-i", "pipe:0"]
         chain = "[0:v]setsar=1"
@@ -1874,7 +1944,10 @@ def generate(source: str | Path, cfg: Settings,
     for s in scenes:
         counts[s.source] = counts.get(s.source, 0) + 1
     credits = list(dict.fromkeys(s.credit for s in scenes if s.credit))
+    unique = len({str(s.media) for s in scenes})
+    log(f"Pictures: {len(scenes)} scenes, {unique} different files, {len(scenes) - unique} shown again with a new framing")
     out.with_suffix(".visuals.txt").write_text(
+        f"{len(scenes)} scenes, {unique} different files, {len(scenes) - unique} shown again\n"
         "scene | source     | why this picture                  | narration phrases\n" +
         "\n".join(f"{s.index + 1:>5} | {s.source:<10} | {(s.note or '-'):<33} | {'; '.join(s.phrases[:3]) or '-'}" for s in scenes) + "\n",
         encoding="utf-8")
