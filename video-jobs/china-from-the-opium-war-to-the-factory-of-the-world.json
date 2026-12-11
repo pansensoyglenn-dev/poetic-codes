@@ -1,6 +1,6 @@
 {
-  "jobId": "1796962104160",
-  "createdAt": "2026-12-11T04:08:24.160Z",
+  "jobId": "1796962366786",
+  "createdAt": "2026-12-11T04:12:46.786Z",
   "title": "China: From the Opium War to the Factory of the World",
   "author": "Glenn Junsay Pansensoy",
   "category": "Global Politics",
@@ -12,17 +12,10 @@
     "opium war",
     "economy",
     "manufacturing",
-    "communism",
-    "socialism",
-    "capitalism",
-    "business"
+    "communism"
   ],
   "slug": "china-from-the-opium-war-to-the-factory-of-the-world",
   "articleId": 80,
   "coverUrl": null,
-  "force": false,
-  "location": {
-    "name": "China, from the Qing dynasty in 1839 to the present",
-    "description": "Chinese harbors and old sailing junks, steamships, busy treaty-port streets, rice paddies, 1980s street scenes with bicycles, Shenzhen skyline, container ports, factory assembly lines"
-  }
+  "force": true
 }
