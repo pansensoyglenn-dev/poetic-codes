@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Article title	Build a Flask Compound Interest Calculator in Python</title>
+    <link>https://poetic-codes.pages.dev/articles/article-title-build-a-flask-compound-interest-calculator-in-python.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/article-title-build-a-flask-compound-interest-calculator-in-python.html</guid>
+    <pubDate>Sat, 12 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>Turn a console compound interest script into a Flask web app with a form, error handling and a year-by-year growth table. Every function explained line by line.</description>
+  </item>
+  <item>
     <title>China: From the Opium War to the Factory of the World</title>
     <link>https://poetic-codes.pages.dev/articles/china-from-the-opium-war-to-the-factory-of-the-world.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/china-from-the-opium-war-to-the-factory-of-the-world.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Wed, 04 Nov 2026 12:00:00 GMT</pubDate>
     <category>History</category>
     <description>The Ilonggo journey from basnigan fishing boats in Iloilo to the bulad trade in Talon-Talon.</description>
-  </item>
-  <item>
-    <title>When the Left Forgot How to Think: Pro-Hamas Propaganda and the Filipino Left</title>
-    <link>https://poetic-codes.pages.dev/articles/when-the-left-forgot-how-to-think-pro-hamas-propaganda-and-the-filipino-left.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/when-the-left-forgot-how-to-think-pro-hamas-propaganda-and-the-filipino-left.html</guid>
-    <pubDate>Mon, 02 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Local Politics</category>
-    <description>How pro-Hamas propaganda absorbed parts of the Filipino left and sidelined critical analysis of political forces.</description>
   </item>
 </channel>
 </rss>
