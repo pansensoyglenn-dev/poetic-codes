@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>The Price of Staying Alive: Philippines Poverty Essay</title>
+    <link>https://poetic-codes.pages.dev/articles/the-price-of-staying-alive-philippines-poverty-essay.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/the-price-of-staying-alive-philippines-poverty-essay.html</guid>
+    <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Local Politics</category>
+    <description>Meta description (130 characters):  A searing essay on poverty, exploitation, and the demand for dignity in the Philippines, where survival is an occupation.</description>
+  </item>
+  <item>
     <title>Build a Flask Compound Interest Calculator in Python</title>
     <link>https://poetic-codes.pages.dev/articles/build-a-flask-compound-interest-calculator-in-python.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/build-a-flask-compound-interest-calculator-in-python.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Thu, 05 Nov 2026 12:00:00 GMT</pubDate>
     <category>History</category>
     <description>How Ilonggo migrants from Western Visayas built Mindanao's cities, farms, and fisheries—and the costs of that frontier.</description>
-  </item>
-  <item>
-    <title>From Basnigan Fishing Boats to Bulad: The Ilonggo Journey to Zamboanga</title>
-    <link>https://poetic-codes.pages.dev/articles/from-basnigan-fishing-boats-to-bulad-the-ilonggo-journey-to-zamboanga.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/from-basnigan-fishing-boats-to-bulad-the-ilonggo-journey-to-zamboanga.html</guid>
-    <pubDate>Wed, 04 Nov 2026 12:00:00 GMT</pubDate>
-    <category>History</category>
-    <description>The Ilonggo journey from basnigan fishing boats in Iloilo to the bulad trade in Talon-Talon.</description>
   </item>
 </channel>
 </rss>
