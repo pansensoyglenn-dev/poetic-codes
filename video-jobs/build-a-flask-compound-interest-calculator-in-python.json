@@ -1,6 +1,6 @@
 {
-  "jobId": "1797044085361",
-  "createdAt": "2026-12-12T02:54:45.361Z",
+  "jobId": "1797050387087",
+  "createdAt": "2026-12-12T04:39:47.087Z",
   "title": "Build a Flask Compound Interest Calculator in Python",
   "author": "Glenn Junsay Pansensoy",
   "category": "Programming",
@@ -17,5 +17,5 @@
   "slug": "build-a-flask-compound-interest-calculator-in-python",
   "articleId": 82,
   "coverUrl": null,
-  "force": false
+  "force": true
 }
