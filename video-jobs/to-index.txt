@@ -33,3 +33,4 @@ https://poetic-codes.pages.dev/articles/python-letters-to-my-future-self-app.htm
 https://poetic-codes.pages.dev/articles/the-province-isn-t-simple-it-s-a-daily-calculation.html
 https://poetic-codes.pages.dev/articles/evotype-build-a-typing-creature-that-evolves.html
 https://poetic-codes.pages.dev/articles/build-a-flask-program-that-solves-an-algebraic-equation.html
+https://poetic-codes.pages.dev/articles/build-a-flask-compound-interest-calculator-in-python.html
