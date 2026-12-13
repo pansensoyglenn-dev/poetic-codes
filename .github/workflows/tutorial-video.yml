@@ -67,10 +67,8 @@ jobs:
 
       - name: Install Python packages
         run: |
-          pip install --quiet edge-tts pillow pygments beautifulsoup4 lxml requests
-             - name: Install Python packages
-        run: |
           pip install --quiet edge-tts pillow pygments beautifulsoup4 lxml requests playwright
+
       - name: Generate video
         id: generate
         run: |
