@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-05-tutorial-v7-demo"
+SCRIPT_VERSION = "2026-12-13-tutorial-v8-flow"
 import asyncio
 import html as htmllib
 import json
@@ -43,6 +43,9 @@ SHOW_OUTPUT = os.environ.get("SHOW_OUTPUT", "1") != "0"
 OUT_LINES = int(os.environ.get("OUT_LINES", "7"))
 RUN_TIMEOUT = float(os.environ.get("RUN_TIMEOUT", "8"))
 MIN_CODE_BLOCKS = int(os.environ.get("MIN_CODE_BLOCKS", "0"))
+GREETING_STYLE = os.environ.get("GREETING_STYLE", "delve")   # "delve" (new) or "classic" (old "Hi, my name is Glenn")
+INTRO_WORDS = int(os.environ.get("INTRO_WORDS", "110"))
+WEB_W, WEB_H = int(os.environ.get("WEB_W", "1000")), int(os.environ.get("WEB_H", "620"))
 UA = "tutorial-video-bot/1.0 (+https://poetic-bytes.vercel.app)"
 
 BG1, BG2 = (11, 18, 28), (17, 32, 52)
@@ -87,6 +90,7 @@ def screen_clean(t):
 
 def speak_clean(t):
     t = screen_clean(t)
+    t = re.sub(r"\bJunsay\b", "Hoonsaai", t, flags=re.I)
     t = t.replace("&", " and ").replace("\u2192", " to ").replace("\u2014", ", ").replace("\u2013", ", ")
     t = t.replace("\u00b7", ", ").replace("`", "").replace("()", "")
     t = re.sub(r"__(\w+?)__", r"dunder \1", t)
@@ -518,15 +522,45 @@ def previous_lesson(page_url):
         return ""
 
 
-def greeting(title, desc, prev):
+def intro_script(root):
+    """The paragraphs at the top of the page, before the first section, spoken as the opening script."""
+    got, words = [], 0
+    for ch in root.children:
+        if not isinstance(ch, Tag):
+            continue
+        if ch.name in ("section", "details", "h2"):
+            break
+        if ch.name != "p":
+            continue
+        if re.search(r"\bmeta\b", " ".join(ch.get("class") or [])):
+            continue
+        t = screen_clean(ch.get_text(""))
+        if len(t.split()) < 8 or re.match(r"(?i)^by\b", t):
+            continue
+        for sent in split_sentences(t):
+            if words >= INTRO_WORDS:
+                break
+            got.append(sent)
+            words += len(sent.split())
+        if words >= INTRO_WORDS:
+            break
+    return speak_clean(" ".join(got))
+
+
+def greeting(title, desc, prev, script=""):
     topic = short_title(title)
+    d = " ".join(x for x in split_sentences(screen_clean(desc)) if "@" not in x and not re.match(r"^by\b", x, re.I))
+    if GREETING_STYLE != "classic":
+        subject = "Flask" if re.search(r"\bflask\b", f"{title} {desc}", re.I) else speak_clean(topic)
+        first = f"Hello everyone, in this lesson we will delve deeper into {subject}."
+        body = script or (speak_clean(d) if d else "")
+        return first + (" " + body if body else "")
     lang = topic.split()[0] if topic.split() and topic.split()[0] in LANG_LABEL.values() else ""
     kind = f"{lang} lesson" if lang else "lesson"
     first = (f"Hello everyone and I wish you all a very good day. Hi, my name is Glenn and I welcome you to another "
              f"interesting {kind}: {topic}.")
     if prev and prev.lower() != topic.lower():
         first += f" Last time we learned {spoken_topic(prev)}, and today we build on it."
-    d = " ".join(x for x in split_sentences(screen_clean(desc)) if "@" not in x and not re.match(r"^by\b", x, re.I))
     return first + (" " + speak_clean(d) if d else "")
 
 
@@ -702,13 +736,103 @@ def run_demo(source, driver):
     return steps
 
 
+def run_web_demo(tag):
+    """Run the finished Flask app from the repo and take browser screenshots of it, step by step."""
+    import socket
+    try:
+        spec = json.loads(tag.string or "{}")
+    except ValueError as e:
+        raise SystemExit(f"::error title=App demo failed::the video-web block on the page is not valid JSON ({e})")
+    steps_in = spec.get("steps", []) if isinstance(spec, dict) else spec
+    app_dir = Path(tag.get("data-app") or ".")
+    if not app_dir.is_dir():
+        raise SystemExit(f"::error title=App demo failed::folder '{app_dir}' (data-app) is not in the repository")
+    module, var = tag.get("data-module") or "app", tag.get("data-var") or "app"
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        raise SystemExit("::error title=App demo failed::playwright is not installed. Add 'playwright' to pip install in tutorial-video.yml.")
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+    sock.close()
+    base = f"http://127.0.0.1:{port}"
+    d = Path(tempfile.mkdtemp(prefix="webdemo_"))
+    errlog = open(d / "server.log", "w")
+    code = (f"import sys; sys.path.insert(0, '.'); import {module} as m; "
+            f"m.{var}.run(host='127.0.0.1', port={port}, debug=False, use_reloader=False)")
+    env = dict(os.environ, SECRET_KEY="video-demo-only", PYTHONDONTWRITEBYTECODE="1")
+    proc = subprocess.Popen([sys.executable, "-c", code], cwd=str(app_dir), stdout=errlog, stderr=errlog, env=env)
+    steps, n = [], 0
+    try:
+        for _ in range(60):
+            if proc.poll() is not None:
+                break
+            try:
+                requests.get(base + "/", timeout=1)
+                break
+            except Exception:
+                time.sleep(0.5)
+        if proc.poll() is not None:
+            errlog.flush()
+            raise SystemExit("::error title=App demo failed::the Flask app did not start: " +
+                             (d / "server.log").read_text(errors="replace")[-600:].replace("\n", " | "))
+        with sync_playwright() as pw:
+            chan = os.environ.get("WEB_CHANNEL", "chrome")
+            try:
+                browser = pw.chromium.launch(channel=chan) if chan else pw.chromium.launch()
+            except Exception:
+                browser = pw.chromium.launch()
+            page = browser.new_context(viewport={"width": WEB_W, "height": WEB_H}).new_page()
+            page.goto(base + "/")
+
+            def snap():
+                nonlocal n
+                n += 1
+                p = d / f"web{n:03d}.png"
+                page.screenshot(path=str(p))
+                return str(p)
+
+            for st in steps_in:
+                if st.get("path"):
+                    page.goto(base + st["path"])
+                frames = []
+                if st.get("fill"):
+                    frames.append(snap())
+                    for name, val in st["fill"].items():
+                        loc = page.locator(f'[name="{name}"]').first
+                        if loc.evaluate("e => e.tagName") == "SELECT":
+                            loc.select_option(str(val))
+                        else:
+                            loc.fill(str(val))
+                    frames.append(snap())
+                if st.get("submit"):
+                    page.locator("button[type=submit], input[type=submit]").first.click()
+                    page.wait_for_load_state("load")
+                if st.get("scroll"):
+                    page.evaluate("s => { const e = document.querySelector(s); if (e) e.scrollIntoView(); }", st["scroll"])
+                frames.append(snap())
+                steps.append({"frames": frames, "say": speak_clean(st.get("say", "")), "preview": bool(st.get("preview")),
+                              "submit": bool(st.get("submit")), "title": tag.get("data-title") or page.title() or "Finished app"})
+            browser.close()
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()
+        errlog.close()
+    log(f"  ran the finished Flask app: {len(steps)} screenshots steps captured")
+    return steps
+
+
 def demo_scenes(steps):
     out = []
     for k, st in enumerate(steps):
         if "file" in st:
             out.append(dict(kind="text", heading=st["heading"], items=st["file"], speech=st["say"]))
         else:
-            out.append(dict(kind="demo", frames=st["frames"], title=st["title"], speech=st["say"],
+            out.append(dict(kind="demo", frames=st["frames"], title=st["title"], speech=st["say"], preview=st.get("preview"), submit=st.get("submit"),
                             chapter="See the app working" if k == 0 else ""))
     return out
 
@@ -779,6 +903,9 @@ def build_scenes(page_html, page_url, limit=None):
         if source is None:
             raise SystemExit("::error title=App demo failed::the page has a demo but no full source code block")
         demo = run_demo(source.get_text(), demo_tag.string or "")
+    web_tag = soup.find("script", id="video-web")
+    if not demo and web_tag is not None and os.environ.get("APP_DEMO", "1") != "0":
+        demo = run_web_demo(web_tag)
     for t in soup(["script", "style", "noscript"]):
         t.decompose()
     h1 = soup.find("h1")
@@ -803,7 +930,8 @@ def build_scenes(page_html, page_url, limit=None):
             prev = ""
     elif not prev and os.environ.get("AUTO_PREVIOUS", "1") == "1":
         prev = previous_lesson(page_url)
-    intro = os.environ.get("INTRO_TEXT", "").strip() or greeting(title, desc, prev)
+    root = soup.find("main") or soup.body or soup
+    intro = os.environ.get("INTRO_TEXT", "").strip() or greeting(title, desc, prev, intro_script(root))
     b.add(kind="title", title=title, desc=desc, author=author, speech=intro)
     root = soup.find("main") or soup.body or soup
     sections = [s for s in root.find_all("section") if not s.find_parent("section")]
@@ -841,18 +969,27 @@ def build_scenes(page_html, page_url, limit=None):
         shown = names[:8]
         spoken = ", ".join(speak_clean(n) for n in names[:-1]) + ", and " + speak_clean(names[-1])
         overview = dict(kind="text", heading="In this lesson", items=shown,
-                        speech=f"In this lesson, we will cover {spoken}. Every example is typed on the laptop, and when it "
-                               f"prints something, you will see the output in the terminal. Let's get started.")
+                        speech=(f"Now I will walk you through it. In this lesson, we will cover {spoken}. Every example is typed on the laptop, "
+                                f"and after each one I explain it line by line. Let's get started."
+                                if GREETING_STYLE != "classic" else
+                                f"In this lesson, we will cover {spoken}. Every example is typed on the laptop, and when it "
+                                f"prints something, you will see the output in the terminal. Let's get started."))
         scenes.insert(1, overview)
     if demo:
         shots = demo_scenes(demo)
         ready = [s for s in shots if s["kind"] == "demo"]
         preview = os.environ.get("DEMO_PREVIEW", "").strip()
-        best = next((s for s in ready if "unlocked" in s["speech"].lower()), ready[-1] if ready else None)
+        best = (next((s for s in ready if s.get("preview")), None) or next((s for s in ready if s.get("submit")), None)
+                or next((s for s in ready if "unlocked" in s["speech"].lower()), ready[-1] if ready else None))
         if best is not None:
-            scenes.insert(1, dict(best, frames=[best["frames"][-1]], chapter="",
-                                  speech=preview or "Before we write any code, here is the finished app we are going to build. "
-                                                    "Stay to the end, and you will see it working step by step."))
+            if GREETING_STYLE != "classic":
+                default_preview = ("Here is the finished work. Then I will walk you through it: first we type the program "
+                                   "on the laptop, and then I explain it line by line.")
+            else:
+                default_preview = ("Before we write any code, here is the finished app we are going to build. "
+                                   "Stay to the end, and you will see it working step by step.")
+            scenes.insert(1, dict(best, frames=[best["frames"][-1]], chapter="Finished work",
+                                  speech=preview or default_preview))
         scenes += shots
     b.scenes = scenes
     b.add(kind="end", title="Try the code live", url=link or BRAND,
