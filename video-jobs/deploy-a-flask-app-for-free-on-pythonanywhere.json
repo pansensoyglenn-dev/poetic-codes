@@ -1,6 +1,6 @@
 {
-  "jobId": "1797139253461",
-  "createdAt": "2026-12-13T05:20:53.461Z",
+  "jobId": "1797139550217",
+  "createdAt": "2026-12-13T05:25:50.217Z",
   "title": "Deploy a Flask App for Free on PythonAnywhere",
   "author": "Glenn Junsay Pansensoy",
   "category": "Programming",
@@ -12,5 +12,5 @@
   "slug": "deploy-a-flask-app-for-free-on-pythonanywhere",
   "articleId": 84,
   "coverUrl": null,
-  "force": false
+  "force": true
 }
