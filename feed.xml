@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Deploy a Flask App for Free on PythonAnywhere</title>
+    <link>https://poetic-codes.pages.dev/articles/deploy-a-flask-app-for-free-on-pythonanywhere.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/deploy-a-flask-app-for-free-on-pythonanywhere.html</guid>
+    <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>Deploy your Flask app for free on PythonAnywhere from an iPad. Every line of the WSGI file explained, plus real errors and fixes.</description>
+  </item>
+  <item>
     <title>The Price of Staying Alive: Philippines Poverty Essay</title>
     <link>https://poetic-codes.pages.dev/articles/the-price-of-staying-alive-philippines-poverty-essay.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/the-price-of-staying-alive-philippines-poverty-essay.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Thu, 05 Nov 2026 12:00:00 GMT</pubDate>
     <category>Philosophy</category>
     <description>Socialism promises real freedom, but its moral language is vulnerable to capture by authoritarian and sectarian movements.</description>
-  </item>
-  <item>
-    <title>The Ilonggo Journey: From Landless Shores to Building Mindanao</title>
-    <link>https://poetic-codes.pages.dev/articles/the-ilonggo-journey-from-landless-shores-to-building-mindanao.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/the-ilonggo-journey-from-landless-shores-to-building-mindanao.html</guid>
-    <pubDate>Thu, 05 Nov 2026 12:00:00 GMT</pubDate>
-    <category>History</category>
-    <description>How Ilonggo migrants from Western Visayas built Mindanao's cities, farms, and fisheries—and the costs of that frontier.</description>
   </item>
 </channel>
 </rss>
