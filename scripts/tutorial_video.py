@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-13-tutorial-v8-flow"
+SCRIPT_VERSION = "2026-12-14-tutorial-v9-presenter"
 import asyncio
 import html as htmllib
 import json
@@ -1042,12 +1042,79 @@ def chrome(img, d, idx, total, label=""):
     d.rectangle([0, H - 8, int(W * (idx + 1) / total), H], fill=BLUE_LT)
 
 
+# ---------------------------------------------------------------- presenter (your photo on screen) --
+PRESENTER_CROP = os.environ.get("PRESENTER_CROP", "0.595,0.32,0.62")   # face centre x, y and size, as fractions of the photo
+PRESENTER_BADGE = int(os.environ.get("PRESENTER_BADGE", "104"))
+_PRES_CACHE = {}
+
+
+def presenter_path():
+    p = os.environ.get("PRESENTER", "").strip()
+    if p:
+        return Path(p) if Path(p).is_file() else None
+    for base in (Path(__file__).resolve().parent, Path.cwd(), Path.cwd() / "scripts"):
+        for ext in ("jpg", "jpeg", "png", "webp"):
+            q = base / f"presenter.{ext}"
+            if q.is_file():
+                return q
+    return None
+
+
+def presenter_circle(size):
+    """The presenter photo cut into a circle with a gold ring (cached). None if there is no photo."""
+    if size in _PRES_CACHE:
+        return _PRES_CACHE[size]
+    path = presenter_path()
+    out = None
+    if path:
+        try:
+            im = Image.open(path).convert("RGB")
+            cx, cy, sz = (float(v) for v in PRESENTER_CROP.split(","))
+            half = sz * im.height / 2
+            box = (cx * im.width - half, cy * im.height - half, cx * im.width + half, cy * im.height + half)
+            box = (max(0, min(box[0], im.width - 2 * half)), max(0, min(box[1], im.height - 2 * half)))
+            box = (box[0], box[1], box[0] + 2 * half, box[1] + 2 * half)
+            ring = max(3, size // 28)
+            face = im.crop(tuple(int(v) for v in box)).resize((size - 2 * ring, size - 2 * ring), Image.LANCZOS)
+            out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+            ImageDraw.Draw(out).ellipse([0, 0, size - 1, size - 1], fill=GOLD)
+            mask = Image.new("L", face.size, 0)
+            ImageDraw.Draw(mask).ellipse([0, 0, face.size[0] - 1, face.size[1] - 1], fill=255)
+            out.paste(face, (ring, ring), mask)
+        except Exception as e:
+            log(f"  presenter photo not used: {e}")
+            out = None
+    _PRES_CACHE[size] = out
+    return out
+
+
+def presenter_pass(src, dst, tmp, idx):
+    """Small presenter badge in the corner with a live voice meter under it (it moves with the real audio)."""
+    badge = presenter_circle(PRESENTER_BADGE)
+    if badge is None:
+        return src
+    bp = tmp / f"badge{idx}.png"
+    badge.save(bp)
+    bw = PRESENTER_BADGE
+    fc = (f"[0:a]showwaves=s={bw}x24:mode=cline:rate={FPS}:colors=0xFFD966,format=rgba,colorkey=black:0.15:0.0[w];"
+          f"[1:v]format=rgba[b];[0:v][b]overlay=W-w-20:14[v1];[v1][w]overlay=W-w-20:{14 + bw + 4},format=yuv420p[v]")
+    run(["ffmpeg", "-y", "-i", str(src), "-loop", "1", "-i", str(bp), "-filter_complex", fc,
+         "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-r", str(FPS),
+         "-c:a", "copy", "-shortest", "-movflags", "+faststart", str(dst)])
+    Path(src).unlink(missing_ok=True)
+    return dst
+
+
 def draw_title(sc, idx, total):
     img = background()
     d = ImageDraw.Draw(img)
     chrome(img, d, idx, total, "Tutorial")
     f = load_font(58, True)
-    lines = wrap(d, sc["title"], f, W - 2 * PADX)[:3]
+    big = presenter_circle(300)
+    tw = W - 2 * PADX - (330 if big else 0)
+    lines = wrap(d, sc["title"], f, tw)[:3]
+    if big:
+        img.paste(big, (W - PADX - 300 + 10, 190), big)
     y = 150
     d.rectangle([PADX - 28, y, PADX - 22, y + len(lines) * 74 + 6], fill=GOLD)
     for ln in lines:
@@ -1055,7 +1122,7 @@ def draw_title(sc, idx, total):
         y += 74
     y += 26
     df = load_font(26)
-    for ln in wrap(d, sc.get("desc", ""), df, W - 2 * PADX - 60)[:4]:
+    for ln in wrap(d, sc.get("desc", ""), df, tw - 60)[:4]:
         d.text((PADX, y), ln, font=df, fill=MUTED)
         y += 38
     if sc.get("author"):
@@ -1520,6 +1587,12 @@ def render_video(scenes, stem, title, desc, link):
                 if (i + 1) % 20 == 0 or i + 1 == len(clips):
                     log(f"  cinematic pass {i + 1}/{len(clips)}")
             clips = graded
+        if presenter_circle(PRESENTER_BADGE) is not None:
+            for i, c in enumerate(clips):
+                if scenes[i]["kind"] in ("title", "end"):
+                    continue
+                clips[i] = presenter_pass(c, tmp / f"p{i}.mp4", tmp, i)
+            log("  presenter badge added")
         listing = tmp / "list.txt"
         listing.write_text("".join(f"file '{c}'\n" for c in clips), encoding="utf-8")
         OUT_DIR.mkdir(parents=True, exist_ok=True)
