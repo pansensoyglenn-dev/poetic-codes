@@ -1,21 +1,22 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>EVOTYPE: Build a Typing Creature That Evolves (HTML, CSS and JavaScript Line by Line)</title>
-<meta name="description" content="Build EVOTYPE, a tiny browser game where a creature evolves as you type. Full source, a live demo, a line-by-line explanation, and a Python port you can run.">
-<meta name="robots" content="index, follow">
-<link rel="canonical" href="https://poetic-bytes.vercel.app/evotype-typing-creature">
-<meta property="og:type" content="article">
-<meta property="og:title" content="EVOTYPE: Build a Typing Creature That Evolves">
-<meta property="og:description" content="Build EVOTYPE, a tiny browser game where a creature evolves as you type. Full source, a live demo, a line-by-line explanation, and a Python port you can run.">
-<meta property="og:url" content="https://poetic-bytes.vercel.app/evotype-typing-creature.html">
-<meta name="theme-color" content="#0B121C">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6428799122405621" crossorigin="anonymous"></script>
+<meta content="Build EVOTYPE, a tiny browser game where a creature evolves as you type. Full source, a live demo, a line-by-line explanation, and a Python port you can run." name="description"/>
+<meta content="index, follow" name="robots"/>
+<link href="https://poetic-codes.vercel.app/articles/evotype-build-a-typing-creature-that-evolves" rel="canonical"/>
+<meta content="article" property="og:type"/>
+<meta content="EVOTYPE: Build a Typing Creature That Evolves" property="og:title"/>
+<meta content="Build EVOTYPE, a tiny browser game where a creature evolves as you type. Full source, a live demo, a line-by-line explanation, and a Python port you can run." property="og:description"/>
+<meta content="https://poetic-bytes.vercel.app/evotype-typing-creature.html" property="og:url"/>
+<meta content="#0B121C" name="theme-color"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet"/>
+<script async="" crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6428799122405621"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"EVOTYPE: Build a Typing Creature That Evolves (HTML, CSS and JavaScript Line by Line)","description":"Build EVOTYPE, a tiny browser game where a creature evolves as you type. Full source, a live demo, a line-by-line explanation, and a Python port you can run.","datePublished":"2026-12-09","dateModified":"2026-12-09","mainEntityOfPage":"https://poetic-bytes.vercel.app/evotype-typing-creature.html","inLanguage":"en","author":{"@type":"Person","name":"Glenn Junsay Pansensoy"},"publisher":{"@type":"Organization","name":"Poetic Bytes"}}</script>
 <style>
 :root{--bg:#0B121C;--card:#111b2a;--ink:#dbe4ef;--faint:#8da0b6;--gold:#FFD966;--blue:#4B8BBE;--border:#22324a}
@@ -76,11 +77,11 @@ footer a{color:var(--faint);margin:0 .4rem}
 </section>
 <section id="demo"><h2>Try it first: the live creature</h2>
 <p class="desc-meta">Click inside the box below, then type. Press any printable key to feed it. Press <kbd>R</kbd> to reset (this means you cannot feed it the letter r, which I explain later).</p>
-<div class="demo"><iframe title="EVOTYPE live demo" sandbox="allow-scripts allow-same-origin" srcdoc="&lt;!DOCTYPE html&gt;
-&lt;html lang=&quot;en&quot;&gt;
+<div class="demo"><iframe loading="lazy" sandbox="allow-scripts allow-same-origin" srcdoc='&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
 &lt;head&gt;
-  &lt;meta charset=&quot;UTF-8&quot; /&gt;
-  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
+  &lt;meta charset="UTF-8" /&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;
   &lt;title&gt;EVOTYPE&lt;/title&gt;
   &lt;style&gt;
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -88,7 +89,7 @@ footer a{color:var(--faint);margin:0 .4rem}
     body {
       background: #0f172a;
       color: #e2e8f0;
-      font-family: &quot;Courier New&quot;, Courier, monospace;
+      font-family: "Courier New", Courier, monospace;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -168,63 +169,63 @@ footer a{color:var(--faint);margin:0 .4rem}
 &lt;/head&gt;
 &lt;body&gt;
   &lt;h1&gt;EVOTYPE&lt;/h1&gt;
-  &lt;div class=&quot;subtitle&quot;&gt;A creature that evolves from your typing&lt;/div&gt;
+  &lt;div class="subtitle"&gt;A creature that evolves from your typing&lt;/div&gt;
 
-  &lt;div id=&quot;grid&quot;&gt;&lt;/div&gt;
+  &lt;div id="grid"&gt;&lt;/div&gt;
 
-  &lt;div class=&quot;status&quot;&gt;
-    &lt;div&gt;&lt;span class=&quot;label&quot;&gt;GENOME:&lt;/span&gt; &lt;span class=&quot;value&quot; id=&quot;genome&quot;&gt;—&lt;/span&gt;&lt;/div&gt;
-    &lt;div&gt;&lt;span class=&quot;label&quot;&gt;STAGE:&lt;/span&gt;  &lt;span class=&quot;value&quot; id=&quot;stage&quot;&gt;—&lt;/span&gt;&lt;/div&gt;
-    &lt;div&gt;&lt;span class=&quot;label&quot;&gt;ENERGY:&lt;/span&gt; &lt;span class=&quot;value&quot; id=&quot;energy&quot;&gt;—&lt;/span&gt;&lt;/div&gt;
-    &lt;div&gt;&lt;span class=&quot;label&quot;&gt;KEYS:&lt;/span&gt;   &lt;span class=&quot;value&quot; id=&quot;keys&quot;&gt;—&lt;/span&gt;&lt;/div&gt;
+  &lt;div class="status"&gt;
+    &lt;div&gt;&lt;span class="label"&gt;GENOME:&lt;/span&gt; &lt;span class="value" id="genome"&gt;—&lt;/span&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;span class="label"&gt;STAGE:&lt;/span&gt;  &lt;span class="value" id="stage"&gt;—&lt;/span&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;span class="label"&gt;ENERGY:&lt;/span&gt; &lt;span class="value" id="energy"&gt;—&lt;/span&gt;&lt;/div&gt;
+    &lt;div&gt;&lt;span class="label"&gt;KEYS:&lt;/span&gt;   &lt;span class="value" id="keys"&gt;—&lt;/span&gt;&lt;/div&gt;
   &lt;/div&gt;
 
-  &lt;div class=&quot;hint&quot;&gt;Type anything to feed it · Press R to reset&lt;/div&gt;
-  &lt;button onclick=&quot;resetCreature()&quot;&gt;Reset Creature&lt;/button&gt;
+  &lt;div class="hint"&gt;Type anything to feed it · Press R to reset&lt;/div&gt;
+  &lt;button onclick="resetCreature()"&gt;Reset Creature&lt;/button&gt;
 
   &lt;script&gt;
     const WIDTH  = 48;
     const HEIGHT = 16;
 
     const COLORS = [
-      &quot;#c084fc&quot;,
-      &quot;#22d3ee&quot;,
-      &quot;#4ade80&quot;,
-      &quot;#facc15&quot;,
-      &quot;#f87171&quot;,
-      &quot;#60a5fa&quot;,
-      &quot;#f8fafc&quot;,
+      "#c084fc",
+      "#22d3ee",
+      "#4ade80",
+      "#facc15",
+      "#f87171",
+      "#60a5fa",
+      "#f8fafc",
     ];
 
     const STAGES = [
-      &quot;EGG&quot;,
-      &quot;HATCHLING&quot;,
-      &quot;CURIOUS&quot;,
-      &quot;ADAPTED&quot;,
-      &quot;EVOLVED&quot;,
-      &quot;ASCENDED&quot;,
-      &quot;UNKNOWN LIFEFORM&quot;,
+      "EGG",
+      "HATCHLING",
+      "CURIOUS",
+      "ADAPTED",
+      "EVOLVED",
+      "ASCENDED",
+      "UNKNOWN LIFEFORM",
     ];
 
     const SHAPES = {
-      0: [&quot;  o  &quot;],
-      1: [&quot; o-o &quot;],
-      2: [&quot;&lt;o-o&gt;&quot;],
-      3: [&quot;&lt;o-o&gt;&quot;, &quot; | | &quot;],
-      4: [&quot;&lt;o-o&gt;&quot;, &quot;/| |\\&quot;, &quot; \\_/ &quot;],
-      5: [&quot;&lt;@-@&gt;&quot;, &quot;/| |\\&quot;, &quot; \\_*_/&quot;],
-      6: [&quot;&lt;@-@&gt;&quot;, &quot;/|~|\\&quot;, &quot; \\*_*_/&quot;, &quot;  ~~~ &quot;],
+      0: ["  o  "],
+      1: [" o-o "],
+      2: ["&lt;o-o&gt;"],
+      3: ["&lt;o-o&gt;", " | | "],
+      4: ["&lt;o-o&gt;", "/| |\\", " \\_/ "],
+      5: ["&lt;@-@&gt;", "/| |\\", " \\_*_/"],
+      6: ["&lt;@-@&gt;", "/|~|\\", " \\*_*_/", "  ~~~ "],
     };
 
-    const STORAGE_KEY = &quot;evotype-creature&quot;;
+    const STORAGE_KEY = "evotype-creature";
 
     function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
     function now() { return Date.now() / 1000; }
 
     function makeGenome() {
-      const L = &quot;ABCDEFGHIJKLMNOPQRSTUVWXYZ&quot;;
-      return Array.from({ length: 4 }, () =&gt; L[randInt(0, 25)] + randInt(0, 9)).join(&quot;-&quot;);
+      const L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      return Array.from({ length: 4 }, () =&gt; L[randInt(0, 25)] + randInt(0, 9)).join("-");
     }
 
     function newCreature() {
@@ -307,16 +308,16 @@ footer a{color:var(--faint);margin:0 .4rem}
       }
     }
 
-    const gridEl   = document.getElementById(&quot;grid&quot;);
-    const genomeEl = document.getElementById(&quot;genome&quot;);
-    const stageEl  = document.getElementById(&quot;stage&quot;);
-    const energyEl = document.getElementById(&quot;energy&quot;);
-    const keysEl   = document.getElementById(&quot;keys&quot;);
+    const gridEl   = document.getElementById("grid");
+    const genomeEl = document.getElementById("genome");
+    const stageEl  = document.getElementById("stage");
+    const energyEl = document.getElementById("energy");
+    const keysEl   = document.getElementById("keys");
 
-    const PARTICLE_CHARS = &quot;.*+:o&quot;;
+    const PARTICLE_CHARS = ".*+:o";
 
     function render(c) {
-      const grid = Array.from({ length: HEIGHT }, () =&gt; Array(WIDTH).fill(&quot; &quot;));
+      const grid = Array.from({ length: HEIGHT }, () =&gt; Array(WIDTH).fill(" "));
 
       const shape = SHAPES[Math.min(c.stage, 6)];
       const ox = Math.floor(c.x);
@@ -325,7 +326,7 @@ footer a{color:var(--faint);margin:0 .4rem}
       shape.forEach((line, dy) =&gt; {
         for (let dx = 0; dx &lt; line.length; dx++) {
           const ch = line[dx];
-          if (ch === &quot; &quot;) continue;
+          if (ch === " ") continue;
           const px = ox + dx;
           const py = oy + dy;
           if (px &gt;= 0 &amp;&amp; px &lt; WIDTH &amp;&amp; py &gt;= 0 &amp;&amp; py &lt; HEIGHT) {
@@ -342,7 +343,7 @@ footer a{color:var(--faint);margin:0 .4rem}
         }
       }
 
-      gridEl.textContent = grid.map(row =&gt; row.join(&quot;&quot;)).join(&quot;\n&quot;);
+      gridEl.textContent = grid.map(row =&gt; row.join("")).join("\n");
       gridEl.style.color = COLORS[c.stage % COLORS.length];
 
       genomeEl.textContent = c.genome;
@@ -370,10 +371,10 @@ footer a{color:var(--faint);margin:0 .4rem}
       saveCreature(creature);
     }
 
-    document.addEventListener(&quot;keydown&quot;, (e) =&gt; {
+    document.addEventListener("keydown", (e) =&gt; {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-      if (e.key === &quot;r&quot; || e.key === &quot;R&quot;) {
+      if (e.key === "r" || e.key === "R") {
         resetCreature();
         return;
       }
@@ -394,7 +395,7 @@ footer a{color:var(--faint);margin:0 .4rem}
     loop();
   &lt;/script&gt;
 &lt;/body&gt;
-&lt;/html&gt;" loading="lazy"></iframe></div>
+&lt;/html&gt;' title="EVOTYPE live demo"></iframe></div>
 <p class="note desc-meta">On an iPad or phone, the on-screen keyboard does not send key events to a page that has no text field. Use a hardware keyboard, or open the page on a computer. In the final section I show a small fix for touch screens.</p>
 <p>Watch the numbers under the box. <strong>KEYS</strong> counts your presses. <strong>ENERGY</strong> goes up when you type and drains while the creature walks. <strong>GENOME</strong> changes at every evolution. <strong>STAGE</strong> tells you how far along it is.</p>
 </section>
@@ -721,7 +722,7 @@ runs = [keys_to_finish() for _ in range(2000)]
 print("Average keys to reach stage 6:", round(sum(runs) / len(runs)))</code></pre></div>
 <div class="runner" id="runner">
 <div class="runbar"><button id="runBtn" type="button">Run Python</button><span id="runStatus">First run downloads Python (about 10 MB).</span></div>
-<pre class="output" id="runOut" aria-live="polite"></pre>
+<pre aria-live="polite" class="output" id="runOut"></pre>
 </div>
 <p>The seed line, <code>random.seed(7)</code>, makes the first part of the output the same every time so you can compare your results. Delete it and the numbers will change on every run, as they do in the real game.</p>
 </section>
@@ -748,7 +749,7 @@ print("Average keys to reach stage 6:", round(sum(runs) / len(runs)))</code></pr
 <li><strong>Testing in a private window.</strong> Saving may silently fail there, and the creature will reset every visit.</li>
 </ul>
 </section>
-<section id="quiz"><h2>Quick check: test yourself</h2><p>Pick an answer to see the explanation.</p><div id="quiz"><div class="q" data-ans="1"><p><strong>1. Which line makes the creature's rows stay as separate lines instead of collapsing?</strong></p><label><input type="radio" name="q0" value="0"> display: flex</label><label><input type="radio" name="q0" value="1"> white-space: pre</label><label><input type="radio" name="q0" value="2"> line-height: 1.15</label><p class="why" hidden>white-space: pre keeps spaces and line breaks exactly as written.</p></div><div class="q" data-ans="1"><p><strong>2. About how many key presses does it take, on average, to reach the final stage?</strong></p><label><input type="radio" name="q1" value="0"> About 20</label><label><input type="radio" name="q1" value="1"> About 109</label><label><input type="radio" name="q1" value="2"> About 600</label><p class="why" hidden>Each evolution needs about 18 keys on average, so six need about 109.</p></div><div class="q" data-ans="1"><p><strong>3. Why does loadCreature start from newCreature() and copy the saved data on top?</strong></p><label><input type="radio" name="q2" value="0"> It makes loading faster</label><label><input type="radio" name="q2" value="1"> So missing fields get default values</label><label><input type="radio" name="q2" value="2"> Because localStorage cannot store objects</label><p class="why" hidden>Object.assign fills any field missing from an old save with a default.</p></div></div></section>
+<section id="quiz"><h2>Quick check: test yourself</h2><p>Pick an answer to see the explanation.</p><div id="quiz"><div class="q" data-ans="1"><p><strong>1. Which line makes the creature's rows stay as separate lines instead of collapsing?</strong></p><label><input name="q0" type="radio" value="0"/> display: flex</label><label><input name="q0" type="radio" value="1"/> white-space: pre</label><label><input name="q0" type="radio" value="2"/> line-height: 1.15</label><p class="why" hidden="">white-space: pre keeps spaces and line breaks exactly as written.</p></div><div class="q" data-ans="1"><p><strong>2. About how many key presses does it take, on average, to reach the final stage?</strong></p><label><input name="q1" type="radio" value="0"/> About 20</label><label><input name="q1" type="radio" value="1"/> About 109</label><label><input name="q1" type="radio" value="2"/> About 600</label><p class="why" hidden="">Each evolution needs about 18 keys on average, so six need about 109.</p></div><div class="q" data-ans="1"><p><strong>3. Why does loadCreature start from newCreature() and copy the saved data on top?</strong></p><label><input name="q2" type="radio" value="0"/> It makes loading faster</label><label><input name="q2" type="radio" value="1"/> So missing fields get default values</label><label><input name="q2" type="radio" value="2"/> Because localStorage cannot store objects</label><p class="why" hidden="">Object.assign fills any field missing from an old save with a default.</p></div></div></section>
 <section id="source"><h2>The complete source code</h2>
 <p>Here is the whole file in one piece. Save it as <code>evotype.html</code> and open it in any browser. It needs no internet connection and no installation.</p>
 <div class="code-container"><div class="code-header"><span>html</span><button class="copy" type="button">Copy</button></div><pre id="fullSourcePre"><code class="language-html">&lt;!DOCTYPE html&gt;

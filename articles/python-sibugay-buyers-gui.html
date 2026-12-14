@@ -1,19 +1,20 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Python SibugayBuyers App: Match Farmers With Buyers | Poetic Bytes</title>
-<meta name="description" content="Build a Python Tkinter and SQLite app that matches Zamboanga Sibugay coconut and rice farmers with buyers, explained line by line.">
-<meta name="author" content="Glenn Junsay Pansensoy">
-<meta name="robots" content="index, follow">
-<link rel="canonical" href="https://poetic-bytes.vercel.app/python-sibugay-buyers-gui">
-<meta property="og:url" content="https://poetic-bytes.vercel.app/python-sibugay-buyers-gui.html">
-<meta property="og:site_name" content="Poetic Bytes">
-<meta name="theme-color" content="#0B121C">
-<meta property="og:type" content="article">
-<meta property="og:title" content="Python SibugayBuyers App: Match Farmers With Buyers">
-<meta property="og:description" content="Build a Python Tkinter and SQLite app that matches Zamboanga Sibugay coconut and rice farmers with buyers, explained line by line.">
+<meta content="Build a Python Tkinter and SQLite app that matches Zamboanga Sibugay coconut and rice farmers with buyers, explained line by line." name="description"/>
+<meta content="Glenn Junsay Pansensoy" name="author"/>
+<meta content="index, follow" name="robots"/>
+<link href="https://poetic-codes.vercel.app/articles/python-sibugay-buyers-gui" rel="canonical"/>
+<meta content="https://poetic-bytes.vercel.app/python-sibugay-buyers-gui.html" property="og:url"/>
+<meta content="Poetic Bytes" property="og:site_name"/>
+<meta content="#0B121C" name="theme-color"/>
+<meta content="article" property="og:type"/>
+<meta content="Python SibugayBuyers App: Match Farmers With Buyers" property="og:title"/>
+<meta content="Build a Python Tkinter and SQLite app that matches Zamboanga Sibugay coconut and rice farmers with buyers, explained line by line." property="og:description"/>
 <style>
 body{background:#0B121C;color:#e6edf7;font-family:Georgia,serif;font-size:1.1rem;line-height:1.75;max-width:760px;margin:0 auto;padding:1.5rem 1rem 3rem;overflow-wrap:break-word}
 h1{line-height:1.3;color:#fff;font-size:clamp(1.5rem,6vw,2.1rem)}
@@ -33,8 +34,7 @@ th{color:#FFD966}
 button{font:600 .9rem system-ui,sans-serif;padding:.6rem 1.1rem;border-radius:999px;border:1px solid #78B9E6;background:transparent;color:#e6edf7;margin:0 .5rem .8rem 0}
 footer{margin-top:3rem;border-top:1px solid #1F4060;padding-top:1rem}
 </style>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6428799122405621"
-       crossorigin="anonymous"></script>
+<script async="" crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6428799122405621"></script>
 </head>
 <body>
 <header>
@@ -93,7 +93,7 @@ from tkinter import ttk, messagebox
 
 DB_PATH = Path("sibugay_buyers.db")</code></pre>
 <p>Everything on these lines ships with Python, so there is nothing to install. The sqlite3 module stores data in one file, tkinter draws the window, datetime stamps records, and pathlib names the database file.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>import sqlite3</code> Loads Python's built-in SQLite library. SQLite is a complete database that lives inside a single file, so you need no server, no account and no internet.</li>
 <li><code>from datetime import datetime</code> Brings in the <code>datetime</code> class. We use it to stamp each record with the current time and to check that a typed date is real.</li>
@@ -113,7 +113,7 @@ DB_PATH = Path("sibugay_buyers.db")</code></pre>
     "Milled rice",
 ]</code></pre>
 <p>Buyers and farmers pick a commodity from a fixed list instead of typing it. That matters because the matching engine compares names as exact text: 'Copra' and 'copra' would count as different things.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>COMMODITIES = [</code> Starts a list, written between square brackets. Each item is separated by a comma.</li>
 <li><code>"Whole coconut"</code> Coconuts sold as they come from the tree.</li>
@@ -134,7 +134,7 @@ DB_PATH = Path("sibugay_buyers.db")</code></pre>
 ]</code></pre>
 <p>Zamboanga Sibugay has sixteen municipalities, and every one of them appears here. The app uses this list for the municipality drop-downs, and the matching engine rewards a farmer and buyer who share one.</p>
 <p>Because names are compared as exact text, a town missing from this list could never be chosen or matched. If you reuse the app for another province, this list and <code>COMMODITIES</code> are the first two things to change.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>MUNICIPALITIES = [</code> Another list of text values, written four names to a line so it fits on a small screen.</li>
 <li><code>"Alicia", "Buug", "Diplahan", "Imelda"</code> The first four municipalities. Lists keep their order, so Alicia is item 0.</li>
@@ -151,7 +151,7 @@ DB_PATH = Path("sibugay_buyers.db")</code></pre>
     conn.execute("PRAGMA foreign_keys = ON")
     return conn</code></pre>
 <p>Every database action starts with a connection. This helper opens one in exactly the same way each time, so the rest of the program never repeats these settings.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def get_connection():</code> Defines a function with no inputs. Calling <code>get_connection()</code> gives back a ready connection.</li>
 <li><code>conn = sqlite3.connect(DB_PATH)</code> Opens the database file. If the file does not exist yet, SQLite creates it.</li>
@@ -176,7 +176,7 @@ def fetch_one(query, params=()):
     finally:
         conn.close()</code></pre>
 <p>These two functions read data. fetch_all returns a list of rows, and fetch_one returns a single row or None. Both open a connection, run the query, and always close the connection afterwards.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def fetch_all(query, params=()):</code> Takes SQL text and an optional tuple of values. The default <code>()</code> means no values.</li>
 <li><code>conn = get_connection()</code> Opens a fresh connection using the helper above.</li>
@@ -198,7 +198,7 @@ def fetch_one(query, params=()):
     finally:
         conn.close()</code></pre>
 <p>The third helper changes data: inserts, updates and deletes. The extra step compared with reading is the commit, which makes the change permanent.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def execute(query, params=()):</code> Same inputs as the readers: SQL text plus a tuple of values.</li>
 <li><code>conn = get_connection()</code> Opens a connection.</li>
@@ -226,7 +226,7 @@ def fetch_one(query, params=()):
                 created_at TEXT NOT NULL
             );</code></pre>
 <p>init_db builds the database structure the first time the app runs. Each table is like a spreadsheet with fixed columns. The first one holds every person in the system: farmers, buyers, cooperatives and administrators.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def init_db():</code> Defines the function that prepares the database.</li>
 <li><code>conn = get_connection()</code> Opens a connection.</li>
@@ -264,7 +264,7 @@ def fetch_one(query, params=()):
                 active INTEGER NOT NULL DEFAULT 1
             );</code></pre>
 <p>A buyer listing is a standing offer: what the buyer wants, the price, how much, and what help they provide. One buyer can have many listings.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>CREATE TABLE IF NOT EXISTS buyer_listings (</code> The second table. It is safe to run on every start.</li>
 <li><code>listing_id INTEGER PRIMARY KEY AUTOINCREMENT</code> Each listing gets its own number.</li>
@@ -302,7 +302,7 @@ def fetch_one(query, params=()):
                 created_at TEXT NOT NULL
             );</code></pre>
 <p>A supply listing is the farmer's side: what will be harvested, how much, where, and the price the farmer hopes for.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>CREATE TABLE IF NOT EXISTS supply_listings (</code> The third table.</li>
 <li><code>listing_id INTEGER PRIMARY KEY AUTOINCREMENT</code> Its own numbering, separate from buyer listings.</li>
@@ -347,7 +347,7 @@ def fetch_one(query, params=()):
     finally:
         conn.close()</code></pre>
 <p>The last two tables. Matches is prepared for saving results later, though this version only computes them on the fly. Feedback holds the ratings farmers give to buyers.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>CREATE TABLE IF NOT EXISTS matches (</code> A table for remembered matches.</li>
 <li><code>match_id INTEGER PRIMARY KEY AUTOINCREMENT</code> Each saved match would get its own number.</li>
@@ -393,7 +393,7 @@ def fetch_one(query, params=()):
         score += 10
         reasons.append("Different municipality")</code></pre>
 <p>The function receives one supply row and one buyer row. It starts at zero and adds points for each good sign, keeping a list of reasons. If the commodity differs, it stops at once with a score of zero.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def calculate_match_score(supply, buyer):</code> Two inputs: a farmer's harvest and a buyer's requirement, both database rows.</li>
 <li><code>score = 0.0</code> The running total starts at zero. Writing <code>0.0</code> makes it a decimal number.</li>
@@ -424,7 +424,7 @@ def fetch_one(query, params=()):
         score -= 10
         reasons.append("Above buyer maximum volume")</code></pre>
 <p>Volume rules come next. A harvest below the buyer's minimum is not worth the trip, so it ends in zero. A harvest above the buyer's maximum loses points rather than being rejected.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>if supply["estimated_volume"] &gt;= buyer["min_volume"]:</code> Is the harvest at least as big as the smallest amount the buyer takes?</li>
 <li><code>score += 15</code> Yes: 15 points.</li>
@@ -460,11 +460,11 @@ def fetch_one(query, params=()):
 <table>
 <tr><th>Buyer's requirement</th><th>Result</th></tr>
 <tr><td>Ipil, 30 pesos, minimum 100 kg, maximum 1,000 kg, pickup and transport</td><td>40 + 25 + 15 + 10 + 5 + 5 + 5 = 105, shown as 100</td></tr>
-<tr><td>Kabasalan, 26 pesos, minimum 200 kg, maximum 400 kg, no pickup or transport</td><td>40 + 10 + 15 &minus; 10 + 0 + 0 + 0 = 55</td></tr>
+<tr><td>Kabasalan, 26 pesos, minimum 200 kg, maximum 400 kg, no pickup or transport</td><td>40 + 10 + 15 − 10 + 0 + 0 + 0 = 55</td></tr>
 <tr><td>Ipil, minimum 600 kg</td><td>Below minimum volume, so 0 and not shown</td></tr>
 <tr><td>Anyone who buys milled rice</td><td>Commodity does not match, so 0 and not shown</td></tr>
 </table>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>if buyer["pickup_available"]:</code> The value is 1 or 0, and Python treats 1 as true and 0 as false.</li>
 <li><code>score += 5</code> A buyer who collects from the farm saves the farmer a trip: 5 points.</li>
@@ -511,7 +511,7 @@ def fetch_one(query, params=()):
 
         self.refresh_all()</code></pre>
 <p>The class inherits from tk.Tk, so the app is the main window. The order of the lines in __init__ matters: the database must exist before the screen reads from it, and the footer must be placed before the tabs so it keeps its space.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>class SibugayBuyersApp(tk.Tk):</code> A class bundles data and functions. Putting <code>tk.Tk</code> in brackets means this class inherits everything a Tkinter main window can do, so <code>SibugayBuyersApp</code> is the window.</li>
 <li><code>def __init__(self):</code> The constructor: Python runs it automatically when you write <code>SibugayBuyersApp()</code>. <code>self</code> means this particular window.</li>
@@ -551,7 +551,7 @@ def fetch_one(query, params=()):
         style.configure("Sub.TLabel", foreground="#555555")
         style.configure("Section.TLabel", font=("Segoe UI", 10, "bold"))</code></pre>
 <p>A ttk Style object controls how widgets look. Here it picks a theme and sets fonts for tables and labels. Segoe UI is a Windows font; on other systems Tkinter quietly falls back to a similar one.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _configure_styles(self):</code> A method that only changes looks.</li>
 <li><code>style = ttk.Style(self)</code> Gets the style manager for this window.</li>
@@ -588,7 +588,7 @@ def fetch_one(query, params=()):
             style="Sub.TLabel",
         ).pack(side="right")</code></pre>
 <p>Two small methods build the strips at the top and bottom. The footer holds a status line that the program updates as records are added, and a reminder that this is a prototype with no payments.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _build_header(self):</code> Builds the top strip.</li>
 <li><code>header = ttk.Frame(self, padding=(16, 12, 16, 8))</code> A frame is an invisible box that groups widgets. The padding tuple means left 16, top 12, right 16 and bottom 8 pixels.</li>
@@ -615,7 +615,7 @@ def fetch_one(query, params=()):
         widget.grid(row=row, column=1, sticky="ew", pady=pady)
         return widget</code></pre>
 <p>Forms are just a label on the left and an input on the right. This helper does that placement, so each form row later takes one short line instead of three.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _row(self, parent, row, label, widget, pady=4):</code> Takes the box to place things in, the row number, the label text, the input widget, and optional vertical spacing.</li>
 <li><code>ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=pady)</code> Puts the label in column 0. <code>grid</code> arranges widgets in rows and columns like a spreadsheet. <code>sticky="w"</code> pins it to the west (left) edge, and <code>padx</code> leaves 10 pixels to its right.</li>
@@ -639,7 +639,7 @@ def fetch_one(query, params=()):
         parent.columnconfigure(0, weight=1)
         return tree</code></pre>
 <p>The app shows seven tables, and they all share the same shape: columns, a scrollbar and stretchy sizing. One helper builds them all from a short description of the columns.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _make_tree(self, parent, columns):</code> <code>columns</code> is a list of tuples: a short key, a heading, and a width in pixels.</li>
 <li><code>tree = ttk.Treeview(parent, columns=[c[0] for c in columns], show="headings")</code> A Treeview is Tkinter's table widget. The list comprehension collects the first item (the key) of each tuple. <code>show="headings"</code> hides the unused tree column on the left.</li>
@@ -667,7 +667,7 @@ def fetch_one(query, params=()):
         else:
             var.set("")</code></pre>
 <p>After users or listings change, the drop-downs must be refreshed. This helper fills a combo box and keeps the current selection if it is still valid.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _set_choices(self, combo, var, mapping):</code> Takes the combo box, the variable holding its current text, and the dictionary of choices.</li>
 <li><code>values = list(mapping.keys())</code> The text labels are the dictionary keys.</li>
@@ -703,7 +703,7 @@ def fetch_one(query, params=()):
             raise ValueError("Ratings must be from 1 to 5.")
         return value</code></pre>
 <p>Everything typed into a Tkinter entry arrives as text. These two helpers turn text into numbers and raise a clear message when the text is not valid. Callers catch the error and show it in a dialog.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _parse_float(self, value, field, allow_blank=False):</code> Takes the text, the field's name for error messages, and whether an empty answer is acceptable.</li>
 <li><code>value = value.strip()</code> Removes spaces at both ends.</li>
@@ -739,7 +739,7 @@ def fetch_one(query, params=()):
         form.grid(row=0, column=0, sticky="ns", padx=(0, 12))
         form.columnconfigure(1, weight=1)</code></pre>
 <p>Every tab begins the same way: create a frame, add it to the notebook with a title, then make a form on the left and a table on the right.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _build_users_tab(self):</code> Builds the first tab.</li>
 <li><code>tab = ttk.Frame(self.notebook, padding=10)</code> The tab's content area, a child of the notebook.</li>
@@ -766,7 +766,7 @@ def fetch_one(query, params=()):
         ttk.Checkbutton(form, text="Verified", variable=self.user_verified).grid(row=r, column=1, sticky="w", pady=4); r += 1
         ttk.Button(form, text="Add user", command=self.add_user).grid(row=r, column=0, columnspan=2, sticky="ew", pady=(12, 0))</code></pre>
 <p>Each input is tied to a variable. Reading the variable later gives whatever the user typed or chose. The helper from earlier places each labeled row, and r counts which row comes next.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>self.user_role = tk.StringVar(value="buyer")</code> Holds the chosen role. It starts as buyer.</li>
 <li><code>self.user_name = tk.StringVar()</code> Holds the name text, starting empty.</li>
@@ -794,7 +794,7 @@ def fetch_one(query, params=()):
             ("verified", "Verified", 80),
         ])</code></pre>
 <p>On the right side sits the table of everyone in the system, created with the helper from Part 3. Each tuple is a key, a heading and a width.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>table = ttk.LabelFrame(tab, text="All users", padding=8)</code> A titled box for the table.</li>
 <li><code>table.grid(row=0, column=1, sticky="nsew")</code> Placed in the right column and stretched in every direction.</li>
@@ -819,7 +819,7 @@ def fetch_one(query, params=()):
         form.grid(row=0, column=0, sticky="ns", padx=(0, 12))
         form.columnconfigure(1, weight=1)</code></pre>
 <p>The buyer tab follows the same pattern as the users tab: a frame, a form on the left and a table on the right.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _build_buyer_tab(self):</code> Builds the second tab.</li>
 <li><code>tab = ttk.Frame(self.notebook, padding=10)</code> The tab's content area.</li>
@@ -846,7 +846,7 @@ def fetch_one(query, params=()):
         self.bl_notes = tk.StringVar()
         self.bl_valid = tk.StringVar()</code></pre>
 <p>Thirteen variables, one for each thing a buyer can enter. The prefix bl stands for buyer listing, which keeps names from clashing with the supply tab's sl variables.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>self.bl_buyer = tk.StringVar()</code> The selected buyer's drop-down text.</li>
 <li><code>self.bl_commodity = tk.StringVar(value=COMMODITIES[1])</code> Starts on item 1 of the list, which is Copra.</li>
@@ -881,7 +881,7 @@ def fetch_one(query, params=()):
         ttk.Label(form, text="YYYY-MM-DD, blank = ongoing", style="Sub.TLabel").grid(row=r, column=1, sticky="w"); r += 1
         ttk.Button(form, text="Save buyer listing", command=self.add_buyer_listing).grid(row=r, column=0, columnspan=2, sticky="ew", pady=(10, 0))</code></pre>
 <p>Now the form itself. Fields are arranged top to bottom in the order a buyer would think about them: who, what, where, how much, how, and finally extras.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>r = 0</code> Starts counting rows again for this form.</li>
 <li><code>"Buyer"</code> A drop-down of buyer users. It is saved as <code>self.bl_buyer_combo</code> because <code>_set_choices</code> must fill it later.</li>
@@ -917,7 +917,7 @@ def fetch_one(query, params=()):
             ("transport", "Transport", 80),
         ])</code></pre>
 <p>The table shows ten columns, from the listing number to whether transport is offered. Note the title says Active, but the query that fills it actually lists every listing.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>table = ttk.LabelFrame(tab, text="Active buyer listings", padding=8)</code> A titled box for the table.</li>
 <li><code>table.grid(row=0, column=1, sticky="nsew")</code> The right-hand side of the tab.</li>
@@ -941,7 +941,7 @@ def fetch_one(query, params=()):
         form.grid(row=0, column=0, sticky="ns", padx=(0, 12))
         form.columnconfigure(1, weight=1)</code></pre>
 <p>The farmer's tab repeats the same structure once more.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _build_supply_tab(self):</code> Builds the third tab.</li>
 <li><code>tab = ttk.Frame(self.notebook, padding=10)</code> Its content area.</li>
@@ -964,7 +964,7 @@ def fetch_one(query, params=()):
         self.sl_harvest = tk.StringVar()
         self.sl_pickup = tk.StringVar()</code></pre>
 <p>Nine variables with the prefix sl for supply listing.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>self.sl_farmer = tk.StringVar()</code> The selected farmer.</li>
 <li><code>self.sl_commodity = tk.StringVar(value=COMMODITIES[1])</code> Starts on Copra.</li>
@@ -990,7 +990,7 @@ def fetch_one(query, params=()):
         self._row(form, r, "Pickup location", ttk.Entry(form, textvariable=self.sl_pickup, width=32)); r += 1
         ttk.Button(form, text="Save supply listing", command=self.add_supply_listing).grid(row=r, column=0, columnspan=2, sticky="ew", pady=(12, 0))</code></pre>
 <p>The farmer's form is shorter than the buyer's, because a farmer only needs to describe one harvest.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>r = 0</code> Row counter for this form.</li>
 <li><code>"Farmer"</code> A drop-down of farmer users, saved as <code>self.sl_farmer_combo</code>.</li>
@@ -1020,7 +1020,7 @@ def fetch_one(query, params=()):
             ("status", "Status", 80),
         ])</code></pre>
 <p>The table on the right shows each farmer's listing, including its status.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>table = ttk.LabelFrame(tab, text="Farmer supply listings", padding=8)</code> A titled box.</li>
 <li><code>table.grid(row=0, column=1, sticky="nsew")</code> The right-hand side.</li>
@@ -1048,7 +1048,7 @@ def fetch_one(query, params=()):
         self.match_supply_combo.pack(side="left", padx=(0, 8))
         ttk.Button(top, text="Find matches", command=self.find_matches).pack(side="left")</code></pre>
 <p>This tab is laid out differently: a row across the top to choose a harvest, then a results table, then a details box below.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _build_matches_tab(self):</code> Builds the fourth tab.</li>
 <li><code>tab = ttk.Frame(self.notebook, padding=10)</code> Its content area.</li>
@@ -1081,7 +1081,7 @@ def fetch_one(query, params=()):
         ])
         self.match_tree.bind("&lt;&lt;TreeviewSelect&gt;&gt;", self._show_match_detail)</code></pre>
 <p>The results table lists the best buyers first. Selecting a row triggers an event that shows the full details underneath.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>results = ttk.LabelFrame(tab, text="Ranked buyer matches", padding=8)</code> A titled box for the results.</li>
 <li><code>results.grid(row=1, column=0, sticky="nsew")</code> In row 1, the stretchy one.</li>
@@ -1105,7 +1105,7 @@ def fetch_one(query, params=()):
         self.match_detail.configure(yscrollcommand=scroll.set)
         scroll.grid(row=0, column=1, sticky="ns")</code></pre>
 <p>Below the table is a read-only text area that explains the selected match in full sentences, with its own scrollbar.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>detail = ttk.LabelFrame(tab, text="Match details", padding=8)</code> A titled box for the text area.</li>
 <li><code>detail.grid(row=3, column=0, sticky="nsew", pady=(8, 0))</code> Row 3, below the results.</li>
@@ -1143,7 +1143,7 @@ def fetch_one(query, params=()):
             ("updated", "Updated", 160),
         ])</code></pre>
 <p>The price board is the simplest tab: pick a commodity and see every active buyer's offer, grouped by municipality. That lets a farmer compare prices before deciding where to sell.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _build_price_tab(self):</code> Builds the fifth tab.</li>
 <li><code>tab = ttk.Frame(self.notebook, padding=10)</code> Its content area.</li>
@@ -1199,7 +1199,7 @@ def fetch_one(query, params=()):
         ttk.Label(info, text="Farmer ratings").grid(row=4, column=0, sticky="nw", pady=(10, 0))
         ttk.Label(info, textvariable=self.profile_ratings, justify="left").grid(row=4, column=1, sticky="w", padx=(12, 0), pady=(10, 0))</code></pre>
 <p>The last tab shows one buyer at a time: contact details, average ratings from farmers, and their open requirements, with a feedback form beneath.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _build_profile_tab(self):</code> Builds the sixth tab.</li>
 <li><code>tab = ttk.Frame(self.notebook, padding=10)</code> Its content area.</li>
@@ -1254,7 +1254,7 @@ def fetch_one(query, params=()):
             self.profile_listings.column(key, width=width, anchor="w")
         self.profile_listings.grid(row=0, column=0, sticky="nsew")</code></pre>
 <p>This table is built by hand instead of with the helper, because it has only four columns and a fixed height of six rows.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>listings = ttk.LabelFrame(tab, text="Active buying requirements", padding=8)</code> A titled box.</li>
 <li><code>listings.grid(row=1, column=1, sticky="nsew")</code> The right column, next to the profile.</li>
@@ -1296,7 +1296,7 @@ def fetch_one(query, params=()):
         self._row(feedback, 4, "Comment", ttk.Entry(feedback, textvariable=self.fb_comment, width=60))
         ttk.Button(feedback, text="Save feedback", command=self.add_feedback).grid(row=5, column=0, columnspan=2, sticky="ew", pady=(10, 0))</code></pre>
 <p>Farmers can rate a buyer on three things: how fast they reply, whether they weigh fairly, and whether they pay on time. These are the points that matter most when selling to someone you may not know.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>feedback = ttk.LabelFrame(tab, text="Leave feedback for this buyer", padding=10)</code> A titled box for the form.</li>
 <li><code>feedback.grid(row=2, column=0, columnspan=2, sticky="nsew", pady=(10, 0))</code> Spans both columns of the tab.</li>
@@ -1326,7 +1326,7 @@ def fetch_one(query, params=()):
         self.refresh_price_board()
         self._refresh_status()</code></pre>
 <p>One method calls all the others. Any action that changes data ends by calling it, so every table and drop-down always agrees with the database.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def refresh_all(self):</code> The single place that redraws the screen.</li>
 <li><code>self._refresh_user_views()</code> Refills the users table and the buyer and farmer drop-downs. It goes first because later steps depend on those drop-downs.</li>
@@ -1352,7 +1352,7 @@ def fetch_one(query, params=()):
                 "Yes" if user["verified"] else "No",
             ))</code></pre>
 <p>First the method reads every user. It then clears the table and adds one row per person.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _refresh_user_views(self):</code> Defines the method.</li>
 <li><code>users = fetch_all("SELECT * FROM users ORDER BY user_id")</code> Reads every column of every user in ID order. <code>*</code> means all columns.</li>
@@ -1385,7 +1385,7 @@ def fetch_one(query, params=()):
         self._set_choices(self.sl_farmer_combo, self.sl_farmer, self.farmer_choices)
         self._set_choices(self.fb_farmer_combo, self.fb_farmer, self.farmer_choices)</code></pre>
 <p>The same list of users is split into buyers and farmers, and each group becomes a dictionary from display text to ID. The display text includes the ID, so two people with the same name can still be told apart.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>buyers = [u for u in users if u["role"] == "buyer"]</code> A list comprehension: keep only the users whose role is buyer.</li>
 <li><code>farmers = [u for u in users if u["role"] == "farmer"]</code> The same filter for farmers.</li>
@@ -1409,7 +1409,7 @@ def fetch_one(query, params=()):
         }
         self._set_choices(self.match_supply_combo, self.match_supply, self.supply_choices)</code></pre>
 <p>This fills the Find Matches drop-down with every harvest, newest first, in a readable one-line form.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _refresh_supply_choices(self):</code> Defines the method.</li>
 <li><code>supplies = fetch_all("SELECT * FROM supply_listings ORDER BY listing_id DESC")</code> Reads all harvests, highest ID first, so the newest is on top.</li>
@@ -1446,7 +1446,7 @@ def fetch_one(query, params=()):
                 "Yes" if row["transport_available"] else "No",
             ))</code></pre>
 <p>This query joins two tables: each listing is combined with its buyer's row to get the name. The table is cleared and refilled.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _refresh_buyer_listings(self):</code> Defines the method.</li>
 <li><code>rows = fetch_all(</code> Runs a query and keeps the rows.</li>
@@ -1498,7 +1498,7 @@ def fetch_one(query, params=()):
                 row["status"],
             ))</code></pre>
 <p>The farmer's table works the same way: join to get the farmer's name, clear the table, and insert one row per listing.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _refresh_supply_listings(self):</code> Defines the method.</li>
 <li><code>rows = fetch_all(</code> Runs the query.</li>
@@ -1539,7 +1539,7 @@ def fetch_one(query, params=()):
             f"Buyer listings: {counts['buyers']} · Supply listings: {counts['supplies']}"
         )</code></pre>
 <p>The footer shows three counts. One query asks for all three at once using small sub-queries.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _refresh_status(self):</code> Defines the method.</li>
 <li><code>counts = fetch_one(</code> Runs a query that returns exactly one row.</li>
@@ -1579,7 +1579,7 @@ def fetch_one(query, params=()):
         self.user_verified.set(False)
         self.refresh_all()</code></pre>
 <p>This is the full pattern for an action. Read the field, validate it, insert it, confirm it, clear the form and refresh the screen.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def add_user(self):</code> Runs when the Add user button is clicked.</li>
 <li><code>name = self.user_name.get().strip()</code> Reads the name and removes extra spaces.</li>
@@ -1628,7 +1628,7 @@ def fetch_one(query, params=()):
                 messagebox.showerror("Invalid date", "Valid until must be in YYYY-MM-DD format.")
                 return</code></pre>
 <p>Before saving, the method checks that a buyer is chosen, that the numbers are valid, and that any date is real. Each check shows a message and stops, so bad data never reaches the database.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def add_buyer_listing(self):</code> Runs when Save buyer listing is clicked.</li>
 <li><code>buyer_id = self.buyer_choices.get(self.bl_buyer.get())</code> Looks up the selected text in the dictionary to get the buyer's ID. <code>.get</code> returns <code>None</code> if the text is not found, where square brackets would crash.</li>
@@ -1687,7 +1687,7 @@ def fetch_one(query, params=()):
         self.bl_transport.set(False)
         self.refresh_all()</code></pre>
 <p>Once everything is valid, the listing is inserted. Fourteen question marks match fourteen values, in the same order as the column names.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>execute(</code> Runs the insert. The result is not needed, so it is not stored.</li>
 <li><code>"""</code> Triple quotes open the SQL text, and the matching ones below close it.</li>
@@ -1768,7 +1768,7 @@ def fetch_one(query, params=()):
         self.sl_pickup.set("")
         self.refresh_all()</code></pre>
 <p>The farmer's version is shorter. It checks for a farmer and a valid volume, inserts the harvest, and clears the form.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def add_supply_listing(self):</code> Runs when Save supply listing is clicked.</li>
 <li><code>farmer_id = self.farmer_choices.get(self.sl_farmer.get())</code> Looks up the farmer's ID from the selected text.</li>
@@ -1838,7 +1838,7 @@ def fetch_one(query, params=()):
 
         self.match_cache.sort(key=lambda item: item[0], reverse=True)</code></pre>
 <p>Here the matching engine meets the screen. The method loads the chosen harvest, loads every active buyer listing, scores each pair, and sorts the results from best to worst.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def find_matches(self):</code> Runs when Find matches is clicked.</li>
 <li><code>supply_id = self.supply_choices.get(self.match_supply.get())</code> Gets the ID of the selected harvest.</li>
@@ -1891,7 +1891,7 @@ def fetch_one(query, params=()):
             "Select a row to see the full match details."
         )</code></pre>
 <p>The method clears the table and fills it with the best ten. If nothing matched, it says so in the details box and in a dialog.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>for row in self.match_tree.get_children():</code> Finds the old results.</li>
 <li><code>self.match_tree.delete(row)</code> Clears them.</li>
@@ -1944,7 +1944,7 @@ def fetch_one(query, params=()):
         ]
         self._write_detail("\n".join(lines))</code></pre>
 <p>When a row is selected, this method builds a list of lines describing the match, joins them with line breaks and writes them in the details box. Optional fields get a sensible fallback.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _show_match_detail(self, event=None):</code> Tkinter passes an event object. It is not needed, so it defaults to <code>None</code>.</li>
 <li><code>selection = self.match_tree.selection()</code> Gets the IDs of the selected rows.</li>
@@ -1980,7 +1980,7 @@ def fetch_one(query, params=()):
         self.match_detail.insert("1.0", text)
         self.match_detail.configure(state="disabled")</code></pre>
 <p>A disabled text widget cannot be changed, even by the program. So the method unlocks it, replaces the text, and locks it again.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def _write_detail(self, text):</code> A tiny helper used in three places.</li>
 <li><code>self.match_detail.configure(state="normal")</code> Unlocks the box.</li>
@@ -2015,7 +2015,7 @@ def fetch_one(query, params=()):
                 row["created_at"][:10],
             ))</code></pre>
 <p>The board shows every active offer for one commodity, grouped by municipality, with the best price first within each town.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def refresh_price_board(self):</code> Runs on start and when Refresh board is clicked.</li>
 <li><code>commodity = self.board_commodity.get()</code> Reads the chosen commodity.</li>
@@ -2080,7 +2080,7 @@ def fetch_one(query, params=()):
         else:
             self.profile_ratings.set("No farmer feedback yet.")</code></pre>
 <p>The profile combines three queries: the buyer's details, the averages of their feedback, and their open listings. Each is shown in the matching widget.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def load_profile(self):</code> Runs when Load profile is clicked.</li>
 <li><code>buyer_id = self.buyer_choices.get(self.profile_buyer.get())</code> Gets the selected buyer's ID.</li>
@@ -2133,7 +2133,7 @@ def fetch_one(query, params=()):
                 f"{listing['min_volume']:g} {listing['unit']}",
             ))</code></pre>
 <p>The last part of the profile lists the buyer's open requirements, newest first.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>listings = fetch_all(</code> Reads the buyer's listings.</li>
 <li><code>"""</code> Triple quotes open the SQL text, and the matching ones below close it.</li>
@@ -2193,7 +2193,7 @@ def fetch_one(query, params=()):
         self.load_profile()
         self._refresh_status()</code></pre>
 <p>Feedback links a farmer to a buyer. The method needs both, validates the three ratings, saves the review, and refreshes the profile so the new average appears at once.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def add_feedback(self):</code> Runs when Save feedback is clicked.</li>
 <li><code>buyer_id = self.buyer_choices.get(self.profile_buyer.get())</code> The buyer chosen at the top of the tab.</li>
@@ -2242,7 +2242,7 @@ def fetch_one(query, params=()):
 if __name__ == "__main__":
     main()</code></pre>
 <p>The last lines create the window and hand control to Tkinter. The if-guard means the program starts only when you run this file directly, and not when another file imports it.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def main():</code> A function that starts the whole program.</li>
 <li><code>init_db()</code> Makes sure the tables exist. The window does this too, so this call is harmless but repeated.</li>
@@ -2290,7 +2290,7 @@ if __name__ == "__main__":
 <footer>
 <h2>Complete source code</h2>
 <div>This program opens a desktop window, so it does not run in Pyodide, the in-browser Python. Copy or download it, then run it with Python on your computer.</div>
-<p><button type="button" id="copy">Copy code</button><button type="button" id="save">Download sibugay_buyers_gui.py</button></p>
+<p><button id="copy" type="button">Copy code</button><button id="save" type="button">Download sibugay_buyers_gui.py</button></p>
 <pre id="full"><code>import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -3304,9 +3304,9 @@ def main():
 if __name__ == "__main__":
     main()
 </code></pre>
-<div><a href="https://www.youtube.com/@PoeticBytes?sub_confirmation=1">YouTube @PoeticBytes</a> &middot; &copy; 2026 Glenn Junsay Pansensoy</div>
+<div><a href="https://www.youtube.com/@PoeticBytes?sub_confirmation=1">YouTube @PoeticBytes</a> · © 2026 Glenn Junsay Pansensoy</div>
 </footer>
-<script type="text/x-python" id="video-demo" data-source="full">
+<script data-source="full" id="video-demo" type="text/x-python">
 real_tk = tk.Tk
 tk.Tk = lambda *a, **k: SibugayBuyersApp()
 app = start(lambda root: root)

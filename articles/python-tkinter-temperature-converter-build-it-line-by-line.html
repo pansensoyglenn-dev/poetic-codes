@@ -1,19 +1,20 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Python Tkinter Temperature Converter: Build It Line by Line | Poetic Bytes</title>
-<meta name="description" content="Build a Python Tkinter app that converts Celsius, Fahrenheit and Kelvin, with input checks and clear errors, explained line by line.">
-<meta name="author" content="Glenn Junsay Pansensoy">
-<meta name="robots" content="index, follow">
-<link rel="canonical" href="https://poetic-bytes.vercel.app/python-tkinter-temperature-converter">
-<meta property="og:url" content="https://poetic-bytes.vercel.app/python-tkinter-temperature-converter.html">
-<meta property="og:site_name" content="Poetic Bytes">
-<meta name="theme-color" content="#0B121C">
-<meta property="og:type" content="article">
-<meta property="og:title" content="Python Tkinter Temperature Converter: Build It Line by Line">
-<meta property="og:description" content="Build a Python Tkinter app that converts Celsius, Fahrenheit and Kelvin, with input checks and clear errors, explained line by line.">
+<meta content="Build a Python Tkinter app that converts Celsius, Fahrenheit and Kelvin, with input checks and clear errors, explained line by line." name="description"/>
+<meta content="Glenn Junsay Pansensoy" name="author"/>
+<meta content="index, follow" name="robots"/>
+<link href="https://poetic-codes.vercel.app/articles/python-tkinter-temperature-converter-build-it-line-by-line" rel="canonical"/>
+<meta content="https://poetic-bytes.vercel.app/python-tkinter-temperature-converter.html" property="og:url"/>
+<meta content="Poetic Bytes" property="og:site_name"/>
+<meta content="#0B121C" name="theme-color"/>
+<meta content="article" property="og:type"/>
+<meta content="Python Tkinter Temperature Converter: Build It Line by Line" property="og:title"/>
+<meta content="Build a Python Tkinter app that converts Celsius, Fahrenheit and Kelvin, with input checks and clear errors, explained line by line." property="og:description"/>
 <style>
 body{background:#0B121C;color:#e6edf7;font-family:Georgia,serif;font-size:1.1rem;line-height:1.75;max-width:760px;margin:0 auto;padding:1.5rem 1rem 3rem;overflow-wrap:break-word}
 h1{line-height:1.3;color:#fff;font-size:clamp(1.5rem,6vw,2.1rem)}
@@ -33,8 +34,7 @@ th{color:#FFD966}
 button{font:600 .9rem system-ui,sans-serif;padding:.6rem 1.1rem;border-radius:999px;border:1px solid #78B9E6;background:transparent;color:#e6edf7;margin:0 .5rem .8rem 0}
 footer{margin-top:3rem;border-top:1px solid #1F4060;padding-top:1rem}
 </style>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6428799122405621"
-       crossorigin="anonymous"></script>
+<script async="" crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6428799122405621"></script>
 </head>
 <body>
 <header>
@@ -80,36 +80,36 @@ footer{margin-top:3rem;border-top:1px solid #1F4060;padding-top:1rem}
 <h2>The code, part by part</h2>
 <h2>Part 1: Getting ready</h2>
 <h3>The docstring and the imports</h3>
-<pre><code class="language-python">&quot;&quot;&quot;Temperature Converter: a small Tkinter app.
+<pre><code class="language-python">"""Temperature Converter: a small Tkinter app.
 
 Converts between Celsius, Fahrenheit and Kelvin.
 Run it with:  python temperature_converter.py
-&quot;&quot;&quot;
+"""
 
 import math
 import tkinter as tk
 from tkinter import ttk</code></pre>
 <p>Every Python file can begin with a description of itself. After that come the imports: the ready-made tools that the program borrows from the standard library.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
-<li><code>&quot;&quot;&quot;Temperature Converter: a small Tkinter app.</code> Three double quotes start a docstring, which is a text that describes the file. Python ignores it when running, but people and tools read it.</li>
+<li><code>"""Temperature Converter: a small Tkinter app.</code> Three double quotes start a docstring, which is a text that describes the file. Python ignores it when running, but people and tools read it.</li>
 <li><code>Run it with:  python temperature_converter.py</code> A reminder for the reader of the file: this is the command that starts the program.</li>
-<li><code>&quot;&quot;&quot;</code> Three more double quotes end the docstring.</li>
+<li><code>"""</code> Three more double quotes end the docstring.</li>
 <li><code>import math</code> Brings in the math module. The program uses it later to check that a number is a real, finite number.</li>
-<li><code>import tkinter as tk</code> Brings in Tkinter, Python&#x27;s built-in toolkit for windows and buttons. The short name tk saves typing.</li>
+<li><code>import tkinter as tk</code> Brings in Tkinter, Python's built-in toolkit for windows and buttons. The short name tk saves typing.</li>
 <li><code>from tkinter import ttk</code> Brings in ttk, a set of newer, nicer-looking widgets that come with Tkinter. The word widget means any element in a window, such as a button or a label.</li>
 </ul>
 </details>
 <h3>The constants</h3>
-<pre><code class="language-python">UNITS = [&quot;Celsius&quot;, &quot;Fahrenheit&quot;, &quot;Kelvin&quot;]
-SYMBOLS = {&quot;Celsius&quot;: &quot;°C&quot;, &quot;Fahrenheit&quot;: &quot;°F&quot;, &quot;Kelvin&quot;: &quot;K&quot;}
+<pre><code class="language-python">UNITS = ["Celsius", "Fahrenheit", "Kelvin"]
+SYMBOLS = {"Celsius": "°C", "Fahrenheit": "°F", "Kelvin": "K"}
 ABSOLUTE_ZERO_C = -273.15
 LARGEST_VALUE = 1_000_000_000_000</code></pre>
 <p>Constants are values that never change while the program runs. Giving them names and writing them in capital letters makes the code easier to read and easier to change.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
-<li><code>UNITS = [&quot;Celsius&quot;, &quot;Fahrenheit&quot;, &quot;Kelvin&quot;]</code> A list of the three unit names. The same list fills both drop-down menus, so the names are written only once.</li>
-<li><code>SYMBOLS = {&quot;Celsius&quot;: &quot;°C&quot;, &quot;Fahrenheit&quot;: &quot;°F&quot;, &quot;Kelvin&quot;: &quot;K&quot;}</code> A dictionary that connects each unit name to the symbol shown after the result. Kelvin has no degree sign.</li>
+<li><code>UNITS = ["Celsius", "Fahrenheit", "Kelvin"]</code> A list of the three unit names. The same list fills both drop-down menus, so the names are written only once.</li>
+<li><code>SYMBOLS = {"Celsius": "°C", "Fahrenheit": "°F", "Kelvin": "K"}</code> A dictionary that connects each unit name to the symbol shown after the result. Kelvin has no degree sign.</li>
 <li><code>ABSOLUTE_ZERO_C = -273.15</code> Absolute zero in Celsius. Nothing in the universe can be colder, so lower values are impossible. The _C at the end reminds us the unit is Celsius.</li>
 <li><code>LARGEST_VALUE = 1_000_000_000_000</code> The biggest number the program accepts, one trillion. Python lets you add underscores inside a number to make it readable.</li>
 </ul>
@@ -117,55 +117,55 @@ LARGEST_VALUE = 1_000_000_000_000</code></pre>
 <h2>Part 2: The conversion math</h2>
 <h3>Turning any unit into Celsius</h3>
 <pre><code class="language-python">def to_celsius(value, unit):
-    if unit == &quot;Celsius&quot;:
+    if unit == "Celsius":
         return value
-    if unit == &quot;Fahrenheit&quot;:
+    if unit == "Fahrenheit":
         return (value - 32) * 5 / 9
-    if unit == &quot;Kelvin&quot;:
+    if unit == "Kelvin":
         return value - 273.15
-    raise ValueError(&quot;Unknown unit: &quot; + unit)</code></pre>
+    raise ValueError("Unknown unit: " + unit)</code></pre>
 <p>The conversion works in two steps, with Celsius in the middle. This function does the first step: it takes a value in any unit and gives back Celsius.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def to_celsius(value, unit):</code> Defines a function named to_celsius. It receives a number and the name of the unit that number is in.</li>
-<li><code>if unit == &quot;Celsius&quot;:</code> The double equals sign compares two values. If the unit is already Celsius, nothing needs to change.</li>
+<li><code>if unit == "Celsius":</code> The double equals sign compares two values. If the unit is already Celsius, nothing needs to change.</li>
 <li><code>return value</code> Gives the number back unchanged. The word return ends the function and hands the answer to the caller.</li>
 <li><code>return (value - 32) * 5 / 9</code> The Fahrenheit to Celsius formula. Subtract 32, then multiply by five ninths. The brackets make Python subtract first.</li>
 <li><code>return value - 273.15</code> The Kelvin to Celsius formula. The two scales use the same size of degree, so only the zero point differs, by 273.15.</li>
-<li><code>raise ValueError(&quot;Unknown unit: &quot; + unit)</code> If the unit is none of the three, the function stops and raises an error. A normal run never gets here, but it protects the function from a typing mistake elsewhere.</li>
+<li><code>raise ValueError("Unknown unit: " + unit)</code> If the unit is none of the three, the function stops and raises an error. A normal run never gets here, but it protects the function from a typing mistake elsewhere.</li>
 </ul>
 </details>
 <h3>Turning Celsius into any unit</h3>
 <pre><code class="language-python">def from_celsius(celsius, unit):
-    if unit == &quot;Celsius&quot;:
+    if unit == "Celsius":
         return celsius
-    if unit == &quot;Fahrenheit&quot;:
+    if unit == "Fahrenheit":
         return celsius * 9 / 5 + 32
-    if unit == &quot;Kelvin&quot;:
+    if unit == "Kelvin":
         return celsius + 273.15
-    raise ValueError(&quot;Unknown unit: &quot; + unit)</code></pre>
+    raise ValueError("Unknown unit: " + unit)</code></pre>
 <p>The second step is the mirror of the first. It takes a Celsius value and turns it into the unit the person wants.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def from_celsius(celsius, unit):</code> Defines the function for the second step.</li>
 <li><code>return celsius * 9 / 5 + 32</code> The Celsius to Fahrenheit formula. Multiply by nine fifths, then add 32.</li>
 <li><code>return celsius + 273.15</code> The Celsius to Kelvin formula. Add 273.15.</li>
-<li><code>raise ValueError(&quot;Unknown unit: &quot; + unit)</code> The same protection as before, for an unknown target unit.</li>
+<li><code>raise ValueError("Unknown unit: " + unit)</code> The same protection as before, for an unknown target unit.</li>
 </ul>
 </details>
 <h3>Putting the two steps together</h3>
 <pre><code class="language-python">def convert_temperature(value, source, target):
     celsius = to_celsius(value, source)
     if round(celsius, 2) &lt; ABSOLUTE_ZERO_C:
-        raise ValueError(&quot;That is below absolute zero, the lowest possible temperature.&quot;)
+        raise ValueError("That is below absolute zero, the lowest possible temperature.")
     return round(from_celsius(celsius, target), 2) + 0.0</code></pre>
 <p>This function combines the two steps, checks that the temperature is physically possible, and rounds the answer.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def convert_temperature(value, source, target):</code> Defines the main conversion function. It needs the number, the starting unit and the target unit.</li>
 <li><code>celsius = to_celsius(value, source)</code> Step one: convert to Celsius and keep the middle value in a variable.</li>
 <li><code>if round(celsius, 2) &lt; ABSOLUTE_ZERO_C:</code> Checks whether the temperature is below absolute zero. The round to two decimals avoids false alarms from tiny floating-point errors. Computers store decimals in binary, so a sum like 0.1 + 0.2 gives 0.30000000000000004, and a temperature exactly at absolute zero could come out a hair too low.</li>
-<li><code>raise ValueError(&quot;That is below absolute zero, the lowest possible temperature.&quot;)</code> Stops with a clear message that the screen will show to the person.</li>
+<li><code>raise ValueError("That is below absolute zero, the lowest possible temperature.")</code> Stops with a clear message that the screen will show to the person.</li>
 <li><code>return round(from_celsius(celsius, target), 2) + 0.0</code> Step two and the rounding in one line. The plus 0.0 turns a negative zero, which would print as -0.0, into a plain zero.</li>
 </ul>
 </details>
@@ -174,26 +174,26 @@ LARGEST_VALUE = 1_000_000_000_000</code></pre>
 <pre><code class="language-python">def parse_number(text):
     text = text.strip()
     if not text:
-        raise ValueError(&quot;Please enter a temperature value.&quot;)
+        raise ValueError("Please enter a temperature value.")
     try:
         number = float(text)
     except ValueError:
-        raise ValueError(&quot;Please enter a valid number.&quot;) from None
+        raise ValueError("Please enter a valid number.") from None
     if not math.isfinite(number):
-        raise ValueError(&quot;Please enter a valid number.&quot;)
+        raise ValueError("Please enter a valid number.")
     if abs(number) &gt; LARGEST_VALUE:
-        raise ValueError(&quot;That number is too large.&quot;)
+        raise ValueError("That number is too large.")
     return number</code></pre>
 <p>People can type anything into a text field, so the text must be checked before it is used. This function either returns a good number or raises an error with a friendly message.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def parse_number(text):</code> Defines a function that turns typed text into a number.</li>
 <li><code>text = text.strip()</code> Removes spaces from both ends, so that a number typed with a space still works.</li>
 <li><code>if not text:</code> True when the text is empty. An empty string counts as false in Python, and not turns that into true.</li>
-<li><code>raise ValueError(&quot;Please enter a temperature value.&quot;)</code> The message for an empty field.</li>
-<li><code>number = float(text)</code> Tries to turn the text into a decimal number. Python&#x27;s float accepts forms like 12, -3.5 and 1e3.</li>
+<li><code>raise ValueError("Please enter a temperature value.")</code> The message for an empty field.</li>
+<li><code>number = float(text)</code> Tries to turn the text into a decimal number. Python's float accepts forms like 12, -3.5 and 1e3.</li>
 <li><code>except ValueError:</code> Runs when float cannot understand the text, for example abc.</li>
-<li><code>raise ValueError(&quot;Please enter a valid number.&quot;) from None</code> Raises a new error with a friendly message. The words from None hide Python&#x27;s own technical message.</li>
+<li><code>raise ValueError("Please enter a valid number.") from None</code> Raises a new error with a friendly message. The words from None hide Python's own technical message.</li>
 <li><code>if not math.isfinite(number):</code> float also accepts the words nan and inf, which stand for not a number and infinity. This check rejects both.</li>
 <li><code>if abs(number) &gt; LARGEST_VALUE:</code> abs gives the size of a number without its sign. Anything larger than one trillion is rejected, so the result can never become too big to show.</li>
 <li><code>return number</code> Gives back the checked number.</li>
@@ -202,14 +202,14 @@ LARGEST_VALUE = 1_000_000_000_000</code></pre>
 <h3>Showing the number</h3>
 <pre><code class="language-python">def format_number(number):
     if number == int(number):
-        return f&quot;{number:.1f}&quot;
+        return f"{number:.1f}"
     return str(number)</code></pre>
 <p>A small function decides how a number appears on the screen.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def format_number(number):</code> Defines the function that prepares a number for display.</li>
 <li><code>if number == int(number):</code> True when the number has no fractional part, such as 212.0. The function int cuts off the decimals.</li>
-<li><code>return f&quot;{number:.1f}&quot;</code> An f-string. The text in curly brackets is replaced by the number, and the .1f means one decimal place. So 212 is shown as 212.0.</li>
+<li><code>return f"{number:.1f}"</code> An f-string. The text in curly brackets is replaced by the number, and the .1f means one decimal place. So 212 is shown as 212.0.</li>
 <li><code>return str(number)</code> Any other number is turned into text as it is, for example 98.6 or 26.85.</li>
 </ul>
 </details>
@@ -218,24 +218,24 @@ LARGEST_VALUE = 1_000_000_000_000</code></pre>
 <pre><code class="language-python">class TemperatureConverterApp:
     def __init__(self, root):
         self.root = root
-        root.title(&quot;Temperature Converter&quot;)
+        root.title("Temperature Converter")
         root.resizable(False, False)
 
         self.value_var = tk.StringVar()
-        self.source_var = tk.StringVar(value=&quot;Celsius&quot;)
-        self.target_var = tk.StringVar(value=&quot;Fahrenheit&quot;)
+        self.source_var = tk.StringVar(value="Celsius")
+        self.target_var = tk.StringVar(value="Fahrenheit")
         self.message_var = tk.StringVar()</code></pre>
 <p>The window is built inside a class. A class groups the pieces of the window and the actions that belong to it. The first block creates the window settings and four variables that Tkinter watches.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>class TemperatureConverterApp:</code> Starts a class. A class is a blueprint, and later the program makes one window from it.</li>
 <li><code>def __init__(self, root):</code> The special method that runs automatically when the object is made. self means the object itself, and root is the main window.</li>
 <li><code>self.root = root</code> Keeps the window in the object so that other methods can use it later.</li>
-<li><code>root.title(&quot;Temperature Converter&quot;)</code> Sets the text in the title bar of the window.</li>
+<li><code>root.title("Temperature Converter")</code> Sets the text in the title bar of the window.</li>
 <li><code>root.resizable(False, False)</code> Stops the person from changing the window size sideways or up and down. The layout was designed for one size.</li>
 <li><code>self.value_var = tk.StringVar()</code> A StringVar is a special variable that connects to a widget. When the person types in the field, the variable changes, and when the program changes the variable, the field changes.</li>
-<li><code>self.source_var = tk.StringVar(value=&quot;Celsius&quot;)</code> The variable behind the From drop-down, with Celsius as its starting value.</li>
-<li><code>self.target_var = tk.StringVar(value=&quot;Fahrenheit&quot;)</code> The variable behind the To drop-down, starting with Fahrenheit.</li>
+<li><code>self.source_var = tk.StringVar(value="Celsius")</code> The variable behind the From drop-down, with Celsius as its starting value.</li>
+<li><code>self.target_var = tk.StringVar(value="Fahrenheit")</code> The variable behind the To drop-down, starting with Fahrenheit.</li>
 <li><code>self.message_var = tk.StringVar()</code> The text of the message area, starting empty.</li>
 </ul>
 </details>
@@ -243,55 +243,55 @@ LARGEST_VALUE = 1_000_000_000_000</code></pre>
 <pre><code class="language-python">        frame = ttk.Frame(root, padding=20)
         frame.grid(row=0, column=0)
 
-        ttk.Label(frame, text=&quot;Temperature&quot;).grid(row=0, column=0, sticky=&quot;w&quot;)
+        ttk.Label(frame, text="Temperature").grid(row=0, column=0, sticky="w")
         self.entry = ttk.Entry(frame, textvariable=self.value_var, width=30)
         self.entry.grid(row=1, column=0, pady=(2, 10))</code></pre>
 <p>A frame is a container that holds the other widgets. The grid layout places each widget in a row and a column, a bit like cells in a table.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>frame = ttk.Frame(root, padding=20)</code> Creates a frame inside the window with 20 pixels of space around its content.</li>
 <li><code>frame.grid(row=0, column=0)</code> Places the frame in the first row and the first column of the window.</li>
-<li><code>ttk.Label(frame, text=&quot;Temperature&quot;).grid(row=0, column=0, sticky=&quot;w&quot;)</code> A label is a piece of fixed text. The sticky w option pushes it to the west, which means the left side, of its cell.</li>
+<li><code>ttk.Label(frame, text="Temperature").grid(row=0, column=0, sticky="w")</code> A label is a piece of fixed text. The sticky w option pushes it to the west, which means the left side, of its cell.</li>
 <li><code>self.entry = ttk.Entry(frame, textvariable=self.value_var, width=30)</code> An entry is a one-line text box. The textvariable option connects it to value_var. The width is measured in characters.</li>
 <li><code>self.entry.grid(row=1, column=0, pady=(2, 10))</code> Places the entry in the second row. The pady pair gives 2 pixels of space above it and 10 pixels below.</li>
 </ul>
 </details>
 <h3>The two drop-down lists</h3>
-<pre><code class="language-python">        ttk.Label(frame, text=&quot;From&quot;).grid(row=2, column=0, sticky=&quot;w&quot;)
+<pre><code class="language-python">        ttk.Label(frame, text="From").grid(row=2, column=0, sticky="w")
         ttk.Combobox(frame, textvariable=self.source_var, values=UNITS,
-                     state=&quot;readonly&quot;, width=28).grid(row=3, column=0, pady=(2, 10))
+                     state="readonly", width=28).grid(row=3, column=0, pady=(2, 10))
 
-        ttk.Label(frame, text=&quot;To&quot;).grid(row=4, column=0, sticky=&quot;w&quot;)
+        ttk.Label(frame, text="To").grid(row=4, column=0, sticky="w")
         ttk.Combobox(frame, textvariable=self.target_var, values=UNITS,
-                     state=&quot;readonly&quot;, width=28).grid(row=5, column=0, pady=(2, 10))</code></pre>
+                     state="readonly", width=28).grid(row=5, column=0, pady=(2, 10))</code></pre>
 <p>Two read-only drop-down lists, called comboboxes, let the person choose the units. They are built in the same way, with different variables.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
-<li><code>ttk.Label(frame, text=&quot;From&quot;)</code> The label above the first list.</li>
+<li><code>ttk.Label(frame, text="From")</code> The label above the first list.</li>
 <li><code>ttk.Combobox(frame, textvariable=self.source_var, values=UNITS,</code> A combobox is a drop-down list. The values option gives the choices, which come from the UNITS list, and the textvariable keeps the chosen unit.</li>
-<li><code>state=&quot;readonly&quot;, width=28)</code> Readonly means the person can pick from the list but cannot type anything else. This removes a whole kind of mistake, because the unit is always valid.</li>
+<li><code>state="readonly", width=28)</code> Readonly means the person can pick from the list but cannot type anything else. This removes a whole kind of mistake, because the unit is always valid.</li>
 <li><code>.grid(row=3, column=0, pady=(2, 10))</code> Places the list under its label. Because grid is called on the combobox directly, the program does not need to keep a name for it.</li>
-<li><code>ttk.Label(frame, text=&quot;To&quot;)</code> The label above the second list.</li>
+<li><code>ttk.Label(frame, text="To")</code> The label above the second list.</li>
 <li><code>textvariable=self.target_var</code> The second list is connected to the target variable.</li>
 </ul>
 </details>
 <h3>The button, the message area and the keyboard</h3>
-<pre><code class="language-python">        ttk.Button(frame, text=&quot;Convert&quot;, command=self.convert).grid(
-            row=6, column=0, pady=(10, 10), sticky=&quot;ew&quot;)
+<pre><code class="language-python">        ttk.Button(frame, text="Convert", command=self.convert).grid(
+            row=6, column=0, pady=(10, 10), sticky="ew")
 
         self.message = tk.Label(frame, textvariable=self.message_var, width=34, pady=8)
-        self.message.grid(row=7, column=0, sticky=&quot;ew&quot;)
+        self.message.grid(row=7, column=0, sticky="ew")
 
-        root.bind(&quot;&lt;Return&gt;&quot;, lambda event: self.convert())
+        root.bind("&lt;Return&gt;", lambda event: self.convert())
         self.entry.focus()</code></pre>
 <p>The last part of the window is the Convert button, the colored message area and a shortcut that lets the person press Enter instead of clicking.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
-<li><code>ttk.Button(frame, text=&quot;Convert&quot;, command=self.convert)</code> A button. The command option names the method to run when the button is pressed. There are no brackets after self.convert, because we are handing over the method, not running it now.</li>
-<li><code>row=6, column=0, pady=(10, 10), sticky=&quot;ew&quot;)</code> The sticky ew option stretches the button from the east side to the west side, so it fills the width.</li>
+<li><code>ttk.Button(frame, text="Convert", command=self.convert)</code> A button. The command option names the method to run when the button is pressed. There are no brackets after self.convert, because we are handing over the method, not running it now.</li>
+<li><code>row=6, column=0, pady=(10, 10), sticky="ew")</code> The sticky ew option stretches the button from the east side to the west side, so it fills the width.</li>
 <li><code>self.message = tk.Label(frame, textvariable=self.message_var, width=34, pady=8)</code> A plain Tk label is used here, not a ttk label, because it is easy to change its colors. It shows whatever text is in message_var.</li>
-<li><code>self.message.grid(row=7, column=0, sticky=&quot;ew&quot;)</code> Places the message area under the button, stretched to the full width.</li>
-<li><code>root.bind(&quot;&lt;Return&gt;&quot;, lambda event: self.convert())</code> Binds the Enter key to the convert method. The lambda is a tiny function that ignores the key event it receives and calls convert.</li>
+<li><code>self.message.grid(row=7, column=0, sticky="ew")</code> Places the message area under the button, stretched to the full width.</li>
+<li><code>root.bind("&lt;Return&gt;", lambda event: self.convert())</code> Binds the Enter key to the convert method. The lambda is a tiny function that ignores the key event it receives and calls convert.</li>
 <li><code>self.entry.focus()</code> Puts the cursor in the temperature field, so the person can start typing straight away.</li>
 </ul>
 </details>
@@ -305,9 +305,9 @@ LARGEST_VALUE = 1_000_000_000_000</code></pre>
             self.show(str(error), ok=False)
             return
         symbol = SYMBOLS[self.target_var.get()]
-        self.show(&quot;Result: &quot; + format_number(result) + &quot; &quot; + symbol, ok=True)</code></pre>
+        self.show("Result: " + format_number(result) + " " + symbol, ok=True)</code></pre>
 <p>This method is the heart of the program. It reads the three inputs, converts, and then shows either an answer or an error.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def convert(self):</code> Defines the method that the button and the Enter key call.</li>
 <li><code>try:</code> Starts a block where errors are expected and will be handled.</li>
@@ -317,25 +317,25 @@ LARGEST_VALUE = 1_000_000_000_000</code></pre>
 <li><code>self.show(str(error), ok=False)</code> Shows the error message in the red style. Turning the error into text with str gives the friendly message that was written when it was raised.</li>
 <li><code>return</code> Leaves the method here, so the success lines below are skipped.</li>
 <li><code>symbol = SYMBOLS[self.target_var.get()]</code> Looks up the symbol of the target unit in the dictionary, for example °F.</li>
-<li><code>self.show(&quot;Result: &quot; + format_number(result) + &quot; &quot; + symbol, ok=True)</code> Builds the answer text, such as Result: 212.0 °F, and shows it in the green style.</li>
+<li><code>self.show("Result: " + format_number(result) + " " + symbol, ok=True)</code> Builds the answer text, such as Result: 212.0 °F, and shows it in the green style.</li>
 </ul>
 </details>
 <h3>The show method</h3>
 <pre><code class="language-python">    def show(self, text, ok):
         self.message_var.set(text)
         if ok:
-            self.message.config(fg=&quot;#065f46&quot;, bg=&quot;#ecfdf5&quot;)
+            self.message.config(fg="#065f46", bg="#ecfdf5")
         else:
-            self.message.config(fg=&quot;#991b1b&quot;, bg=&quot;#fef2f2&quot;)</code></pre>
+            self.message.config(fg="#991b1b", bg="#fef2f2")</code></pre>
 <p>One small method controls the message area, so the colors and the text are always changed together.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def show(self, text, ok):</code> Defines the method. The ok flag tells it whether the message is good news or bad news.</li>
 <li><code>self.message_var.set(text)</code> Puts the new text into the message variable. The label updates by itself because it is connected to that variable.</li>
 <li><code>if ok:</code> True for a normal result.</li>
-<li><code>self.message.config(fg=&quot;#065f46&quot;, bg=&quot;#ecfdf5&quot;)</code> Dark green text on a pale green background. The fg option is the foreground, which is the text color, and bg is the background.</li>
+<li><code>self.message.config(fg="#065f46", bg="#ecfdf5")</code> Dark green text on a pale green background. The fg option is the foreground, which is the text color, and bg is the background.</li>
 <li><code>else:</code> Used for an error.</li>
-<li><code>self.message.config(fg=&quot;#991b1b&quot;, bg=&quot;#fef2f2&quot;)</code> Dark red text on a pale red background.</li>
+<li><code>self.message.config(fg="#991b1b", bg="#fef2f2")</code> Dark red text on a pale red background.</li>
 </ul>
 </details>
 <h2>Part 6: Starting the program</h2>
@@ -346,16 +346,16 @@ LARGEST_VALUE = 1_000_000_000_000</code></pre>
     root.mainloop()
 
 
-if __name__ == &quot;__main__&quot;:
+if __name__ == "__main__":
     main()</code></pre>
 <p>The last lines create the real window and keep it open until the person closes it.</p>
-<details class="line-notes" open><summary>Line by line</summary>
+<details class="line-notes" open=""><summary>Line by line</summary>
 <ul>
 <li><code>def main():</code> Defines a function that starts the program.</li>
 <li><code>root = tk.Tk()</code> Creates the main window.</li>
 <li><code>TemperatureConverterApp(root)</code> Makes one object from the class, which builds all the widgets inside the window. The object is not stored, because nothing else needs it.</li>
 <li><code>root.mainloop()</code> Starts the event loop. The program now waits for clicks and key presses and runs the right method for each, until the window is closed.</li>
-<li><code>if __name__ == &quot;__main__&quot;:</code> True only when the file is run directly, not when another file imports it. This lets the functions be reused, and tested, without opening a window.</li>
+<li><code>if __name__ == "__main__":</code> True only when the file is run directly, not when another file imports it. This lets the functions be reused, and tested, without opening a window.</li>
 <li><code>main()</code> Starts the program.</li>
 </ul>
 </details>
@@ -415,104 +415,104 @@ if __name__ == &quot;__main__&quot;:
 <footer>
 <h2>Complete source code</h2>
 <div>This program opens a desktop window, so it does not run in Pyodide, the in-browser Python. Copy or download it, then run it with Python on your computer.</div>
-<p><button type="button" id="copy">Copy code</button><button type="button" id="save">Download temperature_converter.py</button></p>
-<pre id="full"><code>&quot;&quot;&quot;Temperature Converter: a small Tkinter app.
+<p><button id="copy" type="button">Copy code</button><button id="save" type="button">Download temperature_converter.py</button></p>
+<pre id="full"><code>"""Temperature Converter: a small Tkinter app.
 
 Converts between Celsius, Fahrenheit and Kelvin.
 Run it with:  python temperature_converter.py
-&quot;&quot;&quot;
+"""
 
 import math
 import tkinter as tk
 from tkinter import ttk
 
-UNITS = [&quot;Celsius&quot;, &quot;Fahrenheit&quot;, &quot;Kelvin&quot;]
-SYMBOLS = {&quot;Celsius&quot;: &quot;°C&quot;, &quot;Fahrenheit&quot;: &quot;°F&quot;, &quot;Kelvin&quot;: &quot;K&quot;}
+UNITS = ["Celsius", "Fahrenheit", "Kelvin"]
+SYMBOLS = {"Celsius": "°C", "Fahrenheit": "°F", "Kelvin": "K"}
 ABSOLUTE_ZERO_C = -273.15
 LARGEST_VALUE = 1_000_000_000_000
 
 
 def to_celsius(value, unit):
-    if unit == &quot;Celsius&quot;:
+    if unit == "Celsius":
         return value
-    if unit == &quot;Fahrenheit&quot;:
+    if unit == "Fahrenheit":
         return (value - 32) * 5 / 9
-    if unit == &quot;Kelvin&quot;:
+    if unit == "Kelvin":
         return value - 273.15
-    raise ValueError(&quot;Unknown unit: &quot; + unit)
+    raise ValueError("Unknown unit: " + unit)
 
 
 def from_celsius(celsius, unit):
-    if unit == &quot;Celsius&quot;:
+    if unit == "Celsius":
         return celsius
-    if unit == &quot;Fahrenheit&quot;:
+    if unit == "Fahrenheit":
         return celsius * 9 / 5 + 32
-    if unit == &quot;Kelvin&quot;:
+    if unit == "Kelvin":
         return celsius + 273.15
-    raise ValueError(&quot;Unknown unit: &quot; + unit)
+    raise ValueError("Unknown unit: " + unit)
 
 
 def convert_temperature(value, source, target):
     celsius = to_celsius(value, source)
     if round(celsius, 2) &lt; ABSOLUTE_ZERO_C:
-        raise ValueError(&quot;That is below absolute zero, the lowest possible temperature.&quot;)
+        raise ValueError("That is below absolute zero, the lowest possible temperature.")
     return round(from_celsius(celsius, target), 2) + 0.0
 
 
 def parse_number(text):
     text = text.strip()
     if not text:
-        raise ValueError(&quot;Please enter a temperature value.&quot;)
+        raise ValueError("Please enter a temperature value.")
     try:
         number = float(text)
     except ValueError:
-        raise ValueError(&quot;Please enter a valid number.&quot;) from None
+        raise ValueError("Please enter a valid number.") from None
     if not math.isfinite(number):
-        raise ValueError(&quot;Please enter a valid number.&quot;)
+        raise ValueError("Please enter a valid number.")
     if abs(number) &gt; LARGEST_VALUE:
-        raise ValueError(&quot;That number is too large.&quot;)
+        raise ValueError("That number is too large.")
     return number
 
 
 def format_number(number):
     if number == int(number):
-        return f&quot;{number:.1f}&quot;
+        return f"{number:.1f}"
     return str(number)
 
 
 class TemperatureConverterApp:
     def __init__(self, root):
         self.root = root
-        root.title(&quot;Temperature Converter&quot;)
+        root.title("Temperature Converter")
         root.resizable(False, False)
 
         self.value_var = tk.StringVar()
-        self.source_var = tk.StringVar(value=&quot;Celsius&quot;)
-        self.target_var = tk.StringVar(value=&quot;Fahrenheit&quot;)
+        self.source_var = tk.StringVar(value="Celsius")
+        self.target_var = tk.StringVar(value="Fahrenheit")
         self.message_var = tk.StringVar()
 
         frame = ttk.Frame(root, padding=20)
         frame.grid(row=0, column=0)
 
-        ttk.Label(frame, text=&quot;Temperature&quot;).grid(row=0, column=0, sticky=&quot;w&quot;)
+        ttk.Label(frame, text="Temperature").grid(row=0, column=0, sticky="w")
         self.entry = ttk.Entry(frame, textvariable=self.value_var, width=30)
         self.entry.grid(row=1, column=0, pady=(2, 10))
 
-        ttk.Label(frame, text=&quot;From&quot;).grid(row=2, column=0, sticky=&quot;w&quot;)
+        ttk.Label(frame, text="From").grid(row=2, column=0, sticky="w")
         ttk.Combobox(frame, textvariable=self.source_var, values=UNITS,
-                     state=&quot;readonly&quot;, width=28).grid(row=3, column=0, pady=(2, 10))
+                     state="readonly", width=28).grid(row=3, column=0, pady=(2, 10))
 
-        ttk.Label(frame, text=&quot;To&quot;).grid(row=4, column=0, sticky=&quot;w&quot;)
+        ttk.Label(frame, text="To").grid(row=4, column=0, sticky="w")
         ttk.Combobox(frame, textvariable=self.target_var, values=UNITS,
-                     state=&quot;readonly&quot;, width=28).grid(row=5, column=0, pady=(2, 10))
+                     state="readonly", width=28).grid(row=5, column=0, pady=(2, 10))
 
-        ttk.Button(frame, text=&quot;Convert&quot;, command=self.convert).grid(
-            row=6, column=0, pady=(10, 10), sticky=&quot;ew&quot;)
+        ttk.Button(frame, text="Convert", command=self.convert).grid(
+            row=6, column=0, pady=(10, 10), sticky="ew")
 
         self.message = tk.Label(frame, textvariable=self.message_var, width=34, pady=8)
-        self.message.grid(row=7, column=0, sticky=&quot;ew&quot;)
+        self.message.grid(row=7, column=0, sticky="ew")
 
-        root.bind(&quot;&lt;Return&gt;&quot;, lambda event: self.convert())
+        root.bind("&lt;Return&gt;", lambda event: self.convert())
         self.entry.focus()
 
     def convert(self):
@@ -523,14 +523,14 @@ class TemperatureConverterApp:
             self.show(str(error), ok=False)
             return
         symbol = SYMBOLS[self.target_var.get()]
-        self.show(&quot;Result: &quot; + format_number(result) + &quot; &quot; + symbol, ok=True)
+        self.show("Result: " + format_number(result) + " " + symbol, ok=True)
 
     def show(self, text, ok):
         self.message_var.set(text)
         if ok:
-            self.message.config(fg=&quot;#065f46&quot;, bg=&quot;#ecfdf5&quot;)
+            self.message.config(fg="#065f46", bg="#ecfdf5")
         else:
-            self.message.config(fg=&quot;#991b1b&quot;, bg=&quot;#fef2f2&quot;)
+            self.message.config(fg="#991b1b", bg="#fef2f2")
 
 
 def main():
@@ -539,12 +539,12 @@ def main():
     root.mainloop()
 
 
-if __name__ == &quot;__main__&quot;:
+if __name__ == "__main__":
     main()
 </code></pre>
-<div><a href="https://www.youtube.com/@PoeticBytes?sub_confirmation=1">YouTube @PoeticBytes</a> &middot; &copy; 2026 Glenn Junsay Pansensoy</div>
+<div><a href="https://www.youtube.com/@PoeticBytes?sub_confirmation=1">YouTube @PoeticBytes</a> · © 2026 Glenn Junsay Pansensoy</div>
 </footer>
-<script type="text/x-python" id="video-demo" data-source="full">
+<script data-source="full" id="video-demo" type="text/x-python">
 app = start(lambda root: TemperatureConverterApp(root))
 pump(0.5)
 say("Here is the finished program. It is a small window with a number field, two drop-down lists, a Convert button, and a message area at the bottom. It starts with Celsius to Fahrenheit already chosen.")

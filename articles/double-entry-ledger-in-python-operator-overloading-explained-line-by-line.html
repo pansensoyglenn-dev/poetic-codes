@@ -1,22 +1,23 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Double-Entry Ledger in Python: Operator Overloading Explained Line by Line – Poetic Bytes</title>
-<meta name="description" content="Build a balanced Python double-entry ledger using operator overloading and dunder methods.">
-<meta name="keywords" content="Programming, essay, poetic bytes, glenn pansensoy">
-<meta name="author" content="Glenn Junsay Pansensoy">
-<meta name="robots" content="index, follow">
-<meta property="og:title" content="Double-Entry Ledger in Python: Operator Overloading Explained Line by Line">
-<meta property="og:description" content="Build a balanced Python double-entry ledger using operator overloading and dunder methods.">
-<meta property="og:type" content="article">
-<meta property="og:url" content="https://poetic-codes.pages.dev/articles/double-entry-ledger-in-python-operator-overloading-explained-line-by-line.html">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Double-Entry Ledger in Python: Operator Overloading Explained Line by Line">
-<meta name="twitter:description" content="Build a balanced Python double-entry ledger using operator overloading and dunder methods.">
-<link rel="canonical" href="https://poetic-codes.pages.dev/articles/double-entry-ledger-in-python-operator-overloading-explained-line-by-line">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Crimson+Pro:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<meta content="Build a balanced Python double-entry ledger using operator overloading and dunder methods." name="description"/>
+<meta content="Programming, essay, poetic bytes, glenn pansensoy" name="keywords"/>
+<meta content="Glenn Junsay Pansensoy" name="author"/>
+<meta content="index, follow" name="robots"/>
+<meta content="Double-Entry Ledger in Python: Operator Overloading Explained Line by Line" property="og:title"/>
+<meta content="Build a balanced Python double-entry ledger using operator overloading and dunder methods." property="og:description"/>
+<meta content="article" property="og:type"/>
+<meta content="https://poetic-codes.pages.dev/articles/double-entry-ledger-in-python-operator-overloading-explained-line-by-line.html" property="og:url"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="Double-Entry Ledger in Python: Operator Overloading Explained Line by Line" name="twitter:title"/>
+<meta content="Build a balanced Python double-entry ledger using operator overloading and dunder methods." name="twitter:description"/>
+<link href="https://poetic-codes.vercel.app/articles/double-entry-ledger-in-python-operator-overloading-explained-line-by-line" rel="canonical"/>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&amp;family=Crimson+Pro:ital,wght@0,400;1,400&amp;display=swap" rel="stylesheet"/>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Article","headline":"Double-Entry Ledger in Python: Operator Overloading Explained Line by Line","author":{"@type":"Person","name":"Glenn Junsay Pansensoy"},"datePublished":"2026-10-28T00:06:09.770Z","description":"Build a balanced Python double-entry ledger using operator overloading and dunder methods.","articleSection":"Programming"}
 </script>
@@ -30,88 +31,89 @@ video{max-width:100%;border-radius:12px;}
 iframe{max-width:100%;border-radius:12px;}
 footer{margin-top:3rem;padding-top:1.5rem;border-top:1px solid #253649;font-size:0.72rem;color:#667fa3;text-align:center;font-family:monospace;line-height:2;}
 </style>
-<meta name="google-adsense-account" content="ca-pub-6428799122405621">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6428799122405621" crossorigin="anonymous"></script>
+<meta content="ca-pub-6428799122405621" name="google-adsense-account"/>
+<script async="" crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6428799122405621"></script>
 </head>
 <body>
 <article>
 <h1>Double-Entry Ledger in Python: Operator Overloading Explained Line by Line</h1>
 <div class="meta">Glenn Junsay Pansensoy · Programming · October 28, 2026</div>
-<style>.post-body, .post-body *, .post-body p, .post-body li, .post-body blockquote, .post-body span, .post-body div { color: #2a1a0f !important; }.post-body h1, .post-body h2, .post-body h3, .post-body h4 { color: #1a0f08 !important; }.post-body a { color: #7a3e1a !important; }.post-body em, .post-body i { color: #5a4a3a !important; }.pc-article, .pc-article p, .pc-article div, .pc-article li, .pc-article blockquote { text-align: justify !important; text-justify: inter-word; hyphens: auto; }.pc-article p { line-height: 1.85 !important; margin-bottom: 1.4rem !important; }.pc-article h1, .pc-article h2, .pc-article h3, .pc-article h4 { text-align: left !important; }</style><div style="font-family:Georgia,serif;max-width:100%;margin:0 auto;line-height:1.85;color:#2a1a0f !important;background:#ffffff;padding:1rem 0;"><div style="background:linear-gradient(135deg,rgba(139,94,52,0.12),rgba(139,94,52,0.04));border-left:4px solid #8B5E34;padding:1.2rem 1.4rem;margin-bottom:2rem;border-radius:0 10px 10px 0;"><p style="margin:0 0 0.5rem;font-size:0.92rem;color:#5a4a3a;font-style:italic;text-align:justify;">Build a balanced Python double-entry ledger using operator overloading and dunder methods.</p><div style="font-size:0.72rem;color:#8a7563;margin-top:0.4rem;">Written by <strong>Glenn Junsay Pansensoy</strong> &nbsp;·&nbsp; Programming &nbsp;·&nbsp; 116 min read</div></div><div class="pc-article" style="font-size:1rem;line-height:1.85;color:#2a1a0f;text-align:justify;"><!DOCTYPE html>
-<section class="hero" aria-label="Double-Entry Ledger">
-            <div class="page-col">
-                <div class="hero-tag"><span class="live-dot"></span> Live Project · Operator Overloading</div>
-                <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;" class="lead">
+<style>.post-body, .post-body *, .post-body p, .post-body li, .post-body blockquote, .post-body span, .post-body div { color: #2a1a0f !important; }.post-body h1, .post-body h2, .post-body h3, .post-body h4 { color: #1a0f08 !important; }.post-body a { color: #7a3e1a !important; }.post-body em, .post-body i { color: #5a4a3a !important; }.pc-article, .pc-article p, .pc-article div, .pc-article li, .pc-article blockquote { text-align: justify !important; text-justify: inter-word; hyphens: auto; }.pc-article p { line-height: 1.85 !important; margin-bottom: 1.4rem !important; }.pc-article h1, .pc-article h2, .pc-article h3, .pc-article h4 { text-align: left !important; }</style><div style="font-family:Georgia,serif;max-width:100%;margin:0 auto;line-height:1.85;color:#2a1a0f !important;background:#ffffff;padding:1rem 0;"><div style="background:linear-gradient(135deg,rgba(139,94,52,0.12),rgba(139,94,52,0.04));border-left:4px solid #8B5E34;padding:1.2rem 1.4rem;margin-bottom:2rem;border-radius:0 10px 10px 0;"><p style="margin:0 0 0.5rem;font-size:0.92rem;color:#5a4a3a;font-style:italic;text-align:justify;">Build a balanced Python double-entry ledger using operator overloading and dunder methods.</p><div style="font-size:0.72rem;color:#8a7563;margin-top:0.4rem;">Written by <strong>Glenn Junsay Pansensoy</strong>  ·  Programming  ·  116 min read</div></div><div class="pc-article" style="font-size:1rem;line-height:1.85;color:#2a1a0f;text-align:justify;"><!DOCTYPE html>
+
+<section aria-label="Double-Entry Ledger" class="hero">
+<div class="page-col">
+<div class="hero-tag"><span class="live-dot"></span> Live Project · Operator Overloading</div>
+<p class="lead" style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">
                     Every journal entry is a <code>Debit</code> or a <code>Credit</code> object that knows how to negate, add, compare and hash itself.
                     Balance the books with one expression: <code>sum(entries) == 0</code>.
                     No helper functions, no <code>.total()</code> — just operators.
                 </p>
-<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;" class="lead" style="margin-top:-0.6rem;">
+<p class="lead" style="margin-top:-0.6rem;">
                     This live project is the <strong>operator overloading</strong> entry in the Polymorphism series.
                     It uses <code>__neg__</code>, <code>__add__</code>, <code>__eq__</code>, <code>__hash__</code> and <code>__repr__</code>
                     so that ordinary Python arithmetic drives a real accounting model.
                 </p>
-                <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1.3rem;">
-                    <span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">📅 Updated October 27, 2026</span>
-                    <span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">⏱ ~2 hours with exercises</span>
-                    <span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">🎓 Beginner → Intermediate</span>
-                    <span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">🐍 Python 3.11+</span>
-                    <span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">🧪 19 runnable programs</span>
-                    <span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">🔍 580+ lines explained</span>
-                    <span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">❓ 12-question quiz</span>
+<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1.3rem;">
+<span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">📅 Updated October 27, 2026</span>
+<span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">⏱ ~2 hours with exercises</span>
+<span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">🎓 Beginner → Intermediate</span>
+<span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">🐍 Python 3.11+</span>
+<span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">🧪 19 runnable programs</span>
+<span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">🔍 580+ lines explained</span>
+<span style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.28rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);">❓ 12-question quiz</span>
+</div>
+<div style="margin-top:1.5rem;display:flex;gap:.6rem;flex-wrap:wrap;">
+<a class="btn btn-home" href="index"><i class="fas fa-home"></i> Back to Home</a>
+<a class="btn btn-primary" href="#demo"><i class="fas fa-play"></i> Try the Ledger</a>
+<a class="btn btn-outline" href="#playground"><i class="fas fa-terminal"></i> Open Playground</a>
+<i class="fas fa-layer-group"></i> Polymorphism Guide
                 </div>
-                <div style="margin-top:1.5rem;display:flex;gap:.6rem;flex-wrap:wrap;">
-                    <a href="index" class="btn btn-home"><i class="fas fa-home"></i> Back to Home</a>
-                    <a href="#demo" class="btn btn-primary"><i class="fas fa-play"></i> Try the Ledger</a>
-                    <a href="#playground" class="btn btn-outline"><i class="fas fa-terminal"></i> Open Playground</a>
-                    <i class="fas fa-layer-group"></i> Polymorphism Guide
-                </div>
-                <div class="goal-grid">
-                    <div class="goal">
-                        <h3>🎯 By the end you can&hellip;</h3>
-                        <ul>
-                            <li>Explain debits, credits and why books balance</li>
-                            <li>Read every line of the ledger program</li>
-                            <li>Write <code>__add__</code>, <code>__neg__</code>, <code>__eq__</code>, <code>__hash__</code> correctly</li>
-                            <li>Use <code>Decimal</code> and frozen dataclasses for money</li>
-                            <li>Debug the <code>sum()</code> seed problem</li>
-                            <li>Test operators with <code>unittest</code></li>
-                        </ul>
-                    </div>
-                    <div class="goal">
-                        <h3>📋 You should already know</h3>
-                        <ul>
-                            <li>Functions, lists and dictionaries</li>
-                            <li>What a class and a method are (roughly)</li>
-                        </ul>
-                        <p style="margin-top:.5rem;font-size:.7rem;">Dataclasses, <code>Decimal</code> and operator methods are taught in the <a href="#primer" style="color:var(--blue-lt);">primer</a>; accounting is taught in <a href="#intro" style="color:var(--blue-lt);">section 01</a>.</p>
-                    </div>
-                </div>
-                <div class="roadmap" aria-label="Lesson roadmap">
-                    <a class="road" data-sec="intro" href="#intro"><div class="n">01</div><div class="t">Understand</div><div class="d">Accounting &amp; the idea</div></a>
-                    <a class="road" data-sec="primer" href="#primer"><div class="n">02</div><div class="t">Warm up</div><div class="d">Dataclass, Decimal, operators</div></a>
-                    <a class="road" data-sec="demo" href="#demo"><div class="n">03</div><div class="t">Play</div><div class="d">The live ledger</div></a>
-                    <a class="road" data-sec="code" href="#code"><div class="n">04</div><div class="t">Read</div><div class="d">Full code, line by line</div></a>
-                    <a class="road" data-sec="dunders" href="#dunders"><div class="n">05</div><div class="t">Go deeper</div><div class="d">Every operator in action</div></a>
-                    <a class="road" data-sec="balance" href="#balance"><div class="n">06</div><div class="t">Prove</div><div class="d">Why it always balances</div></a>
-                    <a class="road" data-sec="mistakes" href="#mistakes"><div class="n">07</div><div class="t">Break it</div><div class="d">Four mistakes + decoder</div></a>
-                    <a class="road" data-sec="playground" href="#playground"><div class="n">08</div><div class="t">Experiment</div><div class="d">Your own Python</div></a>
-                    <a class="road" data-sec="challenges" href="#challenges"><div class="n">09</div><div class="t">Extend</div><div class="d">4 challenges + tests</div></a>
-                    <a class="road" data-sec="quiz" href="#quiz"><div class="n">10</div><div class="t">Prove it</div><div class="d">12-question quiz</div></a>
-                </div>
-                <div class="progress-card" aria-label="Your progress">
-                    <div class="pc-top"><span>📈 Your progress (saved in this browser)</span><span id="pcCount">0 / 10 sections complete</span></div>
-                    <div class="pc-bar"><div id="pcFill"></div></div>
-                </div>
-            </div>
-        </section>
-        <section id="intro" aria-labelledby="h-intro">
-            <div class="page-col">
-                <div class="section-label">01 — The Idea</div>
-                <h2 id="h-intro">What Is a Double-Entry Ledger?</h2>
-                <div class="curriculum-desc">
-                    <h2>📒 Every Entry Has Two Sides</h2>
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">
+<div class="goal-grid">
+<div class="goal">
+<h3>🎯 By the end you can…</h3>
+<ul>
+<li>Explain debits, credits and why books balance</li>
+<li>Read every line of the ledger program</li>
+<li>Write <code>__add__</code>, <code>__neg__</code>, <code>__eq__</code>, <code>__hash__</code> correctly</li>
+<li>Use <code>Decimal</code> and frozen dataclasses for money</li>
+<li>Debug the <code>sum()</code> seed problem</li>
+<li>Test operators with <code>unittest</code></li>
+</ul>
+</div>
+<div class="goal">
+<h3>📋 You should already know</h3>
+<ul>
+<li>Functions, lists and dictionaries</li>
+<li>What a class and a method are (roughly)</li>
+</ul>
+<p style="margin-top:.5rem;font-size:.7rem;">Dataclasses, <code>Decimal</code> and operator methods are taught in the <a href="#primer" style="color:var(--blue-lt);">primer</a>; accounting is taught in <a href="#intro" style="color:var(--blue-lt);">section 01</a>.</p>
+</div>
+</div>
+<div aria-label="Lesson roadmap" class="roadmap">
+<a class="road" data-sec="intro" href="#intro"><div class="n">01</div><div class="t">Understand</div><div class="d">Accounting &amp; the idea</div></a>
+<a class="road" data-sec="primer" href="#primer"><div class="n">02</div><div class="t">Warm up</div><div class="d">Dataclass, Decimal, operators</div></a>
+<a class="road" data-sec="demo" href="#demo"><div class="n">03</div><div class="t">Play</div><div class="d">The live ledger</div></a>
+<a class="road" data-sec="code" href="#code"><div class="n">04</div><div class="t">Read</div><div class="d">Full code, line by line</div></a>
+<a class="road" data-sec="dunders" href="#dunders"><div class="n">05</div><div class="t">Go deeper</div><div class="d">Every operator in action</div></a>
+<a class="road" data-sec="balance" href="#balance"><div class="n">06</div><div class="t">Prove</div><div class="d">Why it always balances</div></a>
+<a class="road" data-sec="mistakes" href="#mistakes"><div class="n">07</div><div class="t">Break it</div><div class="d">Four mistakes + decoder</div></a>
+<a class="road" data-sec="playground" href="#playground"><div class="n">08</div><div class="t">Experiment</div><div class="d">Your own Python</div></a>
+<a class="road" data-sec="challenges" href="#challenges"><div class="n">09</div><div class="t">Extend</div><div class="d">4 challenges + tests</div></a>
+<a class="road" data-sec="quiz" href="#quiz"><div class="n">10</div><div class="t">Prove it</div><div class="d">12-question quiz</div></a>
+</div>
+<div aria-label="Your progress" class="progress-card">
+<div class="pc-top"><span>📈 Your progress (saved in this browser)</span><span id="pcCount">0 / 10 sections complete</span></div>
+<div class="pc-bar"><div id="pcFill"></div></div>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-intro" id="intro">
+<div class="page-col">
+<div class="section-label">01 — The Idea</div>
+<h2 id="h-intro">What Is a Double-Entry Ledger?</h2>
+<div class="curriculum-desc">
+<h2>📒 Every Entry Has Two Sides</h2>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">
                         Accounting's golden rule: <span class="highlight">every transaction affects at least two accounts</span>.
                         If you receive cash, you also record where it came from. Debits and credits must balance to zero —
                         always. If they don't, something is wrong with your books.
@@ -121,458 +123,458 @@ footer{margin-top:3rem;padding-top:1.5rem;border-top:1px solid #253649;font-size
                         <span class="gold">Credit</span> is the exact same amount, negated. Because <code>__add__</code>
                         and <code>__neg__</code> are implemented, adding an entry to its opposite produces exactly zero.
                         A ledger is balanced when <code>sum(entries) == 0</code>.
-                    </p><div class="ad-slot" style="margin:1.6rem 0;text-align:center;"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-6428799122405621" data-ad-slot="9585168014" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>
+                    </p><div class="ad-slot" style="margin:1.6rem 0;text-align:center;"><ins class="adsbygoogle" data-ad-client="ca-pub-6428799122405621" data-ad-format="auto" data-ad-slot="9585168014" data-full-width-responsive="true" style="display:block"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>
 <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">
                         This is <strong>polymorphism through operator overloading</strong>: the call site
                         <code>sum(entries)</code> doesn't know or care whether it's holding Debits, Credits, or both.
                         It just calls <code>+</code>, and each object answers with its own arithmetic.
                     </p>
-                    <div class="desc-meta">
-                        <span><i class="fas fa-check-circle" style="color:var(--green);"></i> Live ledger simulator</span>
-                        <span><i class="fas fa-check-circle" style="color:var(--green);"></i> Runnable code with walkthrough</span>
-                        <span><i class="fas fa-check-circle" style="color:var(--green);"></i> Dunder method reference</span>
-                        <span><i class="fas fa-check-circle" style="color:var(--green);"></i> Free-form playground</span>
-                        <span><i class="fas fa-check-circle" style="color:var(--green);"></i> Knowledge check</span>
-                    </div>
-                </div>
-                <div class="oop-block">
-                    <h3>The Shape of the Data</h3>
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A <code>Debit</code> holds a positive amount. A <code>Credit</code> is a Debit that has been negated — literally produced by <code>-debit</code>. Both are entries. Both know how to add, compare and hash themselves. A transaction holds two entries and a description.</p>
-                    <div class="lwalk" data-walk="shape"></div>
-                    <div class="callout"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Note on the design:</strong> a <code>Credit</code> is just a <code>Debit</code> with a negative amount. This keeps the ledger simple — we don't need two classes to get two behaviors. The <em>operator</em> does the differentiation.</p></div>
-                </div>
-                <div class="oop-block">
-                    <h3>📜 Accounting in five minutes</h3>
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">You do not need a business background for this page, only five ideas. Double-entry bookkeeping was described in print by Luca Pacioli in 1494 (although merchants used it earlier), and it has survived five centuries because it makes mistakes <em>detectable</em>: every event is written down twice, from two points of view, and the two must agree.</p>
-                    <ol class="plain">
-                        <li><strong>Accounts</strong> are labelled buckets of money: <code>Cash</code>, <code>Supplies</code>, <code>Sales Revenue</code>.</li>
-                        <li><strong>A transaction</strong> is one business event. It always touches at least two accounts.</li>
-                        <li><strong>A debit</strong> is an entry on the left side of an account; <strong>a credit</strong> is an entry on the right. The words are bookkeeping labels, not &ldquo;good&rdquo; and &ldquo;bad&rdquo;.</li>
-                        <li><strong>The golden rule:</strong> for every transaction, total debits equal total credits.</li>
-                        <li><strong>The ledger</strong> is the collection of all accounts. If the golden rule held for every transaction, the whole ledger balances.</li>
-                    </ol>
-                    <h4 class="sub-h">Which side makes an account grow?</h4>
-                    <div class="table-wrap">
-                        <table class="access-table">
-                            <thead><tr><th>Account type</th><th>Examples</th><th>A debit&hellip;</th><th>A credit&hellip;</th></tr></thead>
-                            <tbody>
-                                <tr><td><strong>Asset</strong></td><td>Cash, Supplies, Accounts Receivable</td><td>increases it</td><td>decreases it</td></tr>
-                                <tr><td><strong>Expense</strong></td><td>Rent, Wages</td><td>increases it</td><td>decreases it</td></tr>
-                                <tr><td><strong>Liability</strong></td><td>Loans, Accounts Payable</td><td>decreases it</td><td>increases it</td></tr>
-                                <tr><td><strong>Equity</strong></td><td>Owner&rsquo;s Equity</td><td>decreases it</td><td>increases it</td></tr>
-                                <tr><td><strong>Revenue</strong></td><td>Sales Revenue, Service Revenue</td><td>decreases it</td><td>increases it</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;" class="tbl-note" style="font-size:.7rem;margin-top:.6rem;">These rules come from the accounting equation <code>Assets = Liabilities + Equity</code>, where revenue adds to equity and expenses subtract from it.</p>
-                    <h4 class="sub-h">The three sample transactions in bookkeeping language</h4>
-                    <div class="table-wrap">
-                        <table class="access-table">
-                            <thead><tr><th>Event</th><th>Debit</th><th>Credit</th><th>Amount</th><th>Why</th></tr></thead>
-                            <tbody>
-                                <tr><td>Cash sale</td><td>Cash</td><td>Sales Revenue</td><td>250.00</td><td>An asset grows (cash in) and revenue is earned.</td></tr>
-                                <tr><td>Office supplies</td><td>Supplies</td><td>Cash</td><td>75.50</td><td>One asset grows, another shrinks: we swapped cash for supplies.</td></tr>
-                                <tr><td>Consulting</td><td>Cash</td><td>Service Revenue</td><td>1,200.00</td><td>Cash in, service revenue earned.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <h4 class="sub-h">The same events drawn as T-accounts</h4>
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A T-account has a debit (left) column and a credit (right) column. Reading each account&rsquo;s two columns gives its balance.</p>
-                    <div class="tacct-grid">
-                        <div class="tacct"><div class="nm">Cash</div><div class="cols"><div>250.00<br>1,200.00</div><div>75.50</div></div><div class="bal">balance 1,374.50 Dr</div></div>
-                        <div class="tacct"><div class="nm">Supplies</div><div class="cols"><div>75.50</div><div>&nbsp;</div></div><div class="bal">balance 75.50 Dr</div></div>
-                        <div class="tacct"><div class="nm">Sales Revenue</div><div class="cols"><div>&nbsp;</div><div>250.00</div></div><div class="bal">balance 250.00 Cr</div></div>
-                        <div class="tacct"><div class="nm">Service Revenue</div><div class="cols"><div>&nbsp;</div><div>1,200.00</div></div><div class="bal">balance 1,200.00 Cr</div></div>
-                    </div>
-                    <p style="margin-top:.8rem;">Total of the debit balances: 1,374.50 + 75.50 = <strong>1,450.00</strong>. Total of the credit balances: 250.00 + 1,200.00 = <strong>1,450.00</strong>. Equal &mdash; this check is called a <em>trial balance</em>. The program below does the same arithmetic with nothing but a dictionary and a loop.</p>
-                    <div class="lwalk" data-walk="acct"></div>
-                    <div class="callout-yellow"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Modelling choice you should notice:</strong> this project stores one <em>signed</em> number: debit = positive, credit = negative. That is why <code>Sales Revenue</code> shows <code>&minus;250.00</code> in the code even though revenue is good news &mdash; a report would flip the sign based on the account type. Real systems often store separate debit and credit columns or integer cents; signed amounts are simply the neatest fit for operator overloading.</p></div>
-                    <div class="callout"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Balanced does not mean correct.</strong> An invariant that total debits equal total credits catches one-sided entries and arithmetic slips. It does <em>not</em> catch posting 250 to the wrong account on <em>both</em> sides, or forgetting a whole transaction. Treat <code>sum == 0</code> as a smoke alarm, not a guarantee.</p></div>
-                </div>
+<div class="desc-meta">
+<span><i class="fas fa-check-circle" style="color:var(--green);"></i> Live ledger simulator</span>
+<span><i class="fas fa-check-circle" style="color:var(--green);"></i> Runnable code with walkthrough</span>
+<span><i class="fas fa-check-circle" style="color:var(--green);"></i> Dunder method reference</span>
+<span><i class="fas fa-check-circle" style="color:var(--green);"></i> Free-form playground</span>
+<span><i class="fas fa-check-circle" style="color:var(--green);"></i> Knowledge check</span>
 </div>
-        </section>
-        <section id="primer" aria-labelledby="h-primer">
-            <div class="page-col">
-                <div class="section-label">02 — Python Primer</div>
-                <h2 id="h-primer">Three Python Ideas Behind Every Line</h2>
-                <div style="margin-top:1rem;">
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The ledger uses three features that beginners often meet for the first time here: <strong>dataclasses</strong>, <strong>Decimal</strong> and <strong>operator methods</strong>. If you already know them, skim the cards and jump to <a href="#demo" style="color:var(--blue-lt);">the live demo</a>. If not, each idea has a short program that you can run and read line by line.</p>
-                    <div class="callout-yellow">
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>How to study with this page.</strong> ① <strong>Predict</strong>: open &ldquo;Predict first&rdquo; and guess the output before pressing Run. ② <strong>Run</strong> the program. ③ <strong>Read</strong> the line-by-line explanation: tap any line, or switch on <em>Step mode</em> and press Next to walk through one line at a time while the matching line lights up. ④ <strong>Change</strong> one thing in the playground and predict again.</p>
-                    </div>
-                    <div class="kind-grid">
-                        <div class="kind-card"><div class="ic">📦</div><h4>Dataclass</h4><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A decorator that writes <code>__init__</code>, <code>__repr__</code> and <code>__eq__</code> from a list of fields. With <code>frozen=True</code> the object becomes read-only.</p></div>
-                        <div class="kind-card"><div class="ic">💰</div><h4>Decimal</h4><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Exact base-10 arithmetic for money. Build it from a <em>string</em>: <code>Decimal("0.10")</code>, never from a float.</p></div>
-                        <div class="kind-card"><div class="ic">➕</div><h4>Dunder methods</h4><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Methods with double underscores (&ldquo;dunder&rdquo;) that Python calls for operators and built-ins: <code>a + b</code> runs <code>a.__add__(b)</code>.</p></div>
-                    </div>
-                    <div class="oop-block" style="margin-top:1.2rem;">
-                        <h3>📦 Program A &mdash; what a dataclass writes for you</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The same two-field class written three ways: by hand, as a dataclass, and as a frozen dataclass. Compare what <code>print</code> and <code>==</code> do for each.</p>
-                        <div class="lwalk" data-walk="p_dc"></div>
-                        <div class="callout"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Takeaway:</strong> <code>@dataclass</code> removes boilerplate, and <code>frozen=True</code> adds the safety a ledger entry needs: once created it cannot be changed, and it can be used in sets.</p></div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>💰 Program B &mdash; why money needs Decimal</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The reason the ledger imports <code>Decimal</code> in its very first lines.</p>
-                        <div class="lwalk" data-walk="p_dec"></div>
-                        <div class="callout-green"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Rule of thumb:</strong> floats are for measurements (height, temperature); <code>Decimal</code> or integer cents are for money. the standard-library documentation presents <code>Decimal</code> as the tool for applications that need exact decimal representation, accounting being the classic case.</p></div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>➕ Program C &mdash; operators are method calls</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Watch Python choose between <code>__add__</code>, <code>__radd__</code> and <code>TypeError</code>. This is the exact protocol the <code>Debit</code> class relies on.</p>
-                        <div class="lwalk" data-walk="p_ops"></div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>🗺️ Operator &rarr; method cheat sheet</h3>
-                        <div class="table-wrap">
-                            <table class="access-table">
-                                <thead><tr><th>You write</th><th>Python calls</th><th>Used in the ledger?</th></tr></thead>
-                                <tbody>
-                                    <tr><td><code>a + b</code></td><td><code>a.__add__(b)</code>, then <code>b.__radd__(a)</code> if that returns <code>NotImplemented</code></td><td>Yes &mdash; adds entries of one account</td></tr>
-                                    <tr><td><code>-a</code></td><td><code>a.__neg__()</code></td><td>Yes &mdash; creates a credit</td></tr>
-                                    <tr><td><code>a == b</code></td><td><code>a.__eq__(b)</code></td><td>Yes &mdash; compares account and amount</td></tr>
-                                    <tr><td><code>a != b</code></td><td><code>a.__ne__(b)</code> (by default the inverse of <code>__eq__</code>)</td><td>Automatic</td></tr>
-                                    <tr><td><code>hash(a)</code>, <code>{a}</code>, <code>d[a]</code></td><td><code>a.__hash__()</code></td><td>Yes &mdash; sets and dict keys</td></tr>
-                                    <tr><td><code>print(a)</code>, <code>repr(a)</code></td><td><code>a.__repr__()</code> (or <code>__str__</code> if defined)</td><td>Yes &mdash; readable output</td></tr>
-                                    <tr><td><code>a - b</code></td><td><code>a.__sub__(b)</code></td><td>Challenge 2</td></tr>
-                                    <tr><td><code>a &lt; b</code></td><td><code>a.__lt__(b)</code></td><td>Suggested in the outro</td></tr>
-                                    <tr><td><code>abs(a)</code>, <code>bool(a)</code>, <code>len(a)</code></td><td><code>__abs__</code>, <code>__bool__</code>, <code>__len__</code></td><td>Ideas to explore</td></tr>
-                                    <tr><td><code>sum(items)</code></td><td>Starts at <code>start</code> (default <code>0</code>) and applies <code>+</code> repeatedly</td><td>Yes &mdash; see the Bug Hunt</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <p style="margin-top:.8rem;font-size:.74rem;">One technical detail: Python looks these methods up on the <em>type</em> of the object, not on the instance. Assigning <code>obj.__add__ = ...</code> on one object does not change how <code>+</code> behaves for it.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <section id="demo" aria-labelledby="h-demo" style="border-bottom:none;">
-            <div class="page-col">
-                <div class="section-label">03 — Live Demo</div>
-                <h2 id="h-demo">Double-Entry Ledger</h2>
-                <div style="margin-top:1rem;">
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A working ledger. Pick a debit account, a credit account and an amount, then <strong>post</strong> the transaction. Watch the journal, the per-account balances (a trial balance) and the running total update. Every transaction posts <em>two</em> entries, +amount and &minus;amount, so the total stays at zero &mdash; until you press <strong>Corrupt the books</strong>, which simulates a bug that records only one side.</p>
-                    <div class="player" id="ledgerApp" aria-label="Interactive double-entry ledger">
-                        <div class="player-head">
-                            <span class="ttl">📒 ledger · <span id="ledgerCount">0</span> entries</span>
-                            <span class="pct" id="ledgerBalance">sum(entries) = 0.00</span>
-                        </div>
-                        <div class="lab-controls" id="ledgerControls">
-                            <input type="text" id="ledgerDesc" class="cinput" placeholder="Description (e.g., Office supplies)" maxlength="40" style="flex:2;min-width:140px;padding:.5rem .7rem;font-size:.76rem;" aria-label="Transaction description" />
-                            <input type="text" id="ledgerDr" class="cinput" list="ledgerAcctList" value="Cash" maxlength="24" placeholder="Debit account" style="flex:1;min-width:110px;padding:.5rem .7rem;font-size:.76rem;" aria-label="Account to debit" />
-                            <input type="text" id="ledgerCr" class="cinput" list="ledgerAcctList" value="Sales Revenue" maxlength="24" placeholder="Credit account" style="flex:1;min-width:110px;padding:.5rem .7rem;font-size:.76rem;" aria-label="Account to credit" />
-                            <input type="number" id="ledgerAmount" class="cinput" placeholder="Amount" style="flex:1;min-width:80px;padding:.5rem .7rem;font-size:.76rem;" aria-label="Transaction amount" min="0.01" step="0.01" value="100" />
-                            <datalist id="ledgerAcctList"><option value="Cash"><option value="Supplies"><option value="Sales Revenue"><option value="Service Revenue"><option value="Rent Expense"><option value="Accounts Receivable"><option value="Accounts Payable"><option value="Owner's Equity"></datalist>
-                            <button class="link-btn" type="button" id="ledgerAdd" style="border-color:rgba(16,185,129,.4);color:var(--green);">
-                                <i class="fas fa-plus"></i> Post Transaction
+</div>
+<div class="oop-block">
+<h3>The Shape of the Data</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A <code>Debit</code> holds a positive amount. A <code>Credit</code> is a Debit that has been negated — literally produced by <code>-debit</code>. Both are entries. Both know how to add, compare and hash themselves. A transaction holds two entries and a description.</p>
+<div class="lwalk" data-walk="shape"></div>
+<div class="callout"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Note on the design:</strong> a <code>Credit</code> is just a <code>Debit</code> with a negative amount. This keeps the ledger simple — we don't need two classes to get two behaviors. The <em>operator</em> does the differentiation.</p></div>
+</div>
+<div class="oop-block">
+<h3>📜 Accounting in five minutes</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">You do not need a business background for this page, only five ideas. Double-entry bookkeeping was described in print by Luca Pacioli in 1494 (although merchants used it earlier), and it has survived five centuries because it makes mistakes <em>detectable</em>: every event is written down twice, from two points of view, and the two must agree.</p>
+<ol class="plain">
+<li><strong>Accounts</strong> are labelled buckets of money: <code>Cash</code>, <code>Supplies</code>, <code>Sales Revenue</code>.</li>
+<li><strong>A transaction</strong> is one business event. It always touches at least two accounts.</li>
+<li><strong>A debit</strong> is an entry on the left side of an account; <strong>a credit</strong> is an entry on the right. The words are bookkeeping labels, not “good” and “bad”.</li>
+<li><strong>The golden rule:</strong> for every transaction, total debits equal total credits.</li>
+<li><strong>The ledger</strong> is the collection of all accounts. If the golden rule held for every transaction, the whole ledger balances.</li>
+</ol>
+<h4 class="sub-h">Which side makes an account grow?</h4>
+<div class="table-wrap">
+<table class="access-table">
+<thead><tr><th>Account type</th><th>Examples</th><th>A debit…</th><th>A credit…</th></tr></thead>
+<tbody>
+<tr><td><strong>Asset</strong></td><td>Cash, Supplies, Accounts Receivable</td><td>increases it</td><td>decreases it</td></tr>
+<tr><td><strong>Expense</strong></td><td>Rent, Wages</td><td>increases it</td><td>decreases it</td></tr>
+<tr><td><strong>Liability</strong></td><td>Loans, Accounts Payable</td><td>decreases it</td><td>increases it</td></tr>
+<tr><td><strong>Equity</strong></td><td>Owner’s Equity</td><td>decreases it</td><td>increases it</td></tr>
+<tr><td><strong>Revenue</strong></td><td>Sales Revenue, Service Revenue</td><td>decreases it</td><td>increases it</td></tr>
+</tbody>
+</table>
+</div>
+<p class="tbl-note" style="font-size:.7rem;margin-top:.6rem;">These rules come from the accounting equation <code>Assets = Liabilities + Equity</code>, where revenue adds to equity and expenses subtract from it.</p>
+<h4 class="sub-h">The three sample transactions in bookkeeping language</h4>
+<div class="table-wrap">
+<table class="access-table">
+<thead><tr><th>Event</th><th>Debit</th><th>Credit</th><th>Amount</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Cash sale</td><td>Cash</td><td>Sales Revenue</td><td>250.00</td><td>An asset grows (cash in) and revenue is earned.</td></tr>
+<tr><td>Office supplies</td><td>Supplies</td><td>Cash</td><td>75.50</td><td>One asset grows, another shrinks: we swapped cash for supplies.</td></tr>
+<tr><td>Consulting</td><td>Cash</td><td>Service Revenue</td><td>1,200.00</td><td>Cash in, service revenue earned.</td></tr>
+</tbody>
+</table>
+</div>
+<h4 class="sub-h">The same events drawn as T-accounts</h4>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A T-account has a debit (left) column and a credit (right) column. Reading each account’s two columns gives its balance.</p>
+<div class="tacct-grid">
+<div class="tacct"><div class="nm">Cash</div><div class="cols"><div>250.00<br/>1,200.00</div><div>75.50</div></div><div class="bal">balance 1,374.50 Dr</div></div>
+<div class="tacct"><div class="nm">Supplies</div><div class="cols"><div>75.50</div><div> </div></div><div class="bal">balance 75.50 Dr</div></div>
+<div class="tacct"><div class="nm">Sales Revenue</div><div class="cols"><div> </div><div>250.00</div></div><div class="bal">balance 250.00 Cr</div></div>
+<div class="tacct"><div class="nm">Service Revenue</div><div class="cols"><div> </div><div>1,200.00</div></div><div class="bal">balance 1,200.00 Cr</div></div>
+</div>
+<p style="margin-top:.8rem;">Total of the debit balances: 1,374.50 + 75.50 = <strong>1,450.00</strong>. Total of the credit balances: 250.00 + 1,200.00 = <strong>1,450.00</strong>. Equal — this check is called a <em>trial balance</em>. The program below does the same arithmetic with nothing but a dictionary and a loop.</p>
+<div class="lwalk" data-walk="acct"></div>
+<div class="callout-yellow"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Modelling choice you should notice:</strong> this project stores one <em>signed</em> number: debit = positive, credit = negative. That is why <code>Sales Revenue</code> shows <code>−250.00</code> in the code even though revenue is good news — a report would flip the sign based on the account type. Real systems often store separate debit and credit columns or integer cents; signed amounts are simply the neatest fit for operator overloading.</p></div>
+<div class="callout"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Balanced does not mean correct.</strong> An invariant that total debits equal total credits catches one-sided entries and arithmetic slips. It does <em>not</em> catch posting 250 to the wrong account on <em>both</em> sides, or forgetting a whole transaction. Treat <code>sum == 0</code> as a smoke alarm, not a guarantee.</p></div>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-primer" id="primer">
+<div class="page-col">
+<div class="section-label">02 — Python Primer</div>
+<h2 id="h-primer">Three Python Ideas Behind Every Line</h2>
+<div style="margin-top:1rem;">
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The ledger uses three features that beginners often meet for the first time here: <strong>dataclasses</strong>, <strong>Decimal</strong> and <strong>operator methods</strong>. If you already know them, skim the cards and jump to <a href="#demo" style="color:var(--blue-lt);">the live demo</a>. If not, each idea has a short program that you can run and read line by line.</p>
+<div class="callout-yellow">
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>How to study with this page.</strong> ① <strong>Predict</strong>: open “Predict first” and guess the output before pressing Run. ② <strong>Run</strong> the program. ③ <strong>Read</strong> the line-by-line explanation: tap any line, or switch on <em>Step mode</em> and press Next to walk through one line at a time while the matching line lights up. ④ <strong>Change</strong> one thing in the playground and predict again.</p>
+</div>
+<div class="kind-grid">
+<div class="kind-card"><div class="ic">📦</div><h4>Dataclass</h4><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A decorator that writes <code>__init__</code>, <code>__repr__</code> and <code>__eq__</code> from a list of fields. With <code>frozen=True</code> the object becomes read-only.</p></div>
+<div class="kind-card"><div class="ic">💰</div><h4>Decimal</h4><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Exact base-10 arithmetic for money. Build it from a <em>string</em>: <code>Decimal("0.10")</code>, never from a float.</p></div>
+<div class="kind-card"><div class="ic">➕</div><h4>Dunder methods</h4><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Methods with double underscores (“dunder”) that Python calls for operators and built-ins: <code>a + b</code> runs <code>a.__add__(b)</code>.</p></div>
+</div>
+<div class="oop-block" style="margin-top:1.2rem;">
+<h3>📦 Program A — what a dataclass writes for you</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The same two-field class written three ways: by hand, as a dataclass, and as a frozen dataclass. Compare what <code>print</code> and <code>==</code> do for each.</p>
+<div class="lwalk" data-walk="p_dc"></div>
+<div class="callout"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Takeaway:</strong> <code>@dataclass</code> removes boilerplate, and <code>frozen=True</code> adds the safety a ledger entry needs: once created it cannot be changed, and it can be used in sets.</p></div>
+</div>
+<div class="oop-block">
+<h3>💰 Program B — why money needs Decimal</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The reason the ledger imports <code>Decimal</code> in its very first lines.</p>
+<div class="lwalk" data-walk="p_dec"></div>
+<div class="callout-green"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Rule of thumb:</strong> floats are for measurements (height, temperature); <code>Decimal</code> or integer cents are for money. the standard-library documentation presents <code>Decimal</code> as the tool for applications that need exact decimal representation, accounting being the classic case.</p></div>
+</div>
+<div class="oop-block">
+<h3>➕ Program C — operators are method calls</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Watch Python choose between <code>__add__</code>, <code>__radd__</code> and <code>TypeError</code>. This is the exact protocol the <code>Debit</code> class relies on.</p>
+<div class="lwalk" data-walk="p_ops"></div>
+</div>
+<div class="oop-block">
+<h3>🗺️ Operator → method cheat sheet</h3>
+<div class="table-wrap">
+<table class="access-table">
+<thead><tr><th>You write</th><th>Python calls</th><th>Used in the ledger?</th></tr></thead>
+<tbody>
+<tr><td><code>a + b</code></td><td><code>a.__add__(b)</code>, then <code>b.__radd__(a)</code> if that returns <code>NotImplemented</code></td><td>Yes — adds entries of one account</td></tr>
+<tr><td><code>-a</code></td><td><code>a.__neg__()</code></td><td>Yes — creates a credit</td></tr>
+<tr><td><code>a == b</code></td><td><code>a.__eq__(b)</code></td><td>Yes — compares account and amount</td></tr>
+<tr><td><code>a != b</code></td><td><code>a.__ne__(b)</code> (by default the inverse of <code>__eq__</code>)</td><td>Automatic</td></tr>
+<tr><td><code>hash(a)</code>, <code>{a}</code>, <code>d[a]</code></td><td><code>a.__hash__()</code></td><td>Yes — sets and dict keys</td></tr>
+<tr><td><code>print(a)</code>, <code>repr(a)</code></td><td><code>a.__repr__()</code> (or <code>__str__</code> if defined)</td><td>Yes — readable output</td></tr>
+<tr><td><code>a - b</code></td><td><code>a.__sub__(b)</code></td><td>Challenge 2</td></tr>
+<tr><td><code>a &lt; b</code></td><td><code>a.__lt__(b)</code></td><td>Suggested in the outro</td></tr>
+<tr><td><code>abs(a)</code>, <code>bool(a)</code>, <code>len(a)</code></td><td><code>__abs__</code>, <code>__bool__</code>, <code>__len__</code></td><td>Ideas to explore</td></tr>
+<tr><td><code>sum(items)</code></td><td>Starts at <code>start</code> (default <code>0</code>) and applies <code>+</code> repeatedly</td><td>Yes — see the Bug Hunt</td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin-top:.8rem;font-size:.74rem;">One technical detail: Python looks these methods up on the <em>type</em> of the object, not on the instance. Assigning <code>obj.__add__ = ...</code> on one object does not change how <code>+</code> behaves for it.</p>
+</div>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-demo" id="demo" style="border-bottom:none;">
+<div class="page-col">
+<div class="section-label">03 — Live Demo</div>
+<h2 id="h-demo">Double-Entry Ledger</h2>
+<div style="margin-top:1rem;">
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A working ledger. Pick a debit account, a credit account and an amount, then <strong>post</strong> the transaction. Watch the journal, the per-account balances (a trial balance) and the running total update. Every transaction posts <em>two</em> entries, +amount and −amount, so the total stays at zero — until you press <strong>Corrupt the books</strong>, which simulates a bug that records only one side.</p>
+<div aria-label="Interactive double-entry ledger" class="player" id="ledgerApp">
+<div class="player-head">
+<span class="ttl">📒 ledger · <span id="ledgerCount">0</span> entries</span>
+<span class="pct" id="ledgerBalance">sum(entries) = 0.00</span>
+</div>
+<div class="lab-controls" id="ledgerControls">
+<input aria-label="Transaction description" class="cinput" id="ledgerDesc" maxlength="40" placeholder="Description (e.g., Office supplies)" style="flex:2;min-width:140px;padding:.5rem .7rem;font-size:.76rem;" type="text"/>
+<input aria-label="Account to debit" class="cinput" id="ledgerDr" list="ledgerAcctList" maxlength="24" placeholder="Debit account" style="flex:1;min-width:110px;padding:.5rem .7rem;font-size:.76rem;" type="text" value="Cash"/>
+<input aria-label="Account to credit" class="cinput" id="ledgerCr" list="ledgerAcctList" maxlength="24" placeholder="Credit account" style="flex:1;min-width:110px;padding:.5rem .7rem;font-size:.76rem;" type="text" value="Sales Revenue"/>
+<input aria-label="Transaction amount" class="cinput" id="ledgerAmount" min="0.01" placeholder="Amount" step="0.01" style="flex:1;min-width:80px;padding:.5rem .7rem;font-size:.76rem;" type="number" value="100"/>
+<datalist id="ledgerAcctList"><option value="Cash"><option value="Supplies"><option value="Sales Revenue"><option value="Service Revenue"><option value="Rent Expense"><option value="Accounts Receivable"><option value="Accounts Payable"><option value="Owner's Equity"></option></option></option></option></option></option></option></option></datalist>
+<button class="link-btn" id="ledgerAdd" style="border-color:rgba(16,185,129,.4);color:var(--green);" type="button">
+<i class="fas fa-plus"></i> Post Transaction
                             </button>
-                        </div>
-                        <div class="acct-sec" style="overflow-x:auto;">
-                            <h5>Journal</h5>
-                            <table class="acct-tbl" style="min-width:420px;">
-                                <thead>
-                                    <tr><th>#</th><th>Description</th><th>Debit</th><th>Credit</th><th class="r">Net</th></tr>
-                                </thead>
-                                <tbody id="ledgerBody">
-                                    <tr><td colspan="5" style="padding:1rem;color:var(--muted);text-align:center;">No entries yet — post a transaction above.</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="acct-sec" style="overflow-x:auto;">
-                            <h5>Account balances (trial balance)</h5>
-                            <table class="acct-tbl" style="min-width:280px;">
-                                <thead><tr><th>Account</th><th class="r">Balance</th><th>Side</th></tr></thead>
-                                <tbody id="ledgerAccts"><tr><td colspan="3" style="color:var(--muted);">—</td></tr></tbody>
-                            </table>
-                        </div>
-                        <div class="lab-trace" id="ledgerTrace" aria-live="polite">
-                            <span class="hd">Ledger trace:</span>
+</div>
+<div class="acct-sec" style="overflow-x:auto;">
+<h5>Journal</h5>
+<table class="acct-tbl" style="min-width:420px;">
+<thead>
+<tr><th>#</th><th>Description</th><th>Debit</th><th>Credit</th><th class="r">Net</th></tr>
+</thead>
+<tbody id="ledgerBody">
+<tr><td colspan="5" style="padding:1rem;color:var(--muted);text-align:center;">No entries yet — post a transaction above.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="acct-sec" style="overflow-x:auto;">
+<h5>Account balances (trial balance)</h5>
+<table class="acct-tbl" style="min-width:280px;">
+<thead><tr><th>Account</th><th class="r">Balance</th><th>Side</th></tr></thead>
+<tbody id="ledgerAccts"><tr><td colspan="3" style="color:var(--muted);">—</td></tr></tbody>
+</table>
+</div>
+<div aria-live="polite" class="lab-trace" id="ledgerTrace">
+<span class="hd">Ledger trace:</span>
                             (waiting for entries)
                         </div>
-                        <div class="player-foot">
-                            <span class="lab-note" id="ledgerNote">Add a transaction to begin.</span>
-                            <span style="display:flex;gap:.5rem;flex-wrap:wrap;">
-                                <button class="link-btn" type="button" id="ledgerSample">📋 Load sample</button>
-                                <button class="link-btn lw-tamper" type="button" id="ledgerTamper">⚠ Corrupt the books</button>
-                                <button class="link-btn" type="button" id="ledgerClear">↺ Clear ledger</button>
-                            </span>
-                        </div>
-                    </div>
-                    <div class="callout-green" style="margin-top:1.2rem;">
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>What to notice:</strong> (1) Each posted transaction adds a <code>+amount</code> entry to one account and a <code>&minus;amount</code> entry to another, so the total never moves from zero. (2) The balances table is a <em>trial balance</em>: its Σ is the same number as the ledger total. (3) After <strong>Corrupt the books</strong>, the total is no longer zero and the trace shows by how much &mdash; that is the smoke alarm described in the introduction.</p>
-                    </div>
-                    <div class="tryit"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Experiments:</strong></p>
-                        <ul>
-                            <li>Load the sample and check that the Cash balance matches the T-account in section 01 (<code>1,374.50</code>).</li>
-                            <li>Post <em>Rent paid</em>: debit <code>Rent Expense</code>, credit <code>Cash</code>, 500. Which balances change, and does the total?</li>
-                            <li>Post a transaction whose debit and credit account are the same. Why does the page refuse it?</li>
-                            <li>Corrupt the books twice. Does the imbalance add up? Then clear the ledger.</li>
-                        </ul>
-                    </div>
-                    <p style="font-size:.72rem;margin-top:.8rem;">The demo does its arithmetic in whole cents (integers), mirroring the exactness that <code>Decimal</code> gives the Python code. It is a JavaScript simulation of the Python model, not Python itself; the programs further down run the real thing.</p>
-                </div>
-            </div>
-        </section>
-        <section id="code" aria-labelledby="h-code">
-            <div class="page-col">
-                <div class="section-label">04 — The Code</div>
-                <h2 id="h-code">How It Works — Line by Line</h2>
-                <div style="margin-top:1rem;">
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The full implementation of the ledger. Run it, then read it one line at a time in the walkthrough below.</p>
-                    <div class="oop-block">
-                        <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.4rem;">
-                            <h3 style="margin:0;">The Ledger Class</h3>
-                        </div>
-                        <div class="lwalk" data-walk="main"></div>
-                        <h4 class="sub-h">🔍 Deep dive — how <code>sum(entries)</code> stays at zero</h4>
-                        <div class="table-wrap">
-                            <table class="access-table">
-                                <thead><tr><th>Entry</th><th>account</th><th>amount</th><th>Operator applied</th></tr></thead>
-                                <tbody>
-                                    <tr><td>Cash (debit)</td><td>Cash</td><td>+250.00</td><td rowspan="2">+250.00 + (−250.00) = 0</td></tr>
-                                    <tr><td>Sales Revenue (credit)</td><td>Sales Revenue</td><td>−250.00</td></tr>
-                                    <tr><td>Supplies (debit)</td><td>Supplies</td><td>+75.50</td><td rowspan="2">+75.50 + (−75.50) = 0</td></tr>
-                                    <tr><td>Cash (credit)</td><td>Cash</td><td>−75.50</td></tr>
-                                    <tr><td>Cash (debit)</td><td>Cash</td><td>+1200.00</td><td rowspan="2">+1200.00 + (−1200.00) = 0</td></tr>
-                                    <tr><td>Service Revenue (credit)</td><td>Service Revenue</td><td>−1200.00</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                                                <div class="callout-yellow"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>A precision note about <code>sum(entries) == 0</code>.</strong> The page&rsquo;s headline expression is the <em>idea</em>: the total of all signed entries is zero. In the code, the ledger-wide total adds the entry <em>amounts</em> (<code>Decimal</code> numbers), because <code>Debit.__add__</code> deliberately refuses to combine different accounts. The <code>+</code> operator does its real work <em>within one account</em> &mdash; see <code>account_balance()</code> &mdash; and the Bug Hunt below explains why.</p></div>
-                        <h4 class="sub-h">🐞 Bug hunt: the <code>__start__</code> seed</h4>
-                        <p style="font-size:.78rem;margin-bottom:.8rem;">The first draft of this page computed the balance with <code>sum(self._entries, start=Debit("__start__", Decimal("0")))</code> and explained that a neutral &ldquo;start&rdquo; account was needed because entries on different accounts cannot be added. Unfortunately the idea fails: that code raises <code>ValueError: Cannot add __start__ to Cash</code> on the very first addition, and no seed would fix it, because the <em>second</em> step then tries to add two different real accounts. The program below reproduces both failures and shows the fix. Detective work like this &mdash; read the error, find the first failing step &mdash; is a core debugging skill.</p>
-                        <div class="lwalk" data-walk="sumseed"></div>
-                        <div class="callout-green"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>What the fix teaches:</strong> an operator you define has <em>rules</em> (same account only), and every function that uses it &mdash; including built-ins like <code>sum</code> &mdash; must respect them. When a rule does not fit a task (summing across accounts), change the data you feed in (use the amounts), not the rule.</p></div>
-                        <h4 class="sub-h">📋 Summary: the design in fourteen sentences</h4>
-                        <ol class="walk">
-                            <li><strong><code>@dataclass(frozen=True)</code></strong> — makes <code>Debit</code> immutable. Once an entry is recorded, it can't be changed. That is exactly what a ledger needs.</li>
-                            <li><strong><code>account: str</code>, <code>amount: Decimal</code></strong> — the two fields. <code>Decimal</code> is used instead of <code>float</code> because money arithmetic must be exact.</li>
-                            <li><strong><code>__add__</code></strong> — first checks type: <code>return NotImplemented</code> if <code>other</code> isn't a <code>Debit</code>. Then checks the account: adding to a different account raises <code>ValueError</code>. Finally returns a new <code>Debit</code>.</li>
-                            <li><strong><code>__neg__</code></strong> — returns a new <code>Debit</code> with the amount negated. This is what turns a debit into a credit.</li>
-                            <li><strong><code>__eq__</code></strong> — compares <code>(account, amount)</code> tuples. Returns <code>NotImplemented</code> for non-<code>Debit</code> types, so Python can fall back to "not equal".</li>
-                            <li><strong><code>__hash__</code></strong> — hashes the same <code>(account, amount)</code> tuple that <code>__eq__</code> compares. (A frozen dataclass would generate a matching pair by itself; writing both by hand shows the rule that equal objects must hash equally.)</li>
-                            <li><strong><code>__repr__</code></strong> — shows the class name and fields. Makes debug output readable.</li>
-                            <li><strong><code>Credit = Debit</code></strong> — a credit is just a debit alias. The actual differentiation happens through the <em>sign</em>, which <code>__neg__</code> controls.</li>
-                            <li><strong><code>Transaction</code></strong> — a plain dataclass holding description, two account names, and an amount.</li>
-                            <li><strong><code>Transaction.entries()</code></strong> — produces the pair: a debit for the <code>debit_account</code> and a credit (negated debit) for the <code>credit_account</code>. The same amount, opposite signs.</li>
-                            <li><strong><code>Ledger.post()</code></strong> — appends the transaction and extends the entry list with the two entries.</li>
-                            <li><strong><code>Ledger.balance()</code></strong> — <code>sum((e.amount for e in self._entries), start=Decimal("0"))</code>. We add the <em>amounts</em> because <code>Debit.__add__</code> refuses to combine different accounts, so a ledger-wide sum of <code>Debit</code> objects is impossible. The first draft used a <code>__start__</code> seed instead and crashed; see the Bug Hunt above.</li>
-                            <li><strong><code>Ledger.is_balanced()</code></strong> — <code>self.balance() == 0</code>. That's it. The check is a single comparison.</li>
-                            <li><strong><code>account_balance()</code></strong> — collects one account's entries and adds them with the <code>+</code> operator, seeded with a zero entry for the same account. This is where operator overloading does real work.</li>
-                            <li><strong><code>total_debits()</code> and <code>total_credits()</code></strong> — split the entries by sign. These should be equal in a balanced ledger.</li>
-                        </ol>
-                        <h4 class="sub-h">⚠️ Common mistakes</h4>
-                        <div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Raising <code>TypeError</code> inside <code>__add__</code>.</strong> Return <code>NotImplemented</code>. Let Python build the <code>TypeError</code> itself.</p></div>
-                        <div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Using <code>float</code> for money.</strong> <code>0.1 + 0.2</code> is not <code>0.3</code>. Use <code>Decimal</code>.</p></div>
-                        <div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Forgetting <code>@dataclass(frozen=True)</code>.</strong> Then a debit can be mutated after being recorded, and your ledger becomes unreliable.</p></div>
-                        <div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Mismatched <code>__eq__</code> and <code>__hash__</code>.</strong> Two equal entries must hash the same. Keep them consistent.</p></div>
-                        <div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Mixing currencies in one ledger.</strong> Add a <code>currency</code> field to <code>Debit</code> and check it in <code>__add__</code>, or raise on mismatch. (See the Currency Converter for the full pattern.)</p></div>
-                        <p style="font-size:.74rem;margin-top:.6rem;">Every mistake above is reproduced as a runnable program in <a href="#mistakes" style="color:var(--blue-lt);">section 07</a>.</p>
-                        <h4 class="sub-h">🧪 Try it yourself</h4>
-                        <div class="tryit"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Change one thing at a time:</strong></p>
-                            <ul>
-                                <li>Remove <code>@dataclass(frozen=True)</code> and try to mutate a posted entry. What happens?</li>
-                                <li>Add a <code>currency</code> field and raise <code>ValueError</code> when currencies don't match. Try it.</li>
-                                <li>Add a <code>Ledger.account_balance()</code> call for "Cash" after the three transactions. What number do you expect?</li>
-                                <li>Try <code>Debit("Cash", 10) + 5</code>. Read the error.</li>
-                            </ul>
-                        </div>
-                        <h4 class="sub-h">✅ Answers to &ldquo;Try it yourself&rdquo;</h4>
-                        <details class="sol"><summary>Show answers and explanations</summary><div class="sol-body">
-                            <ul class="plain">
-                                <li><strong>Remove <code>frozen=True</code> and mutate a posted entry.</strong> The assignment succeeds silently, and the ledger&rsquo;s numbers change with no record of it. See Mistake 3 in section 07. (Careful: with a hand-written <code>__hash__</code> and a mutable object, changing <code>amount</code> after putting the entry in a set breaks the set, because its hash changes.)</li>
-                                <li><strong>Add a currency field.</strong> Challenge 3 has a full solution.</li>
-                                <li><strong><code>account_balance("Cash")</code> after the three transactions.</strong> 250.00 &minus; 75.50 + 1,200.00 = <code>1374.50</code>. The main program now prints it.</li>
-                                <li><strong><code>Debit("Cash", 10) + 5</code>.</strong> <code>__add__</code> returns <code>NotImplemented</code>, <code>int</code> has no matching reflected method, so Python raises <code>TypeError: unsupported operand type(s) for +: 'Debit' and 'int'</code>. You can reproduce it in the dunder lab below.</li>
-                            </ul>
-                        </div></details>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <section id="dunders" aria-labelledby="h-dunders">
-            <div class="page-col">
-                <div class="section-label">05 — Dunder Methods</div>
-                <h2 id="h-dunders">The Operators Behind the Ledger</h2>
-                <div style="margin-top:1rem;">
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Each dunder method hooks a Python operator into the <code>Debit</code> class. Here's how each one is used in the ledger.</p>
-                    <div class="cheat-grid">
-                        <div class="cheat-card">
-                            <h3>➕ <code>__add__</code></h3>
-                            <p style="font-size:.74rem;color:var(--muted);margin-bottom:.6rem;">Hooks <code>a + b</code>. Adds two debits on the same account. Refuses cross-account addition.</p>
-                            <div class="code-snippet" data-norun="1" style="border-left-color:var(--green);margin-bottom:0;"><pre>Debit("Cash", 10) + Debit("Cash", 5)
+<div class="player-foot">
+<span class="lab-note" id="ledgerNote">Add a transaction to begin.</span>
+<span style="display:flex;gap:.5rem;flex-wrap:wrap;">
+<button class="link-btn" id="ledgerSample" type="button">📋 Load sample</button>
+<button class="link-btn lw-tamper" id="ledgerTamper" type="button">⚠ Corrupt the books</button>
+<button class="link-btn" id="ledgerClear" type="button">↺ Clear ledger</button>
+</span>
+</div>
+</div>
+<div class="callout-green" style="margin-top:1.2rem;">
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>What to notice:</strong> (1) Each posted transaction adds a <code>+amount</code> entry to one account and a <code>−amount</code> entry to another, so the total never moves from zero. (2) The balances table is a <em>trial balance</em>: its Σ is the same number as the ledger total. (3) After <strong>Corrupt the books</strong>, the total is no longer zero and the trace shows by how much — that is the smoke alarm described in the introduction.</p>
+</div>
+<div class="tryit"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Experiments:</strong></p>
+<ul>
+<li>Load the sample and check that the Cash balance matches the T-account in section 01 (<code>1,374.50</code>).</li>
+<li>Post <em>Rent paid</em>: debit <code>Rent Expense</code>, credit <code>Cash</code>, 500. Which balances change, and does the total?</li>
+<li>Post a transaction whose debit and credit account are the same. Why does the page refuse it?</li>
+<li>Corrupt the books twice. Does the imbalance add up? Then clear the ledger.</li>
+</ul>
+</div>
+<p style="font-size:.72rem;margin-top:.8rem;">The demo does its arithmetic in whole cents (integers), mirroring the exactness that <code>Decimal</code> gives the Python code. It is a JavaScript simulation of the Python model, not Python itself; the programs further down run the real thing.</p>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-code" id="code">
+<div class="page-col">
+<div class="section-label">04 — The Code</div>
+<h2 id="h-code">How It Works — Line by Line</h2>
+<div style="margin-top:1rem;">
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The full implementation of the ledger. Run it, then read it one line at a time in the walkthrough below.</p>
+<div class="oop-block">
+<div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.4rem;">
+<h3 style="margin:0;">The Ledger Class</h3>
+</div>
+<div class="lwalk" data-walk="main"></div>
+<h4 class="sub-h">🔍 Deep dive — how <code>sum(entries)</code> stays at zero</h4>
+<div class="table-wrap">
+<table class="access-table">
+<thead><tr><th>Entry</th><th>account</th><th>amount</th><th>Operator applied</th></tr></thead>
+<tbody>
+<tr><td>Cash (debit)</td><td>Cash</td><td>+250.00</td><td rowspan="2">+250.00 + (−250.00) = 0</td></tr>
+<tr><td>Sales Revenue (credit)</td><td>Sales Revenue</td><td>−250.00</td></tr>
+<tr><td>Supplies (debit)</td><td>Supplies</td><td>+75.50</td><td rowspan="2">+75.50 + (−75.50) = 0</td></tr>
+<tr><td>Cash (credit)</td><td>Cash</td><td>−75.50</td></tr>
+<tr><td>Cash (debit)</td><td>Cash</td><td>+1200.00</td><td rowspan="2">+1200.00 + (−1200.00) = 0</td></tr>
+<tr><td>Service Revenue (credit)</td><td>Service Revenue</td><td>−1200.00</td></tr>
+</tbody>
+</table>
+</div>
+<div class="callout-yellow"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>A precision note about <code>sum(entries) == 0</code>.</strong> The page’s headline expression is the <em>idea</em>: the total of all signed entries is zero. In the code, the ledger-wide total adds the entry <em>amounts</em> (<code>Decimal</code> numbers), because <code>Debit.__add__</code> deliberately refuses to combine different accounts. The <code>+</code> operator does its real work <em>within one account</em> — see <code>account_balance()</code> — and the Bug Hunt below explains why.</p></div>
+<h4 class="sub-h">🐞 Bug hunt: the <code>__start__</code> seed</h4>
+<p style="font-size:.78rem;margin-bottom:.8rem;">The first draft of this page computed the balance with <code>sum(self._entries, start=Debit("__start__", Decimal("0")))</code> and explained that a neutral “start” account was needed because entries on different accounts cannot be added. Unfortunately the idea fails: that code raises <code>ValueError: Cannot add __start__ to Cash</code> on the very first addition, and no seed would fix it, because the <em>second</em> step then tries to add two different real accounts. The program below reproduces both failures and shows the fix. Detective work like this — read the error, find the first failing step — is a core debugging skill.</p>
+<div class="lwalk" data-walk="sumseed"></div>
+<div class="callout-green"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>What the fix teaches:</strong> an operator you define has <em>rules</em> (same account only), and every function that uses it — including built-ins like <code>sum</code> — must respect them. When a rule does not fit a task (summing across accounts), change the data you feed in (use the amounts), not the rule.</p></div>
+<h4 class="sub-h">📋 Summary: the design in fourteen sentences</h4>
+<ol class="walk">
+<li><strong><code>@dataclass(frozen=True)</code></strong> — makes <code>Debit</code> immutable. Once an entry is recorded, it can't be changed. That is exactly what a ledger needs.</li>
+<li><strong><code>account: str</code>, <code>amount: Decimal</code></strong> — the two fields. <code>Decimal</code> is used instead of <code>float</code> because money arithmetic must be exact.</li>
+<li><strong><code>__add__</code></strong> — first checks type: <code>return NotImplemented</code> if <code>other</code> isn't a <code>Debit</code>. Then checks the account: adding to a different account raises <code>ValueError</code>. Finally returns a new <code>Debit</code>.</li>
+<li><strong><code>__neg__</code></strong> — returns a new <code>Debit</code> with the amount negated. This is what turns a debit into a credit.</li>
+<li><strong><code>__eq__</code></strong> — compares <code>(account, amount)</code> tuples. Returns <code>NotImplemented</code> for non-<code>Debit</code> types, so Python can fall back to "not equal".</li>
+<li><strong><code>__hash__</code></strong> — hashes the same <code>(account, amount)</code> tuple that <code>__eq__</code> compares. (A frozen dataclass would generate a matching pair by itself; writing both by hand shows the rule that equal objects must hash equally.)</li>
+<li><strong><code>__repr__</code></strong> — shows the class name and fields. Makes debug output readable.</li>
+<li><strong><code>Credit = Debit</code></strong> — a credit is just a debit alias. The actual differentiation happens through the <em>sign</em>, which <code>__neg__</code> controls.</li>
+<li><strong><code>Transaction</code></strong> — a plain dataclass holding description, two account names, and an amount.</li>
+<li><strong><code>Transaction.entries()</code></strong> — produces the pair: a debit for the <code>debit_account</code> and a credit (negated debit) for the <code>credit_account</code>. The same amount, opposite signs.</li>
+<li><strong><code>Ledger.post()</code></strong> — appends the transaction and extends the entry list with the two entries.</li>
+<li><strong><code>Ledger.balance()</code></strong> — <code>sum((e.amount for e in self._entries), start=Decimal("0"))</code>. We add the <em>amounts</em> because <code>Debit.__add__</code> refuses to combine different accounts, so a ledger-wide sum of <code>Debit</code> objects is impossible. The first draft used a <code>__start__</code> seed instead and crashed; see the Bug Hunt above.</li>
+<li><strong><code>Ledger.is_balanced()</code></strong> — <code>self.balance() == 0</code>. That's it. The check is a single comparison.</li>
+<li><strong><code>account_balance()</code></strong> — collects one account's entries and adds them with the <code>+</code> operator, seeded with a zero entry for the same account. This is where operator overloading does real work.</li>
+<li><strong><code>total_debits()</code> and <code>total_credits()</code></strong> — split the entries by sign. These should be equal in a balanced ledger.</li>
+</ol>
+<h4 class="sub-h">⚠️ Common mistakes</h4>
+<div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Raising <code>TypeError</code> inside <code>__add__</code>.</strong> Return <code>NotImplemented</code>. Let Python build the <code>TypeError</code> itself.</p></div>
+<div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Using <code>float</code> for money.</strong> <code>0.1 + 0.2</code> is not <code>0.3</code>. Use <code>Decimal</code>.</p></div>
+<div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Forgetting <code>@dataclass(frozen=True)</code>.</strong> Then a debit can be mutated after being recorded, and your ledger becomes unreliable.</p></div>
+<div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Mismatched <code>__eq__</code> and <code>__hash__</code>.</strong> Two equal entries must hash the same. Keep them consistent.</p></div>
+<div class="mistake"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Mixing currencies in one ledger.</strong> Add a <code>currency</code> field to <code>Debit</code> and check it in <code>__add__</code>, or raise on mismatch. (See the Currency Converter for the full pattern.)</p></div>
+<p style="font-size:.74rem;margin-top:.6rem;">Every mistake above is reproduced as a runnable program in <a href="#mistakes" style="color:var(--blue-lt);">section 07</a>.</p>
+<h4 class="sub-h">🧪 Try it yourself</h4>
+<div class="tryit"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Change one thing at a time:</strong></p>
+<ul>
+<li>Remove <code>@dataclass(frozen=True)</code> and try to mutate a posted entry. What happens?</li>
+<li>Add a <code>currency</code> field and raise <code>ValueError</code> when currencies don't match. Try it.</li>
+<li>Add a <code>Ledger.account_balance()</code> call for "Cash" after the three transactions. What number do you expect?</li>
+<li>Try <code>Debit("Cash", 10) + 5</code>. Read the error.</li>
+</ul>
+</div>
+<h4 class="sub-h">✅ Answers to “Try it yourself”</h4>
+<details class="sol"><summary>Show answers and explanations</summary><div class="sol-body">
+<ul class="plain">
+<li><strong>Remove <code>frozen=True</code> and mutate a posted entry.</strong> The assignment succeeds silently, and the ledger’s numbers change with no record of it. See Mistake 3 in section 07. (Careful: with a hand-written <code>__hash__</code> and a mutable object, changing <code>amount</code> after putting the entry in a set breaks the set, because its hash changes.)</li>
+<li><strong>Add a currency field.</strong> Challenge 3 has a full solution.</li>
+<li><strong><code>account_balance("Cash")</code> after the three transactions.</strong> 250.00 − 75.50 + 1,200.00 = <code>1374.50</code>. The main program now prints it.</li>
+<li><strong><code>Debit("Cash", 10) + 5</code>.</strong> <code>__add__</code> returns <code>NotImplemented</code>, <code>int</code> has no matching reflected method, so Python raises <code>TypeError: unsupported operand type(s) for +: 'Debit' and 'int'</code>. You can reproduce it in the dunder lab below.</li>
+</ul>
+</div></details>
+</div>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-dunders" id="dunders">
+<div class="page-col">
+<div class="section-label">05 — Dunder Methods</div>
+<h2 id="h-dunders">The Operators Behind the Ledger</h2>
+<div style="margin-top:1rem;">
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Each dunder method hooks a Python operator into the <code>Debit</code> class. Here's how each one is used in the ledger.</p>
+<div class="cheat-grid">
+<div class="cheat-card">
+<h3>➕ <code>__add__</code></h3>
+<p style="font-size:.74rem;color:var(--muted);margin-bottom:.6rem;">Hooks <code>a + b</code>. Adds two debits on the same account. Refuses cross-account addition.</p>
+<div class="code-snippet" data-norun="1" style="border-left-color:var(--green);margin-bottom:0;"><pre>Debit("Cash", 10) + Debit("Cash", 5)
 # → Debit("Cash", 15)
 Debit("Cash", 10) + Debit("AR", 5)
 # → ValueError</pre></div>
-                        </div>
-                        <div class="cheat-card">
-                            <h3>➖ <code>__neg__</code></h3>
-                            <p style="font-size:.74rem;color:var(--muted);margin-bottom:.6rem;">Hooks <code>-a</code>. Returns a new <code>Debit</code> with the negated amount. This is how a credit is created.</p>
-                            <div class="code-snippet" data-norun="1" style="border-left-color:var(--green);margin-bottom:0;"><pre>-Debit("Sales", 250)
+</div>
+<div class="cheat-card">
+<h3>➖ <code>__neg__</code></h3>
+<p style="font-size:.74rem;color:var(--muted);margin-bottom:.6rem;">Hooks <code>-a</code>. Returns a new <code>Debit</code> with the negated amount. This is how a credit is created.</p>
+<div class="code-snippet" data-norun="1" style="border-left-color:var(--green);margin-bottom:0;"><pre>-Debit("Sales", 250)
 # → Debit("Sales", -250)
 #    (a credit)</pre></div>
-                        </div>
-                        <div class="cheat-card">
-                            <h3>🟰 <code>__eq__</code></h3>
-                            <p style="font-size:.74rem;color:var(--muted);margin-bottom:.6rem;">Hooks <code>a == b</code>. Compares both the account and the amount.</p>
-                            <div class="code-snippet" data-norun="1" style="border-left-color:var(--green);margin-bottom:0;"><pre>Debit("Cash", 10) == Debit("Cash", 10)
+</div>
+<div class="cheat-card">
+<h3>🟰 <code>__eq__</code></h3>
+<p style="font-size:.74rem;color:var(--muted);margin-bottom:.6rem;">Hooks <code>a == b</code>. Compares both the account and the amount.</p>
+<div class="code-snippet" data-norun="1" style="border-left-color:var(--green);margin-bottom:0;"><pre>Debit("Cash", 10) == Debit("Cash", 10)
 # → True
 Debit("Cash", 10) == Debit("Cash", 11)
 # → False</pre></div>
-                        </div>
-                        <div class="cheat-card">
-                            <h3>🔒 <code>__hash__</code></h3>
-                            <p style="font-size:.74rem;color:var(--muted);margin-bottom:.6rem;">Enables entries in sets and as dict keys. Must be consistent with <code>__eq__</code>.</p>
-                            <div class="code-snippet" data-norun="1" style="border-left-color:var(--green);margin-bottom:0;"><pre>{Debit("Cash", 10),
+</div>
+<div class="cheat-card">
+<h3>🔒 <code>__hash__</code></h3>
+<p style="font-size:.74rem;color:var(--muted);margin-bottom:.6rem;">Enables entries in sets and as dict keys. Must be consistent with <code>__eq__</code>.</p>
+<div class="code-snippet" data-norun="1" style="border-left-color:var(--green);margin-bottom:0;"><pre>{Debit("Cash", 10),
  Debit("Cash", 10)}
 # → {Debit("Cash", 10)}
 #    (one entry, deduplicated)</pre></div>
-                        </div>
-                    </div>
-                    <div class="oop-block" style="margin-top:1.4rem;">
-                        <h3>🔬 Dunder lab &mdash; watch every operator run</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The four cards above are reference snippets. This program <em>executes</em> every one of those examples, including the failures, so you can compare your prediction with real output. It is also the best place to experiment: change an amount or an account name and predict again.</p>
-                        <div class="lwalk" data-walk="dunders"></div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>⚙️ Design rules that keep operators trustworthy</h3>
-                        <ul class="plain">
-                            <li><strong>Return new objects.</strong> <code>a + b</code> must not modify <code>a</code> or <code>b</code>. With <code>frozen=True</code> Python enforces this for you.</li>
-                            <li><strong>Return <code>NotImplemented</code> for types you do not understand,</strong> and never raise <code>TypeError</code> yourself (Mistake 1).</li>
-                            <li><strong>Keep <code>__eq__</code> and <code>__hash__</code> in agreement.</strong> Equal objects must hash equally (Mistake 4).</li>
-                            <li><strong>Make operators total or explicit.</strong> Either an operator works for every pair of values of the supported types, or it raises a clear, specific error (<code>ValueError</code> for different accounts).</li>
-                            <li><strong>Do not be clever.</strong> An operator should mean what a reader expects. <code>+</code> that adds money is great; <code>+</code> that posts to a database is a trap.</li>
-                        </ul>
-                    </div>
 </div>
-            </div>
-        </section>
-        <section id="balance" aria-labelledby="h-balance">
-            <div class="page-col">
-                <div class="section-label">06 — The Payoff</div>
-                <h2 id="h-balance">Why <code>sum(entries) == 0</code> Always Holds</h2>
-                <div style="margin-top:1rem;">
-                    <div class="oop-block">
-                        <h3>The Proof</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">It comes down to one algebraic identity. For every transaction <code>t</code> with amount <code>a</code>:</p>
-                        <div class="code-snippet" data-norun="1" style="border-left-color:var(--gold);"><pre>entries(t) = (Debit(debit_account, a), Debit(credit_account, -a))</pre></div>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Sum of entries across all transactions:</p>
-                        <div class="code-snippet" data-norun="1" style="border-left-color:var(--gold);"><pre>Σ entries = Σ (a) + Σ (-a)
+</div>
+<div class="oop-block" style="margin-top:1.4rem;">
+<h3>🔬 Dunder lab — watch every operator run</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The four cards above are reference snippets. This program <em>executes</em> every one of those examples, including the failures, so you can compare your prediction with real output. It is also the best place to experiment: change an amount or an account name and predict again.</p>
+<div class="lwalk" data-walk="dunders"></div>
+</div>
+<div class="oop-block">
+<h3>⚙️ Design rules that keep operators trustworthy</h3>
+<ul class="plain">
+<li><strong>Return new objects.</strong> <code>a + b</code> must not modify <code>a</code> or <code>b</code>. With <code>frozen=True</code> Python enforces this for you.</li>
+<li><strong>Return <code>NotImplemented</code> for types you do not understand,</strong> and never raise <code>TypeError</code> yourself (Mistake 1).</li>
+<li><strong>Keep <code>__eq__</code> and <code>__hash__</code> in agreement.</strong> Equal objects must hash equally (Mistake 4).</li>
+<li><strong>Make operators total or explicit.</strong> Either an operator works for every pair of values of the supported types, or it raises a clear, specific error (<code>ValueError</code> for different accounts).</li>
+<li><strong>Do not be clever.</strong> An operator should mean what a reader expects. <code>+</code> that adds money is great; <code>+</code> that posts to a database is a trap.</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-balance" id="balance">
+<div class="page-col">
+<div class="section-label">06 — The Payoff</div>
+<h2 id="h-balance">Why <code>sum(entries) == 0</code> Always Holds</h2>
+<div style="margin-top:1rem;">
+<div class="oop-block">
+<h3>The Proof</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">It comes down to one algebraic identity. For every transaction <code>t</code> with amount <code>a</code>:</p>
+<div class="code-snippet" data-norun="1" style="border-left-color:var(--gold);"><pre>entries(t) = (Debit(debit_account, a), Debit(credit_account, -a))</pre></div>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Sum of entries across all transactions:</p>
+<div class="code-snippet" data-norun="1" style="border-left-color:var(--gold);"><pre>Σ entries = Σ (a) + Σ (-a)
           = Σ (a - a)
           = Σ (0)
           = 0</pre></div>
-                        <div class="callout-green"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>It's true by construction.</strong> Every transaction adds one positive and one negative of the same amount. The ledger's balance is zero <em>before</em> you even look at the number — the invariant is baked into how the data is created.</p></div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>What You Get for Free</h3>
-                        <div class="table-wrap">
-                            <table class="access-table">
-                                <thead><tr><th>Task</th><th>Code</th><th>What it uses</th></tr></thead>
-                                <tbody>
-                                    <tr><td>Balance the ledger</td><td><code>ledger.is_balanced()</code></td><td><code>__add__</code>, <code>__eq__</code></td></tr>
-                                    <tr><td>Check one account</td><td><code>ledger.account_balance("Cash")</code></td><td><code>__eq__</code>, <code>__add__</code></td></tr>
-                                    <tr><td>Deduplicate entries</td><td><code>set(entries)</code></td><td><code>__eq__</code>, <code>__hash__</code></td></tr>
-                                    <tr><td>Group by account</td><td><code>groupby(entries, key=lambda e: e.account)</code></td><td>Attribute access</td></tr>
-                                    <tr><td>Find the largest entry</td><td><code>max(entries, key=lambda e: abs(e.amount))</code></td><td>Attribute access</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="callout-yellow"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Try adding a new feature:</strong> compute a trial balance per account. You can do it with a single dict comprehension — no new methods needed. Because <code>Debit</code> knows how to add itself, everything else composes naturally.</p></div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>🎲 Test the proof on 1,000 random transactions</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A proof is general; a test is concrete. This program generates a thousand random transactions with a fixed random seed, so the output is reproducible, and checks both the ledger total and the sum of the per-account balances. It ends with a reminder of why the amounts must be <code>Decimal</code>.</p>
-                        <div class="lwalk" data-walk="proof"></div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>🧰 Run every row of the table above</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Each task in &ldquo;What You Get for Free&rdquo; is demonstrated below on a small set of entries. It deliberately includes a <strong>duplicate</strong> entry: duplicates are exactly how a real ledger drifts out of balance, and sets make them easy to find.</p>
-                        <div class="lwalk" data-walk="free"></div>
-                        <div class="callout-yellow"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Do not &ldquo;fix&rdquo; the books with <code>set()</code>.</strong> Removing duplicate <em>entries</em> would delete legitimate repeated transactions (two identical cash sales are two sales). Use sets to <em>find</em> suspicious duplicates, then investigate.</p></div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>🚧 What the invariant can and cannot promise</h3>
-                        <div class="table-wrap">
-                            <table class="access-table">
-                                <thead><tr><th>Kind of error</th><th>Caught by <code>sum == 0</code>?</th><th>Why</th></tr></thead>
-                                <tbody>
-                                    <tr><td>A one-sided entry (only a debit was recorded)</td><td>✓ Yes</td><td>The lonely amount has no partner.</td></tr>
-                                    <tr><td>A typo on one side (250 vs 205)</td><td>✓ Yes</td><td>The two sides differ.</td></tr>
-                                    <tr><td>The same typo on both sides</td><td>✗ No</td><td>Both sides still match.</td></tr>
-                                    <tr><td>Posting to the wrong account on both sides</td><td>✗ No</td><td>The totals are unaffected.</td></tr>
-                                    <tr><td>A forgotten transaction</td><td>✗ No</td><td>Nothing is unbalanced, merely missing.</td></tr>
-                                    <tr><td>A transaction posted twice (as a whole)</td><td>✗ No</td><td>Both copies balance.</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <p style="margin-top:.8rem;font-size:.74rem;">This is why real accounting also uses reconciliations, audit trails and review. The invariant makes one whole class of bugs impossible; it does not make the books right.</p>
-                    </div>
+<div class="callout-green"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>It's true by construction.</strong> Every transaction adds one positive and one negative of the same amount. The ledger's balance is zero <em>before</em> you even look at the number — the invariant is baked into how the data is created.</p></div>
 </div>
-            </div>
-        </section>
-        <section id="mistakes" aria-labelledby="h-mistakes">
-            <div class="page-col">
-                <div class="section-label">07 — Break It On Purpose</div>
-                <h2 id="h-mistakes">Four Classic Mistakes, Reproduced</h2>
-                <div style="margin-top:1rem;">
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The earlier &ldquo;Common mistakes&rdquo; list told you what not to do. Here you can <strong>watch each mistake fail</strong>. Run the program, read the symptom, then read why it happens. Predict the output first.</p>
-                    <div class="oop-block">
-                        <h3>1 · Raising <code>TypeError</code> instead of returning <code>NotImplemented</code></h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The bad version blocks Python&rsquo;s second chance: asking the right-hand operand to handle the addition.</p>
-                        <div class="lwalk" data-walk="m_ni"></div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>2 · Using <code>float</code> for money</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Binary floating point cannot represent 0.10, so tiny errors appear and exact checks fail.</p>
-                        <div class="lwalk" data-walk="m_float"></div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>3 · Forgetting <code>frozen=True</code></h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A posted entry that can be edited is a ledger that can be falsified without a trace.</p>
-                        <div class="lwalk" data-walk="m_mut"></div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>4 · Mismatched <code>__eq__</code> and <code>__hash__</code></h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Three variants: equality alone (unhashable), a consistent pair, and an inconsistent pair that fails silently.</p>
-                        <div class="lwalk" data-walk="m_hash"></div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>🩺 Error-message decoder</h3>
-                        <div class="table-wrap">
-                            <table class="access-table">
-                                <thead><tr><th>Message (shortened)</th><th>Most likely cause</th><th>Fix</th></tr></thead>
-                                <tbody>
-                                    <tr><td><code>ValueError: Cannot add Cash to AR: different accounts</code></td><td>Two entries from different accounts were added.</td><td>Group by account first, or sum the <code>.amount</code> values.</td></tr>
-                                    <tr><td><code>TypeError: unsupported operand type(s) for +: 'Debit' and 'int'</code></td><td>A <code>Debit</code> was added to a plain number.</td><td>Add <code>.amount</code> instead, or support the type deliberately (Challenge 4).</td></tr>
-                                    <tr><td><code>TypeError: unsupported operand type(s) for +: 'int' and 'Debit'</code></td><td><code>sum(entries)</code> without <code>start=</code>: it begins at the integer 0, and <code>Debit</code> has no <code>__radd__</code>.</td><td>Pass <code>start=Debit(account, Decimal("0"))</code> for one account, or sum the amounts.</td></tr>
-                                    <tr><td><code>FrozenInstanceError: cannot assign to field 'amount'</code></td><td>Code tried to modify a frozen entry.</td><td>Create a new <code>Debit</code> (or post a correcting transaction).</td></tr>
-                                    <tr><td><code>TypeError: unhashable type: 'Debit'</code></td><td><code>__eq__</code> was defined without <code>__hash__</code> (or the dataclass is mutable).</td><td>Define <code>__hash__</code> consistently, or use <code>frozen=True</code>.</td></tr>
-                                    <tr><td><code>decimal.InvalidOperation</code></td><td>A <code>Decimal</code> was built from text that is not a number, such as <code>Decimal("12,50")</code>.</td><td>Validate and clean input; use a dot as the decimal separator.</td></tr>
-                                    <tr><td><code>AttributeError: 'Ledger' object has no attribute 'total_debits'</code></td><td>The method is missing from the class (the original playground had exactly this bug).</td><td>Add the method, or call one that exists.</td></tr>
-                                    <tr><td><code>AssertionError</code></td><td>An <code>assert</code> or test expectation failed.</td><td>Print the two values and decide which is wrong.</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <section id="playground" aria-labelledby="h-playground">
-            <div class="page-col">
-                <div class="section-label">08 — Playground</div>
-                <h2 id="h-playground">Try It in Python</h2>
-                <div style="margin-top:1rem;">
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Experiment with the ledger model in a real Python runtime. The editor comes pre-loaded with the complete, working program from section 04. Modify the transactions, add accounts, or break the balance — and watch what happens.</p>
-                    <div class="playground-wrap">
-                        <div class="playground-head">
-                            <span class="ttl">📒 ledger.py</span>
-                            <div class="playground-actions">
-                                <button class="code-btn copy-btn" type="button" id="pgCopy"><i class="fas fa-copy"></i> Copy</button>
-                                <button class="code-btn" type="button" id="pgLoadExample"><i class="fas fa-magic"></i> Load example</button>
-                                <button class="code-btn run-btn" type="button" id="pgRun"><i class="fas fa-play"></i> Run</button>
-                            </div>
-                        </div>
-                        <textarea class="pg-textarea" id="pgEditor" spellcheck="false" aria-label="Python code editor">from dataclasses import dataclass
+<div class="oop-block">
+<h3>What You Get for Free</h3>
+<div class="table-wrap">
+<table class="access-table">
+<thead><tr><th>Task</th><th>Code</th><th>What it uses</th></tr></thead>
+<tbody>
+<tr><td>Balance the ledger</td><td><code>ledger.is_balanced()</code></td><td><code>__add__</code>, <code>__eq__</code></td></tr>
+<tr><td>Check one account</td><td><code>ledger.account_balance("Cash")</code></td><td><code>__eq__</code>, <code>__add__</code></td></tr>
+<tr><td>Deduplicate entries</td><td><code>set(entries)</code></td><td><code>__eq__</code>, <code>__hash__</code></td></tr>
+<tr><td>Group by account</td><td><code>groupby(entries, key=lambda e: e.account)</code></td><td>Attribute access</td></tr>
+<tr><td>Find the largest entry</td><td><code>max(entries, key=lambda e: abs(e.amount))</code></td><td>Attribute access</td></tr>
+</tbody>
+</table>
+</div>
+<div class="callout-yellow"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Try adding a new feature:</strong> compute a trial balance per account. You can do it with a single dict comprehension — no new methods needed. Because <code>Debit</code> knows how to add itself, everything else composes naturally.</p></div>
+</div>
+<div class="oop-block">
+<h3>🎲 Test the proof on 1,000 random transactions</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A proof is general; a test is concrete. This program generates a thousand random transactions with a fixed random seed, so the output is reproducible, and checks both the ledger total and the sum of the per-account balances. It ends with a reminder of why the amounts must be <code>Decimal</code>.</p>
+<div class="lwalk" data-walk="proof"></div>
+</div>
+<div class="oop-block">
+<h3>🧰 Run every row of the table above</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Each task in “What You Get for Free” is demonstrated below on a small set of entries. It deliberately includes a <strong>duplicate</strong> entry: duplicates are exactly how a real ledger drifts out of balance, and sets make them easy to find.</p>
+<div class="lwalk" data-walk="free"></div>
+<div class="callout-yellow"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Do not “fix” the books with <code>set()</code>.</strong> Removing duplicate <em>entries</em> would delete legitimate repeated transactions (two identical cash sales are two sales). Use sets to <em>find</em> suspicious duplicates, then investigate.</p></div>
+</div>
+<div class="oop-block">
+<h3>🚧 What the invariant can and cannot promise</h3>
+<div class="table-wrap">
+<table class="access-table">
+<thead><tr><th>Kind of error</th><th>Caught by <code>sum == 0</code>?</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>A one-sided entry (only a debit was recorded)</td><td>✓ Yes</td><td>The lonely amount has no partner.</td></tr>
+<tr><td>A typo on one side (250 vs 205)</td><td>✓ Yes</td><td>The two sides differ.</td></tr>
+<tr><td>The same typo on both sides</td><td>✗ No</td><td>Both sides still match.</td></tr>
+<tr><td>Posting to the wrong account on both sides</td><td>✗ No</td><td>The totals are unaffected.</td></tr>
+<tr><td>A forgotten transaction</td><td>✗ No</td><td>Nothing is unbalanced, merely missing.</td></tr>
+<tr><td>A transaction posted twice (as a whole)</td><td>✗ No</td><td>Both copies balance.</td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin-top:.8rem;font-size:.74rem;">This is why real accounting also uses reconciliations, audit trails and review. The invariant makes one whole class of bugs impossible; it does not make the books right.</p>
+</div>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-mistakes" id="mistakes">
+<div class="page-col">
+<div class="section-label">07 — Break It On Purpose</div>
+<h2 id="h-mistakes">Four Classic Mistakes, Reproduced</h2>
+<div style="margin-top:1rem;">
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The earlier “Common mistakes” list told you what not to do. Here you can <strong>watch each mistake fail</strong>. Run the program, read the symptom, then read why it happens. Predict the output first.</p>
+<div class="oop-block">
+<h3>1 · Raising <code>TypeError</code> instead of returning <code>NotImplemented</code></h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The bad version blocks Python’s second chance: asking the right-hand operand to handle the addition.</p>
+<div class="lwalk" data-walk="m_ni"></div>
+</div>
+<div class="oop-block">
+<h3>2 · Using <code>float</code> for money</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Binary floating point cannot represent 0.10, so tiny errors appear and exact checks fail.</p>
+<div class="lwalk" data-walk="m_float"></div>
+</div>
+<div class="oop-block">
+<h3>3 · Forgetting <code>frozen=True</code></h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A posted entry that can be edited is a ledger that can be falsified without a trace.</p>
+<div class="lwalk" data-walk="m_mut"></div>
+</div>
+<div class="oop-block">
+<h3>4 · Mismatched <code>__eq__</code> and <code>__hash__</code></h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Three variants: equality alone (unhashable), a consistent pair, and an inconsistent pair that fails silently.</p>
+<div class="lwalk" data-walk="m_hash"></div>
+</div>
+<div class="oop-block">
+<h3>🩺 Error-message decoder</h3>
+<div class="table-wrap">
+<table class="access-table">
+<thead><tr><th>Message (shortened)</th><th>Most likely cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td><code>ValueError: Cannot add Cash to AR: different accounts</code></td><td>Two entries from different accounts were added.</td><td>Group by account first, or sum the <code>.amount</code> values.</td></tr>
+<tr><td><code>TypeError: unsupported operand type(s) for +: 'Debit' and 'int'</code></td><td>A <code>Debit</code> was added to a plain number.</td><td>Add <code>.amount</code> instead, or support the type deliberately (Challenge 4).</td></tr>
+<tr><td><code>TypeError: unsupported operand type(s) for +: 'int' and 'Debit'</code></td><td><code>sum(entries)</code> without <code>start=</code>: it begins at the integer 0, and <code>Debit</code> has no <code>__radd__</code>.</td><td>Pass <code>start=Debit(account, Decimal("0"))</code> for one account, or sum the amounts.</td></tr>
+<tr><td><code>FrozenInstanceError: cannot assign to field 'amount'</code></td><td>Code tried to modify a frozen entry.</td><td>Create a new <code>Debit</code> (or post a correcting transaction).</td></tr>
+<tr><td><code>TypeError: unhashable type: 'Debit'</code></td><td><code>__eq__</code> was defined without <code>__hash__</code> (or the dataclass is mutable).</td><td>Define <code>__hash__</code> consistently, or use <code>frozen=True</code>.</td></tr>
+<tr><td><code>decimal.InvalidOperation</code></td><td>A <code>Decimal</code> was built from text that is not a number, such as <code>Decimal("12,50")</code>.</td><td>Validate and clean input; use a dot as the decimal separator.</td></tr>
+<tr><td><code>AttributeError: 'Ledger' object has no attribute 'total_debits'</code></td><td>The method is missing from the class (the original playground had exactly this bug).</td><td>Add the method, or call one that exists.</td></tr>
+<tr><td><code>AssertionError</code></td><td>An <code>assert</code> or test expectation failed.</td><td>Print the two values and decide which is wrong.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-playground" id="playground">
+<div class="page-col">
+<div class="section-label">08 — Playground</div>
+<h2 id="h-playground">Try It in Python</h2>
+<div style="margin-top:1rem;">
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Experiment with the ledger model in a real Python runtime. The editor comes pre-loaded with the complete, working program from section 04. Modify the transactions, add accounts, or break the balance — and watch what happens.</p>
+<div class="playground-wrap">
+<div class="playground-head">
+<span class="ttl">📒 ledger.py</span>
+<div class="playground-actions">
+<button class="code-btn copy-btn" id="pgCopy" type="button"><i class="fas fa-copy"></i> Copy</button>
+<button class="code-btn" id="pgLoadExample" type="button"><i class="fas fa-magic"></i> Load example</button>
+<button class="code-btn run-btn" id="pgRun" type="button"><i class="fas fa-play"></i> Run</button>
+</div>
+</div>
+<textarea aria-label="Python code editor" class="pg-textarea" id="pgEditor" spellcheck="false">from dataclasses import dataclass
 from decimal import Decimal
 @dataclass(frozen=True)
 class Debit:
@@ -647,199 +649,199 @@ if __name__ == "__main__":
     print(f"Is balanced?    {ledger.is_balanced()}")
     print(f"Cash balance:   {ledger.account_balance('Cash'):&gt;10.2f}")
 </textarea>
-                        <div class="playground-out" id="pgOutput" aria-live="polite">Press Run to execute your code.</div>
-                    </div>
-                    <div class="callout" style="margin-top:1.2rem;"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Challenges:</strong> (1) add a <code>Ledger.trial_balance()</code>; (2) make <code>Debit</code> support <code>__sub__</code>; (3) add a <code>currency</code> field and reject mixed-currency additions; (4) use <code>singledispatch</code> so <code>Debit.__add__</code> can accept a plain <code>Decimal</code>. Full solutions with line-by-line explanations are in <a href="#challenges" style="color:var(--blue-lt);">section 09</a>.</p></div>                    <div class="oop-block" style="margin-top:1.2rem;">
-                        <h3>📖 Understand the starter code</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The editor starts with <strong>the same program</strong> you studied in section 04 (&ldquo;The Ledger Class&rdquo;), so you already have a line-by-line explanation of every line &mdash; open it again with Step mode if you need a refresher. Compared with the original draft of this page the starter now includes <code>total_debits()</code> and <code>total_credits()</code>; without them its last print lines crashed with an <code>AttributeError</code>.</p>
-                    </div>
-                    <div class="tryit"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Experiments &mdash; predict first, then run:</strong></p>
-                        <ul>
-                            <li>Post a fourth transaction, <code>Transaction("Rent", "Rent Expense", "Cash", Decimal("500"))</code>. What is the new Cash balance? (Answer: <code>874.50</code>.)</li>
-                            <li>Replace one <code>Decimal("...")</code> amount with a float such as <code>250.10</code>. Which line shows the damage?</li>
-                            <li>Append <code>ledger._entries.append(Debit("Cash", Decimal("10")))</code> before the report and run again. What does <code>Is balanced?</code> say, and by how much is the total off?</li>
-                            <li>Try <code>print(Debit("Cash", Decimal(10)) + Debit("AR", Decimal(5)))</code>. Read the error.</li>
-                            <li>Write <code>sum(ledger._entries)</code> and read the <code>TypeError</code>. Why does it name <code>'int'</code> first?</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <section id="challenges" aria-labelledby="h-challenges">
-            <div class="page-col">
-                <div class="section-label">09 — Challenges &amp; Tests</div>
-                <h2 id="h-challenges">Extend the Ledger</h2>
-                <div style="margin-top:1rem;">
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The playground callout suggested four extensions. Try each one yourself first, in the playground above, and open the solution only to compare. Every solution is a complete program with a full line-by-line explanation.</p>
-                    <div class="oop-block">
-                        <h3>Challenge 1 · Trial balance</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Add <code>Ledger.trial_balance()</code> that returns a dictionary of account &rarr; balance. <em>Hint:</em> a dict comprehension, <code>sum</code> with a same-account seed, and <code>sorted</code> for a stable order.</p>
-                        <details class="sol"><summary>Show the solution</summary><div class="sol-body"><div class="lwalk" data-walk="c1"></div></div></details>
-                    </div>
-                    <div class="oop-block">
-                        <h3>Challenge 2 · Subtraction</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Make <code>a - b</code> work. <em>Hint:</em> you already have negation and addition.</p>
-                        <details class="sol"><summary>Show the solution</summary><div class="sol-body"><div class="lwalk" data-walk="c2"></div></div></details>
-                    </div>
-                    <div class="oop-block">
-                        <h3>Challenge 3 · Currencies</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Add a <code>currency</code> field and reject mixed-currency additions. <em>Hint:</em> a field with a default value, and remember to carry the currency into every new object.</p>
-                        <details class="sol"><summary>Show the solution</summary><div class="sol-body"><div class="lwalk" data-walk="c3"></div></div></details>
-                    </div>
-                    <div class="oop-block">
-                        <h3>Challenge 4 · Dispatch on type</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Use <code>functools.singledispatchmethod</code> so <code>Debit.__add__</code> accepts a <code>Debit</code> <em>or</em> a plain <code>Decimal</code>. <em>Hint:</em> register the handlers after the class exists.</p>
-                        <details class="sol"><summary>Show the solution</summary><div class="sol-body"><div class="lwalk" data-walk="c4"></div></div></details>
-                    </div>
-                    <div class="oop-block">
-                        <h3>✅ Prove it with automated tests</h3>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Instead of eyeballing printed output, encode each rule as a test. Seven small tests pin down everything the dunder methods promise &mdash; if you change <code>Debit</code> and break a rule, the failing test&rsquo;s name tells you which.</p>
-                        <div class="lwalk" data-walk="tests"></div>
-                        <div class="callout-green"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Habit:</strong> whenever you add an operator, add one test for the normal case, one for each error case, and one for the algebra (<code>x + (-x)</code> is zero, <code>-(-x) == x</code>).</p></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <section id="ad-middle" aria-label="Advertisement" style="padding:1.5rem 0;">
-            <div class="page-col">
-            </div>
-        </section>
-        <section id="quiz" aria-labelledby="h-quiz" style="padding-top:0">
-            <div class="page-col">
-                <div class="section-label">10 — Test Yourself</div>
-                <h2 id="h-quiz">Quick Knowledge Check</h2>
-                <div style="margin-top:1rem;">
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Twelve questions on the ledger, its operators, Decimal and the bug hunt. Instant feedback after each answer.</p>
-                    <div class="quiz-wrap" id="quizWrap"></div>
-                    <div class="quiz-score" id="quizScore">
-                        <span class="score-num" id="quizScoreNum">0/12</span>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;" id="quizScoreMsg">Great effort — review any missed questions above.</p>
-                        <button class="quiz-reset" onclick="resetQuiz()">↺ Retry Quiz</button>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <section id="outro" aria-labelledby="h-outro">
-            <div class="page-col">
-                <div class="section-label">11 — The Road Ahead</div>
-                <h2 id="h-outro">Wrapping Up</h2>
-                <div style="margin-top:1rem;">
-                    <div class="curriculum-desc" style="border-color:var(--gold);">
-                        <h2>🏁 What You've Learned</h2>
-                        <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">You met <span class="gold">operator overloading</span> in a real domain: a double-entry ledger where every entry is a <code>Debit</code> and every credit is a <code>Debit</code> negated. Because <code>__add__</code> and <code>__neg__</code> are implemented, <span class="highlight">a single expression balances the books</span> — no helper methods, no special counters.</p>
+<div aria-live="polite" class="playground-out" id="pgOutput">Press Run to execute your code.</div>
+</div>
+<div class="callout" style="margin-top:1.2rem;"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Challenges:</strong> (1) add a <code>Ledger.trial_balance()</code>; (2) make <code>Debit</code> support <code>__sub__</code>; (3) add a <code>currency</code> field and reject mixed-currency additions; (4) use <code>singledispatch</code> so <code>Debit.__add__</code> can accept a plain <code>Decimal</code>. Full solutions with line-by-line explanations are in <a href="#challenges" style="color:var(--blue-lt);">section 09</a>.</p></div> <div class="oop-block" style="margin-top:1.2rem;">
+<h3>📖 Understand the starter code</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The editor starts with <strong>the same program</strong> you studied in section 04 (“The Ledger Class”), so you already have a line-by-line explanation of every line — open it again with Step mode if you need a refresher. Compared with the original draft of this page the starter now includes <code>total_debits()</code> and <code>total_credits()</code>; without them its last print lines crashed with an <code>AttributeError</code>.</p>
+</div>
+<div class="tryit"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Experiments — predict first, then run:</strong></p>
+<ul>
+<li>Post a fourth transaction, <code>Transaction("Rent", "Rent Expense", "Cash", Decimal("500"))</code>. What is the new Cash balance? (Answer: <code>874.50</code>.)</li>
+<li>Replace one <code>Decimal("...")</code> amount with a float such as <code>250.10</code>. Which line shows the damage?</li>
+<li>Append <code>ledger._entries.append(Debit("Cash", Decimal("10")))</code> before the report and run again. What does <code>Is balanced?</code> say, and by how much is the total off?</li>
+<li>Try <code>print(Debit("Cash", Decimal(10)) + Debit("AR", Decimal(5)))</code>. Read the error.</li>
+<li>Write <code>sum(ledger._entries)</code> and read the <code>TypeError</code>. Why does it name <code>'int'</code> first?</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-challenges" id="challenges">
+<div class="page-col">
+<div class="section-label">09 — Challenges &amp; Tests</div>
+<h2 id="h-challenges">Extend the Ledger</h2>
+<div style="margin-top:1rem;">
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The playground callout suggested four extensions. Try each one yourself first, in the playground above, and open the solution only to compare. Every solution is a complete program with a full line-by-line explanation.</p>
+<div class="oop-block">
+<h3>Challenge 1 · Trial balance</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Add <code>Ledger.trial_balance()</code> that returns a dictionary of account → balance. <em>Hint:</em> a dict comprehension, <code>sum</code> with a same-account seed, and <code>sorted</code> for a stable order.</p>
+<details class="sol"><summary>Show the solution</summary><div class="sol-body"><div class="lwalk" data-walk="c1"></div></div></details>
+</div>
+<div class="oop-block">
+<h3>Challenge 2 · Subtraction</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Make <code>a - b</code> work. <em>Hint:</em> you already have negation and addition.</p>
+<details class="sol"><summary>Show the solution</summary><div class="sol-body"><div class="lwalk" data-walk="c2"></div></div></details>
+</div>
+<div class="oop-block">
+<h3>Challenge 3 · Currencies</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Add a <code>currency</code> field and reject mixed-currency additions. <em>Hint:</em> a field with a default value, and remember to carry the currency into every new object.</p>
+<details class="sol"><summary>Show the solution</summary><div class="sol-body"><div class="lwalk" data-walk="c3"></div></div></details>
+</div>
+<div class="oop-block">
+<h3>Challenge 4 · Dispatch on type</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Use <code>functools.singledispatchmethod</code> so <code>Debit.__add__</code> accepts a <code>Debit</code> <em>or</em> a plain <code>Decimal</code>. <em>Hint:</em> register the handlers after the class exists.</p>
+<details class="sol"><summary>Show the solution</summary><div class="sol-body"><div class="lwalk" data-walk="c4"></div></div></details>
+</div>
+<div class="oop-block">
+<h3>✅ Prove it with automated tests</h3>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Instead of eyeballing printed output, encode each rule as a test. Seven small tests pin down everything the dunder methods promise — if you change <code>Debit</code> and break a rule, the failing test’s name tells you which.</p>
+<div class="lwalk" data-walk="tests"></div>
+<div class="callout-green"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><strong>Habit:</strong> whenever you add an operator, add one test for the normal case, one for each error case, and one for the algebra (<code>x + (-x)</code> is zero, <code>-(-x) == x</code>).</p></div>
+</div>
+</div>
+</div>
+</section>
+<section aria-label="Advertisement" id="ad-middle" style="padding:1.5rem 0;">
+<div class="page-col">
+</div>
+</section>
+<section aria-labelledby="h-quiz" id="quiz" style="padding-top:0">
+<div class="page-col">
+<div class="section-label">10 — Test Yourself</div>
+<h2 id="h-quiz">Quick Knowledge Check</h2>
+<div style="margin-top:1rem;">
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Twelve questions on the ledger, its operators, Decimal and the bug hunt. Instant feedback after each answer.</p>
+<div class="quiz-wrap" id="quizWrap"></div>
+<div class="quiz-score" id="quizScore">
+<span class="score-num" id="quizScoreNum">0/12</span>
+<p id="quizScoreMsg" style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Great effort — review any missed questions above.</p>
+<button class="quiz-reset" onclick="resetQuiz()">↺ Retry Quiz</button>
+</div>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-outro" id="outro">
+<div class="page-col">
+<div class="section-label">11 — The Road Ahead</div>
+<h2 id="h-outro">Wrapping Up</h2>
+<div style="margin-top:1rem;">
+<div class="curriculum-desc" style="border-color:var(--gold);">
+<h2>🏁 What You've Learned</h2>
+<p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">You met <span class="gold">operator overloading</span> in a real domain: a double-entry ledger where every entry is a <code>Debit</code> and every credit is a <code>Debit</code> negated. Because <code>__add__</code> and <code>__neg__</code> are implemented, <span class="highlight">a single expression balances the books</span> — no helper methods, no special counters.</p>
 <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The same technique scales: add a currency field and the pattern becomes a full accounting system. Add <code>__lt__</code> and you can sort entries by amount. Add <code>__hash__</code> and entries become set- and dict-friendly.</p>
-                        <div class="desc-meta">
-                            <span><i class="fas fa-check-circle" style="color:var(--green);"></i> Live ledger simulator</span>
-                            <span><i class="fas fa-check-circle" style="color:var(--green);"></i> Five dunder methods explained</span>
-                            <span><i class="fas fa-check-circle" style="color:var(--green);"></i> Full code with walkthrough</span>
-                            <span><i class="fas fa-check-circle" style="color:var(--green);"></i> Interactive playground</span>
-                            <span><i class="fas fa-check-circle" style="color:var(--green);"></i> Bug hunt, challenges and tests</span>
-                        </div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>Key Takeaways</h3>
-                        <ul class="outro-list">
-                            <li><strong>Operator overloading is polymorphism.</strong> <code>sum(entries)</code> doesn't know or care what class it's holding — it just calls <code>+</code>.</li>
-                            <li><strong><code>__neg__</code> is the whole trick.</strong> A credit is literally a debit negated. The same amount appears with opposite signs, so the total is zero.</li>
-                            <li><strong>Return <code>NotImplemented</code>, don't raise.</strong> Let Python decide whether an operation is valid across the types involved.</li>
-                            <li><strong>Keep <code>__eq__</code> and <code>__hash__</code> consistent.</strong> Two equal entries must hash the same, or sets and dicts misbehave.</li>
-                            <li><strong>Use <code>Decimal</code> for money.</strong> Float arithmetic loses cents. <code>Decimal</code> keeps the books exact.</li>
-                            <li><strong>Balanced is not the same as correct.</strong> The invariant catches one-sided entries and slips, not wrong-account or missing transactions.</li>
-                            <li><strong>Read the first failing step.</strong> The <code>__start__</code> bug was found by asking which addition raised first, not by guessing.</li>
-                            <li><strong>Operators have rules; honour them everywhere.</strong> Built-ins such as <code>sum</code> obey your <code>__add__</code>, including its same-account rule.</li>
-                            <li><strong>Invariants are stronger than checks.</strong> <code>sum(entries) == 0</code> is true <em>by construction</em>, not by a runtime assertion — the data structure can't produce a wrong answer.</li>
-                        </ul>
-                    </div>
-                    <div class="oop-block">
-                        <h3>🧭 Where to go next: three build projects</h3>
-                        <div class="study-grid">
-                            <div class="study-card"><div class="num">PROJECT A · EASY</div><h4>Bank statement viewer</h4><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Read a CSV of transactions, post each as a <code>Transaction</code>, and print a per-account statement with running balances.</p></div>
-                            <div class="study-card"><div class="num">PROJECT B · MEDIUM</div><h4>Multi-currency ledger</h4><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Combine Challenge 3 with exchange rates. Convert entries to a base currency with a method, and keep <code>+</code> strict for mixed currencies.</p></div>
-                            <div class="study-card"><div class="num">PROJECT C · HARD</div><h4>Audit trail</h4><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Make the ledger append-only: reversing entries instead of edits, a timestamp and author on each transaction, and a test that proves balance after every post.</p></div>
-                        </div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>🙋 Frequently asked questions</h3>
-                        <details class="lfaq"><summary>Why is <code>Credit = Debit</code> not a subclass?</summary><div class="ans"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A subclass would let <code>isinstance(x, Credit)</code> work, but it would also let a <code>Credit</code> carry a <em>positive</em> amount, breaking the rule that credits are negative. A single class with a sign cannot be in an inconsistent state. The cost is that you test <code>entry.amount &lt; 0</code> instead of the type.</p></div></details>
-                        <details class="lfaq"><summary>Why does <code>Debit</code> define <code>__eq__</code> and <code>__hash__</code> when a frozen dataclass would generate them?</summary><div class="ans"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">For teaching: writing them by hand shows the rule that equality and hashing must agree. In production code you would normally delete both and rely on <code>@dataclass(frozen=True)</code>, which generates a consistent pair (the test program does exactly that).</p></div></details>
-                        <details class="lfaq"><summary>Should a real ledger store a signed amount?</summary><div class="ans"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Some do, some store separate debit and credit columns, and many store integer minor units (cents). The best choice depends on reporting needs. Signed amounts make the arithmetic beautifully simple, which is why they suit this lesson; a presentation layer decides how to display them.</p></div></details>
-                        <details class="lfaq"><summary>Can I use <code>float</code> if I round at the end?</summary><div class="ans"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">You can, and many programs do, but errors can accumulate and equality checks like <code>balance == 0</code> become unreliable. <code>Decimal</code> or integer cents let you keep the exact check that makes this design elegant.</p></div></details>
-                        <details class="lfaq"><summary>Why does <code>sum(entries)</code> fail without <code>start=</code>?</summary><div class="ans"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><code>sum</code> begins at the integer <code>0</code>, so its first step is <code>0 + entry</code>. <code>int</code> does not know about <code>Debit</code>, and <code>Debit</code> has no <code>__radd__</code>, so Python raises <code>TypeError</code>. Supplying <code>start=</code> with a matching object, or summing numbers, avoids it.</p></div></details>
-                        <details class="lfaq"><summary>Is operator overloading &ldquo;too magical&rdquo;?</summary><div class="ans"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">It is a tool with a cost: readers must know what <code>+</code> does for your type. It pays off when the operator matches a real mathematical meaning (adding money, negating a debit). Avoid it when a named method like <code>post()</code> would be clearer.</p></div></details>
-                    </div>
-                    <div class="oop-block">
-                        <h3>📚 Glossary</h3>
-                        <div class="glossary">
-                            <div><div class="term">Account</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A named bucket of money, such as Cash.</p></div>
-                            <div><div class="term">Debit / Credit</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The two sides of an entry. Here: positive and negative amounts.</p></div>
-                            <div><div class="term">Journal entry</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">One recorded transaction with a debit side and a credit side.</p></div>
-                            <div><div class="term">Ledger</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The complete set of accounts and entries.</p></div>
-                            <div><div class="term">Trial balance</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A list of all account balances whose total must be zero.</p></div>
-                            <div><div class="term">T-account</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A drawing with debits on the left and credits on the right.</p></div>
-                            <div><div class="term">Invariant</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A condition that must always hold, here: total of entries = 0.</p></div>
-                            <div><div class="term">Dunder method</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A method with double underscores that Python calls for operators and built-ins.</p></div>
-                            <div><div class="term">Operator overloading</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Giving your class its own meaning for an operator such as <code>+</code>.</p></div>
-                            <div><div class="term">NotImplemented</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A return value meaning &ldquo;I cannot handle this pair of types.&rdquo;</p></div>
-                            <div><div class="term">Reflected method</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The right-hand operand&rsquo;s method (<code>__radd__</code>) tried after the left one declines.</p></div>
-                            <div><div class="term">Dataclass</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A class whose boilerplate methods are generated from its fields.</p></div>
-                            <div><div class="term">Frozen</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Read-only after creation.</p></div>
-                            <div><div class="term">Decimal</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Exact decimal arithmetic for money.</p></div>
-                            <div><div class="term">Seed (<code>start</code>)</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The initial value for <code>sum()</code>.</p></div>
-                            <div><div class="term">Hash</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A number used by sets and dicts to find equal objects quickly.</p></div>
-                        </div>
-                    </div>
-                    <div class="oop-block">
-                        <h3>🔗 Further reading</h3>
-                        <ul class="link-list">
-                            <li><a href="https://docs.python.org/3/reference/datamodel.html#special-method-names" target="_blank" rel="noopener">Python data model: special method names</a> &mdash; the official reference for every dunder method.</li>
-                            <li><a href="https://docs.python.org/3/library/dataclasses.html" target="_blank" rel="noopener">dataclasses</a> &mdash; fields, <code>frozen</code>, <code>eq</code>, ordering.</li>
-                            <li><a href="https://docs.python.org/3/library/decimal.html" target="_blank" rel="noopener">decimal</a> &mdash; exact arithmetic, rounding and contexts.</li>
-                            <li><a href="https://docs.python.org/3/library/functools.html#functools.singledispatchmethod" target="_blank" rel="noopener">functools.singledispatchmethod</a> &mdash; dispatch on argument type.</li>
-                            <li><a href="https://docs.python.org/3/library/unittest.html" target="_blank" rel="noopener">unittest</a> &mdash; the standard test framework used in the tests program.</li>
-                        </ul>
-                    </div>
-                    <div class="callout" style="border-color:var(--gold);background:rgba(255,212,59,.04);margin-top:1.5rem;">
-                        <p style="font-size:.85rem;color:var(--text);">
-                            <strong>✨ The accounting insight:</strong> debits and credits aren't two types — they're two signs of the same number.
+<div class="desc-meta">
+<span><i class="fas fa-check-circle" style="color:var(--green);"></i> Live ledger simulator</span>
+<span><i class="fas fa-check-circle" style="color:var(--green);"></i> Five dunder methods explained</span>
+<span><i class="fas fa-check-circle" style="color:var(--green);"></i> Full code with walkthrough</span>
+<span><i class="fas fa-check-circle" style="color:var(--green);"></i> Interactive playground</span>
+<span><i class="fas fa-check-circle" style="color:var(--green);"></i> Bug hunt, challenges and tests</span>
+</div>
+</div>
+<div class="oop-block">
+<h3>Key Takeaways</h3>
+<ul class="outro-list">
+<li><strong>Operator overloading is polymorphism.</strong> <code>sum(entries)</code> doesn't know or care what class it's holding — it just calls <code>+</code>.</li>
+<li><strong><code>__neg__</code> is the whole trick.</strong> A credit is literally a debit negated. The same amount appears with opposite signs, so the total is zero.</li>
+<li><strong>Return <code>NotImplemented</code>, don't raise.</strong> Let Python decide whether an operation is valid across the types involved.</li>
+<li><strong>Keep <code>__eq__</code> and <code>__hash__</code> consistent.</strong> Two equal entries must hash the same, or sets and dicts misbehave.</li>
+<li><strong>Use <code>Decimal</code> for money.</strong> Float arithmetic loses cents. <code>Decimal</code> keeps the books exact.</li>
+<li><strong>Balanced is not the same as correct.</strong> The invariant catches one-sided entries and slips, not wrong-account or missing transactions.</li>
+<li><strong>Read the first failing step.</strong> The <code>__start__</code> bug was found by asking which addition raised first, not by guessing.</li>
+<li><strong>Operators have rules; honour them everywhere.</strong> Built-ins such as <code>sum</code> obey your <code>__add__</code>, including its same-account rule.</li>
+<li><strong>Invariants are stronger than checks.</strong> <code>sum(entries) == 0</code> is true <em>by construction</em>, not by a runtime assertion — the data structure can't produce a wrong answer.</li>
+</ul>
+</div>
+<div class="oop-block">
+<h3>🧭 Where to go next: three build projects</h3>
+<div class="study-grid">
+<div class="study-card"><div class="num">PROJECT A · EASY</div><h4>Bank statement viewer</h4><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Read a CSV of transactions, post each as a <code>Transaction</code>, and print a per-account statement with running balances.</p></div>
+<div class="study-card"><div class="num">PROJECT B · MEDIUM</div><h4>Multi-currency ledger</h4><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Combine Challenge 3 with exchange rates. Convert entries to a base currency with a method, and keep <code>+</code> strict for mixed currencies.</p></div>
+<div class="study-card"><div class="num">PROJECT C · HARD</div><h4>Audit trail</h4><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Make the ledger append-only: reversing entries instead of edits, a timestamp and author on each transaction, and a test that proves balance after every post.</p></div>
+</div>
+</div>
+<div class="oop-block">
+<h3>🙋 Frequently asked questions</h3>
+<details class="lfaq"><summary>Why is <code>Credit = Debit</code> not a subclass?</summary><div class="ans"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A subclass would let <code>isinstance(x, Credit)</code> work, but it would also let a <code>Credit</code> carry a <em>positive</em> amount, breaking the rule that credits are negative. A single class with a sign cannot be in an inconsistent state. The cost is that you test <code>entry.amount &lt; 0</code> instead of the type.</p></div></details>
+<details class="lfaq"><summary>Why does <code>Debit</code> define <code>__eq__</code> and <code>__hash__</code> when a frozen dataclass would generate them?</summary><div class="ans"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">For teaching: writing them by hand shows the rule that equality and hashing must agree. In production code you would normally delete both and rely on <code>@dataclass(frozen=True)</code>, which generates a consistent pair (the test program does exactly that).</p></div></details>
+<details class="lfaq"><summary>Should a real ledger store a signed amount?</summary><div class="ans"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Some do, some store separate debit and credit columns, and many store integer minor units (cents). The best choice depends on reporting needs. Signed amounts make the arithmetic beautifully simple, which is why they suit this lesson; a presentation layer decides how to display them.</p></div></details>
+<details class="lfaq"><summary>Can I use <code>float</code> if I round at the end?</summary><div class="ans"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">You can, and many programs do, but errors can accumulate and equality checks like <code>balance == 0</code> become unreliable. <code>Decimal</code> or integer cents let you keep the exact check that makes this design elegant.</p></div></details>
+<details class="lfaq"><summary>Why does <code>sum(entries)</code> fail without <code>start=</code>?</summary><div class="ans"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;"><code>sum</code> begins at the integer <code>0</code>, so its first step is <code>0 + entry</code>. <code>int</code> does not know about <code>Debit</code>, and <code>Debit</code> has no <code>__radd__</code>, so Python raises <code>TypeError</code>. Supplying <code>start=</code> with a matching object, or summing numbers, avoids it.</p></div></details>
+<details class="lfaq"><summary>Is operator overloading “too magical”?</summary><div class="ans"><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">It is a tool with a cost: readers must know what <code>+</code> does for your type. It pays off when the operator matches a real mathematical meaning (adding money, negating a debit). Avoid it when a named method like <code>post()</code> would be clearer.</p></div></details>
+</div>
+<div class="oop-block">
+<h3>📚 Glossary</h3>
+<div class="glossary">
+<div><div class="term">Account</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A named bucket of money, such as Cash.</p></div>
+<div><div class="term">Debit / Credit</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The two sides of an entry. Here: positive and negative amounts.</p></div>
+<div><div class="term">Journal entry</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">One recorded transaction with a debit side and a credit side.</p></div>
+<div><div class="term">Ledger</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The complete set of accounts and entries.</p></div>
+<div><div class="term">Trial balance</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A list of all account balances whose total must be zero.</p></div>
+<div><div class="term">T-account</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A drawing with debits on the left and credits on the right.</p></div>
+<div><div class="term">Invariant</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A condition that must always hold, here: total of entries = 0.</p></div>
+<div><div class="term">Dunder method</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A method with double underscores that Python calls for operators and built-ins.</p></div>
+<div><div class="term">Operator overloading</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Giving your class its own meaning for an operator such as <code>+</code>.</p></div>
+<div><div class="term">NotImplemented</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A return value meaning “I cannot handle this pair of types.”</p></div>
+<div><div class="term">Reflected method</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The right-hand operand’s method (<code>__radd__</code>) tried after the left one declines.</p></div>
+<div><div class="term">Dataclass</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A class whose boilerplate methods are generated from its fields.</p></div>
+<div><div class="term">Frozen</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Read-only after creation.</p></div>
+<div><div class="term">Decimal</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Exact decimal arithmetic for money.</p></div>
+<div><div class="term">Seed (<code>start</code>)</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">The initial value for <code>sum()</code>.</p></div>
+<div><div class="term">Hash</div><p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">A number used by sets and dicts to find equal objects quickly.</p></div>
+</div>
+</div>
+<div class="oop-block">
+<h3>🔗 Further reading</h3>
+<ul class="link-list">
+<li><a href="https://docs.python.org/3/reference/datamodel.html#special-method-names" rel="noopener" target="_blank">Python data model: special method names</a> — the official reference for every dunder method.</li>
+<li><a href="https://docs.python.org/3/library/dataclasses.html" rel="noopener" target="_blank">dataclasses</a> — fields, <code>frozen</code>, <code>eq</code>, ordering.</li>
+<li><a href="https://docs.python.org/3/library/decimal.html" rel="noopener" target="_blank">decimal</a> — exact arithmetic, rounding and contexts.</li>
+<li><a href="https://docs.python.org/3/library/functools.html#functools.singledispatchmethod" rel="noopener" target="_blank">functools.singledispatchmethod</a> — dispatch on argument type.</li>
+<li><a href="https://docs.python.org/3/library/unittest.html" rel="noopener" target="_blank">unittest</a> — the standard test framework used in the tests program.</li>
+</ul>
+</div>
+<div class="callout" style="border-color:var(--gold);background:rgba(255,212,59,.04);margin-top:1.5rem;">
+<p style="font-size:.85rem;color:var(--text);">
+<strong>✨ The accounting insight:</strong> debits and credits aren't two types — they're two signs of the same number.
                             Operator overloading lets your code reflect that truth directly.
                         </p>
 <p style="margin-top:.5rem;font-size:.72rem;color:var(--muted);">— Glenn Junsay Pansensoy, Poetic Bytes</p>
-                    </div>
-                    <div style="display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1.5rem;">
-                        <a href="index" class="btn btn-home"><i class="fas fa-home"></i> Return to Home</a>
-                        <i class="fas fa-layer-group"></i> Polymorphism Guide
+</div>
+<div style="display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1.5rem;">
+<a class="btn btn-home" href="index"><i class="fas fa-home"></i> Return to Home</a>
+<i class="fas fa-layer-group"></i> Polymorphism Guide
                         <i class="fas fa-arrow-right"></i> Next Project: Currency Converter
                         <button class="btn btn-outline" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <section id="share" aria-labelledby="h-share" style="padding-top:0">
-            <div class="page-col">
-                <div class="section-label">12 — Spread the Knowledge</div>
-                <h2 id="h-share">Share This Project</h2>
-                <div class="share-wrap" style="margin-top:1rem;">
-                    <h2>Found this useful? Share it.</h2>
-                    <p style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;" class="share-sub">Help fellow developers see operator overloading in a real domain. Pick a platform to preview a ready-made message.</p>
-                    <div class="share-ai-msg" id="shareAiMsg" aria-live="polite"><span id="shareAiText">Click a platform below to preview your share message…</span></div>
-                    <div class="share-btns">
-                        <button class="sbtn" onclick="previewShare('facebook')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07z"/></svg>Facebook</button>
-                        <button class="sbtn" onclick="previewShare('linkedin')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.13 1.45-2.13 2.94v5.67H9.37V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.35-1.85 3.58 0 4.24 2.36 4.24 5.42v6.32zM5.34 7.43a2.06 2.06 0 110-4.12 2.06 2.06 0 010 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.72v20.56C0 23.23.79 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.72V1.72C24 .77 23.21 0 22.23 0z"/></svg>LinkedIn</button>
-                        <button class="sbtn" onclick="previewShare('twitter')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>X / Twitter</button>
-                        <button class="sbtn" onclick="previewShare('whatsapp')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.28-.1-.48-.15-.67.15s-.77.97-.94 1.17c-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51-.17 0-.37-.02-.57-.02s-.52.07-.8.37C7.35 7.6 6.6 8.3 6.6 9.77s1.07 3.06 1.22 3.27c.15.2 2.1 3.2 5.09 4.49.71.31 1.27.49 1.7.63.72.23 1.37.19 1.88.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.34zm-5.47 7.45h-.01A9.93 9.93 0 017.17 20L3 21.15l1.17-4.13A9.93 9.93 0 012 12C2 6.48 6.48 2 12 2s10 4.48 10 10-4.48 10-10 10z"/></svg>WhatsApp</button>
-                        <button class="sbtn" onclick="previewShare('telegram')"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.94 0A12 12 0 000 12a12 12 0 0012 12 12 12 0 0012-12A12 12 0 0011.94 0zm5.63 7.44l-1.87 8.82c-.14.63-.52.79-1.05.49l-2.9-2.14-1.4 1.35a.65.65 0 01-.52.24.66.66 0 01-.52-.24l.2-2.88 5.25-4.75c.23-.2-.05-.32-.36-.12l-6.5 4.1-2.8-.88c-.6-.19-.61-.6.12-.88l10.94-4.21c.5-.18.94.12.76.88z"/></svg>Telegram</button>
-                    </div>
-                    <div id="shareToast" class="share-toast" aria-live="polite"></div>
-                </div>
-            </div>
-        </section><div class="ad-slot" style="margin:1.6rem 0;text-align:center;"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-6428799122405621" data-ad-slot="1982565389" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div></div><hr style="border:none;border-top:1px solid rgba(139,94,52,0.25);margin:2.5rem 0;"><div style="margin-bottom:1.5rem;"><span style="font-size:0.72rem;color:#8a7563;font-family:monospace;">Tags: </span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">double-entry ledger</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">Python operator overloading</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">Python OOP</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">dunder methods</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">Python dataclasses</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">Decimal Python</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">Python accounting</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">double-entry bookkeeping</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">Python tutorial</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">polymorphism in Python</span></div><div style="margin:2rem 0;background:rgba(139,94,52,0.08);border:1px solid rgba(139,94,52,0.25);border-radius:16px;padding:1.4rem;"><div style="font-family:monospace;font-size:0.72rem;color:#7a3e1a;margin-bottom:1rem;">Comments</div><div id="disqus_thread"></div><script>var disqus_config=function(){this.page.url="https://poetic-bytes.blogspot.com/2026/10/double-entry-ledger-in-python-operator.html";this.page.identifier="Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line";};(function(){var d=document,s=d.createElement("scr"+"ipt");s.src="https://"+(localStorage.getItem("pc_disqus")||"poetic-codes")+".disqus.com/embed.js";s.setAttribute("data-timestamp",+new Date());(d.head||d.body).appendChild(s);})();</script><noscript>Please enable JavaScript to view comments.</noscript></div><div style="background:rgba(139,94,52,0.08);border:1px solid rgba(139,94,52,0.25);border-radius:14px;padding:1.2rem 1.4rem;margin-bottom:2rem;"><div style="font-family:monospace;font-size:0.7rem;color:#7a3e1a;margin-bottom:0.8rem;">Share this essay</div><div style="display:flex;flex-wrap:wrap;"><a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#1877f2;">Facebook</a><a href="https://twitter.com/intent/tweet?text=Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line&url=https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#000;">X</a><a href="https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html&title=Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#0077b5;">LinkedIn</a><a href="https://api.whatsapp.com/send?text=Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line%20https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#25d366;">WhatsApp</a><a href="https://telegram.me/share/url?url=https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html&text=Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#229ed9;">Telegram</a><a href="https://www.reddit.com/submit?url=https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html&title=Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#ff4500;">Reddit</a><a href="mailto:?subject=Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line&body=Read%20this%3A%20https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#555;">Email</a></div></div><div style="margin-top:2.5rem;padding-top:1.5rem;border-top:1px solid rgba(139,94,52,0.25);text-align:center;font-family:monospace;font-size:0.7rem;color:#8a7563;line-height:2.2;"><div style="margin-bottom:0.5rem;"><a href="https://poetic-bytes.blogspot.com/2026/04/about_01131455884.html"   style="color:#8a7563;text-decoration:none;margin:0 0.5rem;" target="_blank" rel="noopener">About</a> | <a href="https://poetic-bytes.blogspot.com/2026/04/privacy-policy_01328570854.html" style="color:#8a7563;text-decoration:none;margin:0 0.5rem;" target="_blank" rel="noopener">Privacy Policy</a> | <a href="https://poetic-bytes.blogspot.com/2026/04/terms-of-service_01797605838.html"   style="color:#8a7563;text-decoration:none;margin:0 0.5rem;" target="_blank" rel="noopener">Terms of Service</a> | <a href="https://poetic-bytes.blogspot.com/2026/04/cookie-policy.html" style="color:#8a7563;text-decoration:none;margin:0 0.5rem;" target="_blank" rel="noopener">Cookie Policy</a></div><div style="font-size:0.62rem;opacity:0.7;">&copy; 2026 Glenn Junsay Pansensoy. All rights reserved.</div></div><div style="text-align:center;font-size:0.75rem;color:#8a7563;font-family:monospace;padding:1rem 0;">Published on <a href="https://poetic-bytes.blogspot.com" rel="noopener" style="color:#8B5E34;">poetic-bytes.blogspot.com</a> &nbsp;·&nbsp; #double-entryledger #Pythonoperatoroverloading #PythonOOP #dundermethods #Pythondataclasses</div></div>
+</div>
+</div>
+</div>
+</section>
+<section aria-labelledby="h-share" id="share" style="padding-top:0">
+<div class="page-col">
+<div class="section-label">12 — Spread the Knowledge</div>
+<h2 id="h-share">Share This Project</h2>
+<div class="share-wrap" style="margin-top:1rem;">
+<h2>Found this useful? Share it.</h2>
+<p class="share-sub" style="text-align:justify;text-justify:inter-word;hyphens:auto;margin-bottom:1.4rem;line-height:1.85;font-size:1rem;color:#2a1a0f;">Help fellow developers see operator overloading in a real domain. Pick a platform to preview a ready-made message.</p>
+<div aria-live="polite" class="share-ai-msg" id="shareAiMsg"><span id="shareAiText">Click a platform below to preview your share message…</span></div>
+<div class="share-btns">
+<button class="sbtn" onclick="previewShare('facebook')"><svg fill="currentColor" viewbox="0 0 24 24"><path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07z"></path></svg>Facebook</button>
+<button class="sbtn" onclick="previewShare('linkedin')"><svg fill="currentColor" viewbox="0 0 24 24"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.13 1.45-2.13 2.94v5.67H9.37V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.35-1.85 3.58 0 4.24 2.36 4.24 5.42v6.32zM5.34 7.43a2.06 2.06 0 110-4.12 2.06 2.06 0 010 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.72v20.56C0 23.23.79 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.72V1.72C24 .77 23.21 0 22.23 0z"></path></svg>LinkedIn</button>
+<button class="sbtn" onclick="previewShare('twitter')"><svg fill="currentColor" viewbox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>X / Twitter</button>
+<button class="sbtn" onclick="previewShare('whatsapp')"><svg fill="currentColor" viewbox="0 0 24 24"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.28-.1-.48-.15-.67.15s-.77.97-.94 1.17c-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51-.17 0-.37-.02-.57-.02s-.52.07-.8.37C7.35 7.6 6.6 8.3 6.6 9.77s1.07 3.06 1.22 3.27c.15.2 2.1 3.2 5.09 4.49.71.31 1.27.49 1.7.63.72.23 1.37.19 1.88.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.34zm-5.47 7.45h-.01A9.93 9.93 0 017.17 20L3 21.15l1.17-4.13A9.93 9.93 0 012 12C2 6.48 6.48 2 12 2s10 4.48 10 10-4.48 10-10 10z"></path></svg>WhatsApp</button>
+<button class="sbtn" onclick="previewShare('telegram')"><svg fill="currentColor" viewbox="0 0 24 24"><path d="M11.94 0A12 12 0 000 12a12 12 0 0012 12 12 12 0 0012-12A12 12 0 0011.94 0zm5.63 7.44l-1.87 8.82c-.14.63-.52.79-1.05.49l-2.9-2.14-1.4 1.35a.65.65 0 01-.52.24.66.66 0 01-.52-.24l.2-2.88 5.25-4.75c.23-.2-.05-.32-.36-.12l-6.5 4.1-2.8-.88c-.6-.19-.61-.6.12-.88l10.94-4.21c.5-.18.94.12.76.88z"></path></svg>Telegram</button>
+</div>
+<div aria-live="polite" class="share-toast" id="shareToast"></div>
+</div>
+</div>
+</section><div class="ad-slot" style="margin:1.6rem 0;text-align:center;"><ins class="adsbygoogle" data-ad-client="ca-pub-6428799122405621" data-ad-format="auto" data-ad-slot="1982565389" data-full-width-responsive="true" style="display:block"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div></div><hr style="border:none;border-top:1px solid rgba(139,94,52,0.25);margin:2.5rem 0;"/><div style="margin-bottom:1.5rem;"><span style="font-size:0.72rem;color:#8a7563;font-family:monospace;">Tags: </span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">double-entry ledger</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">Python operator overloading</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">Python OOP</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">dunder methods</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">Python dataclasses</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">Decimal Python</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">Python accounting</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">double-entry bookkeeping</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">Python tutorial</span><span style="display:inline-block;background:rgba(139,94,52,0.15);color:#7a3e1a;border-radius:20px;padding:0.2rem 0.7rem;font-size:0.68rem;margin:0.2rem;font-family:monospace;">polymorphism in Python</span></div><div style="margin:2rem 0;background:rgba(139,94,52,0.08);border:1px solid rgba(139,94,52,0.25);border-radius:16px;padding:1.4rem;"><div style="font-family:monospace;font-size:0.72rem;color:#7a3e1a;margin-bottom:1rem;">Comments</div><div id="disqus_thread"></div><script>var disqus_config=function(){this.page.url="https://poetic-bytes.blogspot.com/2026/10/double-entry-ledger-in-python-operator.html";this.page.identifier="Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line";};(function(){var d=document,s=d.createElement("scr"+"ipt");s.src="https://"+(localStorage.getItem("pc_disqus")||"poetic-codes")+".disqus.com/embed.js";s.setAttribute("data-timestamp",+new Date());(d.head||d.body).appendChild(s);})();</script><noscript>Please enable JavaScript to view comments.</noscript></div><div style="background:rgba(139,94,52,0.08);border:1px solid rgba(139,94,52,0.25);border-radius:14px;padding:1.2rem 1.4rem;margin-bottom:2rem;"><div style="font-family:monospace;font-size:0.7rem;color:#7a3e1a;margin-bottom:0.8rem;">Share this essay</div><div style="display:flex;flex-wrap:wrap;"><a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html" rel="noopener" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#1877f2;" target="_blank">Facebook</a><a href="https://twitter.com/intent/tweet?text=Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line&amp;url=https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html" rel="noopener" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#000;" target="_blank">X</a><a href="https://www.linkedin.com/shareArticle?mini=true&amp;url=https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html&amp;title=Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line" rel="noopener" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#0077b5;" target="_blank">LinkedIn</a><a href="https://api.whatsapp.com/send?text=Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line%20https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html" rel="noopener" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#25d366;" target="_blank">WhatsApp</a><a href="https://telegram.me/share/url?url=https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html&amp;text=Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line" rel="noopener" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#229ed9;" target="_blank">Telegram</a><a href="https://www.reddit.com/submit?url=https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html&amp;title=Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line" rel="noopener" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#ff4500;" target="_blank">Reddit</a><a href="mailto:?subject=Double-Entry%20Ledger%20in%20Python%3A%20Operator%20Overloading%20Explained%20Line%20by%20Line&amp;body=Read%20this%3A%20https%3A%2F%2Fpoetic-bytes.blogspot.com%2F2026%2F10%2Fdouble-entry-ledger-in-python-operator.html" style="display:inline-flex;align-items:center;padding:0.45rem 1rem;border-radius:30px;font-size:0.72rem;font-family:monospace;text-decoration:none;margin:0.2rem;color:#fff;background:#555;">Email</a></div></div><div style="margin-top:2.5rem;padding-top:1.5rem;border-top:1px solid rgba(139,94,52,0.25);text-align:center;font-family:monospace;font-size:0.7rem;color:#8a7563;line-height:2.2;"><div style="margin-bottom:0.5rem;"><a href="https://poetic-bytes.blogspot.com/2026/04/about_01131455884.html" rel="noopener" style="color:#8a7563;text-decoration:none;margin:0 0.5rem;" target="_blank">About</a> | <a href="https://poetic-bytes.blogspot.com/2026/04/privacy-policy_01328570854.html" rel="noopener" style="color:#8a7563;text-decoration:none;margin:0 0.5rem;" target="_blank">Privacy Policy</a> | <a href="https://poetic-bytes.blogspot.com/2026/04/terms-of-service_01797605838.html" rel="noopener" style="color:#8a7563;text-decoration:none;margin:0 0.5rem;" target="_blank">Terms of Service</a> | <a href="https://poetic-bytes.blogspot.com/2026/04/cookie-policy.html" rel="noopener" style="color:#8a7563;text-decoration:none;margin:0 0.5rem;" target="_blank">Cookie Policy</a></div><div style="font-size:0.62rem;opacity:0.7;">© 2026 Glenn Junsay Pansensoy. All rights reserved.</div></div><div style="text-align:center;font-size:0.75rem;color:#8a7563;font-family:monospace;padding:1rem 0;">Published on <a href="https://poetic-bytes.blogspot.com" rel="noopener" style="color:#8B5E34;">poetic-bytes.blogspot.com</a>  ·  #double-entryledger #Pythonoperatoroverloading #PythonOOP #dundermethods #Pythondataclasses</div></div>
 </article>
 <footer>
-<a href="https://poetic-bytes.blogspot.com/2026/04/about_01131455884.html" target="_blank" rel="noopener">About</a> |
-<a href="https://poetic-bytes.blogspot.com/2026/04/privacy-policy_01328570854.html" target="_blank" rel="noopener">Privacy</a> |
-<a href="https://poetic-bytes.blogspot.com/2026/04/terms-of-service_01797605838.html" target="_blank" rel="noopener">Terms</a> |
-<a href="https://poetic-bytes.blogspot.com/2026/04/cookie-policy.html" target="_blank" rel="noopener">Cookies</a><br>
-&copy; 2026 Glenn Junsay Pansensoy
+<a href="https://poetic-bytes.blogspot.com/2026/04/about_01131455884.html" rel="noopener" target="_blank">About</a> |
+<a href="https://poetic-bytes.blogspot.com/2026/04/privacy-policy_01328570854.html" rel="noopener" target="_blank">Privacy</a> |
+<a href="https://poetic-bytes.blogspot.com/2026/04/terms-of-service_01797605838.html" rel="noopener" target="_blank">Terms</a> |
+<a href="https://poetic-bytes.blogspot.com/2026/04/cookie-policy.html" rel="noopener" target="_blank">Cookies</a><br/>
+© 2026 Glenn Junsay Pansensoy
 </footer>
 </body>
 </html>
