@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-14-tutorial-v13-backview"
+SCRIPT_VERSION = "2026-12-15-tutorial-v14-teacher"
 import asyncio
 import html as htmllib
 import json
@@ -1216,8 +1216,117 @@ def caption_png(text, path, width=1120, size=27):
     img.save(path)
 
 
+
+# ------------------------------------------------ teacher panel: full-length photo beside the text, pointing at the words --
+FULL_W = int(os.environ.get("FULL_W", "281"))
+FULL_H = int(os.environ.get("FULL_H", "500"))
+FULL_Y = int(os.environ.get("FULL_Y", "92"))
+TEACHER = os.environ.get("TEACHER", "1") != "0"
+
+
+def full_photo_path():
+    for base in (Path(__file__).resolve().parent, Path(__file__).resolve().parent.parent, Path.cwd(), Path.cwd() / "scripts"):
+        for ext in ("jpg", "jpeg", "png", "webp"):
+            q = base / f"presenter-full.{ext}"
+            if q.is_file():
+                return q
+    return None
+
+
+def teacher_on():
+    return TEACHER and full_photo_path() is not None
+
+
+def full_panel(tmp):
+    """The standing photo as a rounded panel with a gold edge, padded so that it can sway without being cut off."""
+    im = Image.open(full_photo_path()).convert("RGB")
+    k = max(FULL_W / im.width, FULL_H / im.height)
+    im = im.resize((int(im.width * k) + 1, int(im.height * k) + 1), Image.LANCZOS)
+    x0, y0 = (im.width - FULL_W) // 2, 0
+    im = im.crop((x0, y0, x0 + FULL_W, y0 + FULL_H))
+    pad = 24
+    out = Image.new("RGBA", (FULL_W + 2 * pad, FULL_H + 2 * pad), (0, 0, 0, 0))
+    m = Image.new("L", im.size, 0)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, im.width - 1, im.height - 1], radius=26, fill=255)
+    ring = Image.new("RGBA", (FULL_W + 8, FULL_H + 8), (0, 0, 0, 0))
+    ImageDraw.Draw(ring).rounded_rectangle([0, 0, ring.width - 1, ring.height - 1], radius=30, fill=GOLD + (255,))
+    out.paste(ring, (pad - 4, pad - 4), ring)
+    out.paste(im, (pad, pad), m)
+    p = tmp / "teacher_panel.png"
+    out.save(p)
+    return p, pad
+
+
+def pointer_hand(path, h=46):
+    """A small hand pointing to the left (towards the words), drawn so no photo is needed."""
+    k = 4
+    w = int(h * 1.5)
+    im = Image.new("RGBA", (w * k, h * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    skin, edge = (240, 190, 150, 255), (150, 100, 70, 255)
+    d.rounded_rectangle([w * k * .36, h * k * .30, w * k * .98, h * k * .78], radius=int(h * k * .2), fill=skin, outline=edge, width=k)   # palm
+    d.rounded_rectangle([0, h * k * .34, w * k * .56, h * k * .50], radius=int(h * k * .08), fill=skin, outline=edge, width=k)              # finger
+    for j in range(3):
+        y = h * k * (.52 + j * .0)
+        d.line([(w * k * .50, h * k * (.56 + j * .07)), (w * k * .62, h * k * (.56 + j * .07))], fill=edge, width=k)
+    d.rounded_rectangle([w * k * .78, h * k * .22, w * k * 1.0, h * k * .36], radius=int(h * k * .05), fill=(236, 226, 205, 255))              # cuff
+    im.resize((w, h), Image.LANCZOS).save(path)
+    return w, h
+
+
+def band_png(path, w, h):
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(im).rounded_rectangle([0, 0, w - 1, h - 1], radius=8, fill=(255, 217, 102, 46), outline=(255, 217, 102, 120), width=1)
+    im.save(path)
+
+
+def teacher_pass(src, dst, tmp, idx, sc, dur):
+    """Text slides: the standing presenter sways gently at the right, the sentence being read is highlighted and a hand
+    points to it. Returns the new clip, or src when the slide has no recorded lines."""
+    rows = sc.get("_rows") or []
+    if not rows:
+        return None
+    panel, pad = full_panel(tmp)
+    px, py = W - PADX + 10 - FULL_W - pad, FULL_Y - pad
+    hand = tmp / "hand.png"
+    hw, hh = pointer_hand(hand)
+    total = sum(max(1, r["words"]) for r in rows)
+    t0, span = 0.35, max(1.0, (dur or 4.0) * 0.9)
+    inputs = ["-i", str(src), "-loop", "1", "-i", str(panel), "-loop", "1", "-i", str(hand)]
+    fc = (f"[1:v]format=rgba,rotate=a='0.012*sin(2*PI*t/3.4)':ow=iw:oh=ih:c=none[ph];"
+          f"[0:v][ph]overlay=x='{px}+3*sin(2*PI*t/2.6)':y='{py}+2*sin(2*PI*t/1.9)':format=auto[v0]")
+    last, n, acc = "v0", 3, 0
+    for k, r in enumerate(rows):
+        a = t0 + span * acc / total
+        acc += max(1, r["words"])
+        b = t0 + span * acc / total
+        bp = tmp / f"band{idx}_{k}.png"
+        band_png(bp, r["w"] + 24, r["lh"])
+        inputs += ["-loop", "1", "-i", str(bp)]
+        en = f"between(t,{a:.2f},{b:.2f})"
+        fc += f";[{last}][{n}:v]overlay={r['x'] - 12}:{r['y']}:enable='{en}'[b{k}]"
+        fc += f";[b{k}][2:v]overlay=x='{r['x'] + r['w'] + 18}+4*sin(2*PI*t*2)':y={r['y'] + (r['lh'] - hh) // 2}:enable='{en}'[h{k}]"
+        last, n = f"h{k}", n + 1
+    if sc.get("speech", "").strip():
+        for k, (txt, c0, c1) in enumerate(caption_chunks(sc["speech"], dur)):
+            cp = tmp / f"cap{idx}_{k}.png"
+            caption_png(txt, cp)
+            inputs += ["-loop", "1", "-i", str(cp)]
+            fc += f";[{last}][{n}:v]overlay=0:H-h-6:enable='between(t,{c0:.2f},{c1:.2f})'[c{k}]"
+            last, n = f"c{k}", n + 1
+    fc += f";[{last}]format=yuv420p[v]"
+    run(["ffmpeg", "-y"] + inputs + ["-filter_complex", fc, "-map", "[v]", "-map", "0:a", "-c:v", "libx264",
+         "-preset", "veryfast", "-crf", "25", "-r", str(FPS), "-c:a", "copy", "-shortest", "-movflags", "+faststart", str(dst)])
+    Path(src).unlink(missing_ok=True)
+    return dst
+
+
 def presenter_pass(src, dst, tmp, idx, sc=None, dur=0.0):
     """Presenter badge top-right with a live voice meter, plus captions below on the slides where he is speaking."""
+    if sc is not None and sc.get("kind") == "text" and teacher_on():
+        done = teacher_pass(src, dst, tmp, idx, sc, dur)
+        if done:
+            return done
     talk = sc is not None and sc.get("kind") not in ("code", "laptop_text", "demo")
     size = TALK_BADGE if talk else PRESENTER_BADGE
     badge = presenter_circle(size)
@@ -1232,7 +1341,11 @@ def presenter_pass(src, dst, tmp, idx, sc=None, dur=0.0):
     track = mouth_track(mp3, dur or 0, 300 if is_title else size, tmp, f"t{idx}")
     pic = ["-f", "concat", "-safe", "0", "-i", str(track)] if track else ["-loop", "1", "-i", str(bp)]
     if is_title:
-        if track:      # the title slide has the photo baked in; lay the talking one exactly over it
+        if not track:
+            bp300 = tmp / f"badge_title{idx}.png"
+            presenter_circle(300).save(bp300)
+            pic = ["-loop", "1", "-i", str(bp300)]
+        if MOUTH_ANIM or track:
             inputs += pic
             fc, last, nxt = f"[1:v]format=rgba[b];[0:v][b]overlay={W - PADX - 300 + 10}:190[v2]", "v2", 2
         else:
@@ -1265,7 +1378,7 @@ def draw_title(sc, idx, total):
     big = presenter_circle(300)
     tw = W - 2 * PADX - (330 if big else 0)
     lines = wrap(d, sc["title"], f, tw)[:3]
-    if big:
+    if big and not MOUTH_ANIM:      # with the mouth animation the photo is laid over the slide later, so that it does not drift with the slow zoom
         img.paste(big, (W - PADX - 300 + 10, 190), big)
     y = 150
     d.rectangle([PADX - 28, y, PADX - 22, y + len(lines) * 74 + 6], fill=GOLD)
@@ -1310,7 +1423,7 @@ def draw_text(sc, idx, total):
     items = sc.get("items")
     bullet = bool(items)
     chunks = items or [sc.get("body", "")]
-    maxw = W - 2 * PADX - (36 if bullet else 0)
+    maxw = W - 2 * PADX - (36 if bullet else 0) - ((FULL_W + 30) if teacher_on() else 0)
     chosen = None
     for size in range(40, 21, -2):
         font = load_font(size)
@@ -1323,12 +1436,14 @@ def draw_text(sc, idx, total):
     font, lh, rows = chosen
     y0 = top
     d.rectangle([PADX - 28, top + 4, PADX - 24, min(bottom, top + sum(len(r) for r in rows) * lh)], fill=BLUE)
+    sc["_rows"] = []
     for r in rows:
         for k, ln in enumerate(r):
             x = PADX + (36 if bullet else 0)
             if bullet and k == 0:
                 d.ellipse([PADX + 6, y0 + lh // 2 - 7, PADX + 20, y0 + lh // 2 + 7], fill=BLUE_LT)
             d.text((x, y0), ln, font=font, fill=TEXT)
+            sc["_rows"].append({"x": x, "y": y0, "lh": lh, "w": int(d.textlength(ln, font=font)), "words": len(ln.split())})
             y0 += lh
         y0 += int(lh * 0.5)
     return img
