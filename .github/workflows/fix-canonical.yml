@@ -1,9 +1,13 @@
 name: Fix Canonical Tags
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.html"
+      - "sitemap.xml"
 
 permissions:
   contents: write
@@ -11,6 +15,8 @@ permissions:
 jobs:
   fix-canonicals:
     runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,20 +26,20 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install BeautifulSoup
-        run: pip install beautifulsoup4
+      - name: Install dependencies and fix canonicals
+        run: |
+          ls -la
+          pip install beautifulsoup4
+          python fix_canonical.py --site https://poetic-codes.vercel.app --apply
 
-      - name: Apply canonical updates
-        run: python fix_canonical.py --site https://poetic-codes.vercel.app --apply
-
-      - name: Commit and push updated HTML files
+      - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "Update canonical tags for poetic-codes.vercel.app [skip ci]"
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update canonical tags for vercel.app [skip ci]"
             git push
           else
-            echo "No canonical tag changes needed."
+            echo "No canonical changes to commit."
           fi
