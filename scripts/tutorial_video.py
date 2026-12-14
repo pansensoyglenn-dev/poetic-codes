@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-14-tutorial-v11-mouth"
+SCRIPT_VERSION = "2026-12-14-tutorial-v13-backview"
 import asyncio
 import html as htmllib
 import json
@@ -1047,6 +1047,9 @@ PRESENTER_CROP = os.environ.get("PRESENTER_CROP", "0.595,0.32,0.62")   # face ce
 PRESENTER_BADGE = int(os.environ.get("PRESENTER_BADGE", "104"))
 _PRES_CACHE = {}
 MOUTH_ANIM = os.environ.get("MOUTH_ANIM", "1") != "0"      # open and close the jaw in time with the voice
+PERSON_H = int(os.environ.get("PERSON_H", "200"))
+PERSON_X = int(os.environ.get("PERSON_X", "390"))
+PERSON_Y = int(os.environ.get("PERSON_Y", "436"))
 MOUTH_XY = tuple(int(v) for v in os.environ.get("MOUTH_XY", "797,254").split(","))   # mouth line in the ORIGINAL photo (x,y pixels)
 MOUTH_LEVELS = 6
 LAYOUT = os.environ.get("LAYOUT", "desk")   # "desk" = presenter seen from behind at a widescreen; "laptop" = the old laptop scene
@@ -1110,7 +1113,7 @@ def presenter_path():
     p = os.environ.get("PRESENTER", "").strip()
     if p:
         return Path(p) if Path(p).is_file() else None
-    for base in (Path(__file__).resolve().parent, Path.cwd(), Path.cwd() / "scripts"):
+    for base in (Path(__file__).resolve().parent, Path(__file__).resolve().parent.parent, Path.cwd(), Path.cwd() / "scripts"):
         for ext in ("jpg", "jpeg", "png", "webp"):
             q = base / f"presenter.{ext}"
             if q.is_file():
@@ -1447,6 +1450,62 @@ def silhouette():
     return _SIL[0]
 
 
+_PERSON = [None, False]
+
+
+def desk_person(path=None):
+    """The real presenter (from presenter.jpg) in front of the widescreen: head and shoulders, feathered edges.
+    Returns None when there is no photo, and the drawn silhouette is used instead."""
+    if _PERSON[1]:
+        return _PERSON[0]
+    _PERSON[1] = True
+    path = path or presenter_path()
+    if not path:
+        return None
+    try:
+        im = Image.open(path).convert("RGB")
+        cx = 0.5 if "back" in Path(path).name else float(PRESENTER_CROP.split(",")[0])
+        fw, fh = 0.50 * im.height, 0.60 * im.height
+        x0 = max(0, min(cx * im.width - fw / 2, im.width - fw))
+        im = im.crop((int(x0), 0, int(x0 + fw), int(fh)))
+        ph = PERSON_H
+        im = im.resize((int(im.width * ph / im.height), ph), Image.LANCZOS)
+        mask = Image.new("L", im.size, 0)
+        w, h = im.size
+        ImageDraw.Draw(mask).rounded_rectangle([int(w * .04), int(h * .02), int(w * .96), h + 80], radius=int(w * .28), fill=255)
+        mask = mask.filter(ImageFilter.GaussianBlur(max(6, w // 28)))
+        lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        rgba = im.convert("RGBA")
+        rgba.putalpha(mask)
+        lay.paste(rgba, (PERSON_X - w // 2, PERSON_Y), rgba)
+        _PERSON[0] = lay
+    except Exception:
+        _PERSON[0] = None
+    return _PERSON[0]
+
+
+def back_photo():
+    """A real photo of him from behind: presenter-back.jpg (root, scripts folder or next to this file)."""
+    for base in (Path(__file__).resolve().parent, Path(__file__).resolve().parent.parent, Path.cwd(), Path.cwd() / "scripts"):
+        for ext in ("jpg", "jpeg", "png", "webp"):
+            q = base / f"presenter-back.{ext}"
+            if q.is_file():
+                return q
+    return None
+
+
+def desk_figure():
+    """While the code is typed the camera is behind him: the back-view photo if there is one, otherwise the drawn
+    back view. DESK_PERSON=front shows the front photo instead."""
+    if os.environ.get("DESK_PERSON", "back") == "front":
+        return desk_person() or silhouette()
+    bp = back_photo()
+    if bp:
+        os.environ["PRESENTER_BACK_USED"] = "1"
+        return desk_person(bp) or silhouette()
+    return silhouette()
+
+
 def desk_setup(lines, fname, start, lang="python", out=None):
     img = cached_bg()
     d = ImageDraw.Draw(img)
@@ -1483,7 +1542,8 @@ def desk_setup(lines, fname, start, lang="python", out=None):
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(glow).ellipse([100, 300, 1180, 640], fill=(40, 90, 150, 38))
     img = Image.alpha_composite(img.convert("RGBA"), glow.filter(ImageFilter.GaussianBlur(40))).convert("RGB")
-    img.paste(silhouette(), (0, 0), silhouette())
+    fig = desk_figure()
+    img.paste(fig, (0, 0), fig)
     out = list(out or [])
     pane_w = sx1 - (split + 16) - 14
     geo = {"sx0": sx0, "sy0": sy0, "sx1": sx1, "sy1": sy1, "code_top": sy0 + 38,
