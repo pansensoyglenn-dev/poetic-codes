@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-15-tutorial-v14-teacher"
+SCRIPT_VERSION = "2026-12-15-tutorial-v15-realdesk"
 import asyncio
 import html as htmllib
 import json
@@ -1609,11 +1609,47 @@ def back_photo():
     return None
 
 
+PIP_W = int(os.environ.get("PIP_W", "372"))
+PIP_H = int(os.environ.get("PIP_H", "168"))
+_PIP = [None, False]
+
+
+def desk_pip():
+    """The real photo of him at the laptop, shown as a framed panel under the big screen while the code is typed."""
+    if _PIP[1]:
+        return _PIP[0]
+    _PIP[1] = True
+    path = presenter_path()
+    if not path:
+        return None
+    try:
+        im = Image.open(path).convert("RGB")
+        cw = im.width * 0.95
+        ch = cw * PIP_H / PIP_W
+        cy = 0.40 * im.height
+        x0 = max(0, im.width * 0.5 - cw / 2)
+        y0 = max(0, min(cy - ch / 2, im.height - ch))
+        im = im.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((PIP_W, PIP_H), Image.LANCZOS)
+        lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        x, y = int(os.environ.get("PIP_X", "70")), int(os.environ.get("PIP_Y", "452"))
+        m = Image.new("L", im.size, 0)
+        ImageDraw.Draw(m).rounded_rectangle([0, 0, PIP_W - 1, PIP_H - 1], radius=16, fill=255)
+        ImageDraw.Draw(lay).rounded_rectangle([x - 3, y - 3, x + PIP_W + 2, y + PIP_H + 2], radius=19, fill=GOLD + (255,))
+        lay.paste(im, (x, y), m)
+        _PIP[0] = lay
+    except Exception:
+        _PIP[0] = None
+    return _PIP[0]
+
+
 def desk_figure():
     """While the code is typed the camera is behind him: the back-view photo if there is one, otherwise the drawn
     back view. DESK_PERSON=front shows the front photo instead."""
-    if os.environ.get("DESK_PERSON", "back") == "front":
+    mode = os.environ.get("DESK_PERSON", "photo")
+    if mode == "front":
         return desk_person() or silhouette()
+    if mode == "photo" and not back_photo():
+        return desk_pip() or silhouette()
     bp = back_photo()
     if bp:
         os.environ["PRESENTER_BACK_USED"] = "1"
