@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-14-tutorial-v10-desk"
+SCRIPT_VERSION = "2026-12-14-tutorial-v11-mouth"
 import asyncio
 import html as htmllib
 import json
@@ -1046,8 +1046,64 @@ def chrome(img, d, idx, total, label=""):
 PRESENTER_CROP = os.environ.get("PRESENTER_CROP", "0.595,0.32,0.62")   # face centre x, y and size, as fractions of the photo
 PRESENTER_BADGE = int(os.environ.get("PRESENTER_BADGE", "104"))
 _PRES_CACHE = {}
+MOUTH_ANIM = os.environ.get("MOUTH_ANIM", "1") != "0"      # open and close the jaw in time with the voice
+MOUTH_XY = tuple(int(v) for v in os.environ.get("MOUTH_XY", "797,254").split(","))   # mouth line in the ORIGINAL photo (x,y pixels)
+MOUTH_LEVELS = 6
 LAYOUT = os.environ.get("LAYOUT", "desk")   # "desk" = presenter seen from behind at a widescreen; "laptop" = the old laptop scene
 TALK_BADGE = int(os.environ.get("TALK_BADGE", "150"))
+
+
+# --------------------------------------------------------------- mouth animation (follows the real audio) --
+def audio_envelopes(mp3_path, fps=FPS):
+    """Return per-frame normalized volume (0.0..1.0) from an audio file via ffmpeg PCM."""
+    import math, struct
+    pcm = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(mp3_path), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"])
+    samples_per_frame = max(1, 16000 // fps)
+    total_samples = len(pcm) // 2
+    n_frames = max(1, math.ceil(total_samples / samples_per_frame))
+    vals = struct.unpack(f"<{total_samples}h", pcm[: total_samples * 2])
+    raw = []
+    for f in range(n_frames):
+        chunk = vals[f * samples_per_frame:(f + 1) * samples_per_frame]
+        if not chunk:
+            raw.append(0.0)
+        else:
+            rms = math.sqrt(sum(v * v for v in chunk) / len(chunk)) / 32768.0
+            raw.append(min(1.0, rms * 6.0))       # boost speech amplitude into 0..1
+    smooth = []                                   # smooth a little so the mouth does not jitter every frame
+    for i in range(len(raw)):
+        win = raw[max(0, i - 1):min(len(raw), i + 2)]
+        smooth.append(sum(win) / len(win))
+    return smooth
+
+
+def jaw_open(im, shift):
+    """Drop the jaw by `shift` pixels: stretch the lip line, move the chin down, show a dark mouth opening."""
+    if shift <= 0:
+        return im
+    mx, my = MOUTH_XY
+    x0, x1, y0, y1 = mx - 84, mx + 84, my - 4, my + 92
+    w = x1 - x0
+    out = im.copy()
+    band = im.crop((x0, y0, x1, my + 2)).resize((w, 6 + shift), Image.BICUBIC)
+    low = im.crop((x0, my + 2, x1, y1))
+    region = Image.new("RGB", (w, (y1 - y0) + shift))
+    region.paste(band, (0, 0))
+    region.paste(low, (0, 6 + shift))
+    mask = Image.new("L", region.size, 0)
+    ImageDraw.Draw(mask).rectangle([16, 3, w - 16, region.size[1] - 14], fill=255)
+    out.paste(region, (x0, y0), mask.filter(ImageFilter.GaussianBlur(9)))
+    hole = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    cy = my + 2 + shift / 2
+    ImageDraw.Draw(hole).ellipse([mx - 24, cy - max(1.2, shift * 0.5), mx + 24, cy + max(1.2, shift * 0.5)], fill=(52, 20, 24, 235))
+    out.paste(hole.filter(ImageFilter.GaussianBlur(1.1)), (0, 0), hole.filter(ImageFilter.GaussianBlur(1.1)))
+    return out
+
+
+def mouth_level(v):
+    if v < 0.07:
+        return 0
+    return max(1, min(MOUTH_LEVELS - 1, int(v * MOUTH_LEVELS * 0.9)))
 
 
 def presenter_path():
@@ -1062,15 +1118,17 @@ def presenter_path():
     return None
 
 
-def presenter_circle(size):
+def presenter_circle(size, level=0):
     """The presenter photo cut into a circle with a gold ring (cached). None if there is no photo."""
-    if size in _PRES_CACHE:
-        return _PRES_CACHE[size]
+    key = (size, level)
+    if key in _PRES_CACHE:
+        return _PRES_CACHE[key]
     path = presenter_path()
     out = None
     if path:
         try:
             im = Image.open(path).convert("RGB")
+            im = jaw_open(im, int(round(level * 2.3)))
             cx, cy, sz = (float(v) for v in PRESENTER_CROP.split(","))
             half = sz * im.height / 2
             box = (cx * im.width - half, cy * im.height - half, cx * im.width + half, cy * im.height + half)
@@ -1086,8 +1144,32 @@ def presenter_circle(size):
         except Exception as e:
             log(f"  presenter photo not used: {e}")
             out = None
-    _PRES_CACHE[size] = out
+    _PRES_CACHE[key] = out
     return out
+
+
+def mouth_track(mp3, dur, size, tmp, tag):
+    """A video track of the presenter whose jaw follows the narration volume. None if not available."""
+    if not MOUTH_ANIM or presenter_circle(size) is None or not Path(mp3).exists():
+        return None
+    try:
+        env = audio_envelopes(mp3)
+    except Exception as e:
+        log(f"  mouth animation skipped: {e}")
+        return None
+    paths = []
+    for lv in range(MOUTH_LEVELS):
+        p = tmp / f"mouth_{tag}_{size}_{lv}.png"
+        presenter_circle(size, lv).save(p)
+        paths.append(p)
+    n = max(2, int(dur * FPS) + 1)
+    lst = tmp / f"mouth_{tag}.txt"
+    with open(lst, "w") as fh:
+        for k in range(n):
+            lv = mouth_level(env[k]) if k < len(env) else 0
+            fh.write(f"file '{paths[lv].resolve()}'\nduration {1 / FPS:.4f}\n")
+        fh.write(f"file '{paths[0].resolve()}'\n")
+    return lst
 
 
 def caption_chunks(text, dur, width=1120, size=27):
@@ -1142,10 +1224,18 @@ def presenter_pass(src, dst, tmp, idx, sc=None, dur=0.0):
     badge.save(bp)
     bw = size
     inputs = ["-i", str(src)]
-    if sc is not None and sc.get("kind") == "title":
-        fc, last, nxt = "[0:v]null[v2]", "v2", 1          # the title slide already has the big photo
+    mp3 = tmp / f"a{idx}.mp3"
+    is_title = sc is not None and sc.get("kind") == "title"
+    track = mouth_track(mp3, dur or 0, 300 if is_title else size, tmp, f"t{idx}")
+    pic = ["-f", "concat", "-safe", "0", "-i", str(track)] if track else ["-loop", "1", "-i", str(bp)]
+    if is_title:
+        if track:      # the title slide has the photo baked in; lay the talking one exactly over it
+            inputs += pic
+            fc, last, nxt = f"[1:v]format=rgba[b];[0:v][b]overlay={W - PADX - 300 + 10}:190[v2]", "v2", 2
+        else:
+            fc, last, nxt = "[0:v]null[v2]", "v2", 1
     else:
-        inputs += ["-loop", "1", "-i", str(bp)]
+        inputs += pic
         fc = (f"[0:a]showwaves=s={bw}x24:mode=cline:rate={FPS}:colors=0xFFD966,format=rgba,colorkey=black:0.15:0.0[w];"
               f"[1:v]format=rgba[b];[0:v][b]overlay=W-w-20:14[v1];[v1][w]overlay=W-w-20:{14 + bw + 4}[v2]")
         last, nxt = "v2", 2
