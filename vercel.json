@@ -1,11 +1,12 @@
 {
+  "cleanUrls": true,
   "headers": [
     {
       "source": "/api/(.*)",
       "headers": [
         {
           "key": "Access-Control-Allow-Origin",
-          "value": "https://poetic-codes.pages.dev"
+          "value": "https://poetic-codes.vercel.app"
         },
         {
           "key": "Access-Control-Allow-Methods",
@@ -35,107 +36,97 @@
     },
     {
       "source": "/articles",
-      "destination": "/sitemap.html",
-      "permanent": true
-    },
-    {
-      "source": "/articles/accessibility.html",
-      "destination": "/accessibility.html",
-      "permanent": true
-    },
-    {
-      "source": "/articles/algorithm-history.html",
-      "destination": "/articles/history-of-algorithms-from-ancient-times-to-ai.html",
-      "permanent": true
-    },
-    {
-      "source": "/articles/contact.html",
-      "destination": "/contact.html",
-      "permanent": true
-    },
-    {
-      "source": "/articles/cookie.html",
-      "destination": "/cookies.html",
-      "permanent": true
-    },
-    {
-      "source": "/articles/how-to-run-python-on-your-android-phone.html",
-      "destination": "/articles/hoe-to-run-python-on-your-android-phone.html",
+      "destination": "/sitemap",
       "permanent": true
     },
     {
       "source": "/articles/index.html",
-      "destination": "/sitemap.html",
-      "permanent": true
-    },
-    {
-      "source": "/articles/privacy.html",
-      "destination": "/privacy.html",
-      "permanent": true
-    },
-    {
-      "source": "/articles/satti-the-red-gravy-of-zamboanga.html",
-      "destination": "/articles/satti-the-red-gravy-of-zamboanga-history-recipe-and-morning-ritual.html",
+      "destination": "/sitemap",
       "permanent": true
     },
     {
       "source": "/articles/sitemap.html",
-      "destination": "/sitemap.html",
+      "destination": "/sitemap",
       "permanent": true
     },
     {
-      "source": "/articles/terms.html",
-      "destination": "/terms.html",
+      "source": "/articles/accessibility.html",
+      "destination": "/accessibility",
       "permanent": true
     },
     {
-      "source": "/automation.html",
-      "destination": "/articles/automation.html",
+      "source": "/articles/contact.html",
+      "destination": "/contact",
+      "permanent": true
+    },
+    {
+      "source": "/articles/cookie.html",
+      "destination": "/cookies",
       "permanent": true
     },
     {
       "source": "/cookie.html",
-      "destination": "/cookies.html",
+      "destination": "/cookies",
       "permanent": true
     },
     {
-      "source": "/visayan-origins.html",
-      "destination": "/articles/visayan-origins.html",
+      "source": "/articles/privacy.html",
+      "destination": "/privacy",
       "permanent": true
     },
     {
-      "source": "/portal-province-daily-calculation.html",
-      "destination": "/articles/the-province-isn-t-simple-it-s-a-daily-calculation.html",
+      "source": "/articles/terms.html",
+      "destination": "/terms",
       "permanent": true
     },
     {
-      "source": "/python-loops.html",
-      "destination": "/articles/python-loops-from-for-to-mastery.html",
+      "source": "/articles/algorithm-history.html",
+      "destination": "/articles/history-of-algorithms-from-ancient-times-to-ai",
       "permanent": true
     },
     {
       "source": "/algorithm-history.html",
-      "destination": "/articles/history-of-algorithms-from-ancient-times-to-ai.html",
+      "destination": "/articles/history-of-algorithms-from-ancient-times-to-ai",
+      "permanent": true
+    },
+    {
+      "source": "/articles/how-to-run-python-on-your-android-phone.html",
+      "destination": "/articles/how-to-run-python-on-your-android-phone",
       "permanent": true
     },
     {
       "source": "/run-python-on-your-phone.html",
-      "destination": "/articles/hoe-to-run-python-on-your-android-phone.html",
+      "destination": "/articles/how-to-run-python-on-your-android-phone",
+      "permanent": true
+    },
+    {
+      "source": "/automation.html",
+      "destination": "/articles/automation",
+      "permanent": true
+    },
+    {
+      "source": "/visayan-origins.html",
+      "destination": "/articles/visayan-origins",
+      "permanent": true
+    },
+    {
+      "source": "/portal-province-daily-calculation.html",
+      "destination": "/articles/the-province-isn-t-simple-it-s-a-daily-calculation",
+      "permanent": true
+    },
+    {
+      "source": "/python-loops.html",
+      "destination": "/articles/python-loops-from-for-to-mastery",
       "permanent": true
     },
     {
       "source": "/capitalism-socialism-nordic-model.html",
-      "destination": "/articles/capitalism-vs-socialism-how-the-nordic-model-offers-a-fairer-economy-for-young-people.html",
-      "permanent": true
-    },
-    {
-      "source": "/england-s-conquest-the-rise-of-the-british-empire-full-history.html",
-      "destination": "/articles/england-s-conquest-the-rise-of-the-british-empire-full-history.html",
+      "destination": "/articles/capitalism-vs-socialism-how-the-nordic-model-offers-a-fairer-economy-for-young-people",
       "permanent": true
     },
     {
       "source": "/articles/python-on-atm.html",
-      "destination": "/articles/atm-system-in-python-oop-encapsulation-masterclass.html",
+      "destination": "/articles/atm-system-in-python-oop-encapsulation-masterclass",
       "permanent": true
     }
   ]
