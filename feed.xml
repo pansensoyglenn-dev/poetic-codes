@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Python Dictionaries</title>
+    <link>https://poetic-codes.pages.dev/articles/python-dictionaries.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-dictionaries.html</guid>
+    <pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>&quot;Master Python dictionaries: creation, 15+ methods, comprehensions, nested structures, JSON, O(1) lookup, and real-world projects.&quot;</description>
+  </item>
+  <item>
     <title>Deploy a Flask App for Free on PythonAnywhere</title>
     <link>https://poetic-codes.pages.dev/articles/deploy-a-flask-app-for-free-on-pythonanywhere.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/deploy-a-flask-app-for-free-on-pythonanywhere.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Thu, 05 Nov 2026 12:00:00 GMT</pubDate>
     <category>Music Video</category>
     <description>Panapanahon ng pagkakataon, may babalik ba ang kahapon? Natatandaan mo pa ba ang ating kamusmusan?</description>
-  </item>
-  <item>
-    <title>Socialism, Capitalist Crisis, and the Struggle for the Left's Soul</title>
-    <link>https://poetic-codes.pages.dev/articles/socialism-capitalist-crisis-and-the-struggle-for-the-left-s-soul.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/socialism-capitalist-crisis-and-the-struggle-for-the-left-s-soul.html</guid>
-    <pubDate>Thu, 05 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Philosophy</category>
-    <description>Socialism promises real freedom, but its moral language is vulnerable to capture by authoritarian and sectarian movements.</description>
   </item>
 </channel>
 </rss>
