@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-14-tutorial-v9-presenter"
+SCRIPT_VERSION = "2026-12-14-tutorial-v10-desk"
 import asyncio
 import html as htmllib
 import json
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import requests
 from bs4 import BeautifulSoup, Tag
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from pygments import lex
 from pygments.lexers import TextLexer, get_lexer_by_name
 from pygments.token import Token
@@ -1046,6 +1046,8 @@ def chrome(img, d, idx, total, label=""):
 PRESENTER_CROP = os.environ.get("PRESENTER_CROP", "0.595,0.32,0.62")   # face centre x, y and size, as fractions of the photo
 PRESENTER_BADGE = int(os.environ.get("PRESENTER_BADGE", "104"))
 _PRES_CACHE = {}
+LAYOUT = os.environ.get("LAYOUT", "desk")   # "desk" = presenter seen from behind at a widescreen; "laptop" = the old laptop scene
+TALK_BADGE = int(os.environ.get("TALK_BADGE", "150"))
 
 
 def presenter_path():
@@ -1088,17 +1090,74 @@ def presenter_circle(size):
     return out
 
 
-def presenter_pass(src, dst, tmp, idx):
-    """Small presenter badge in the corner with a live voice meter under it (it moves with the real audio)."""
-    badge = presenter_circle(PRESENTER_BADGE)
+def caption_chunks(text, dur, width=1120, size=27):
+    """Split the narration into 1-2 line captions timed across the clip."""
+    words = speak_clean(text).split()
+    if not words or dur < 1:
+        return []
+    f = load_font(size)
+    probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    chunks, cur = [], []
+    for w_ in words:
+        trial = cur + [w_]
+        if len(wrap(probe, " ".join(trial), f, width)) > 2 and cur:
+            chunks.append(cur)
+            cur = [w_]
+        else:
+            cur = trial
+    if cur:
+        chunks.append(cur)
+    total = sum(len(c) for c in chunks)
+    t0, span, out = 0.15, max(0.5, dur - 0.5), []
+    for c in chunks:
+        t1 = t0 + span * len(c) / total
+        out.append((" ".join(c), t0, t1))
+        t0 = t1
+    return out
+
+
+def caption_png(text, path, width=1120, size=27):
+    f = load_font(size)
+    img = Image.new("RGBA", (W, 112), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    rows = wrap(d, text, f, width)[:2]
+    d.rounded_rectangle([60, 6, W - 60, 106], radius=14, fill=(8, 16, 28, 225), outline=(31, 64, 96, 255), width=2)
+    d.rectangle([60, 20, 66, 92], fill=GOLD)
+    lh = int(size * 1.35)
+    y = 6 + (100 - len(rows) * lh) // 2
+    for ln in rows:
+        d.text((90, y), ln, font=f, fill=TEXT)
+        y += lh
+    img.save(path)
+
+
+def presenter_pass(src, dst, tmp, idx, sc=None, dur=0.0):
+    """Presenter badge top-right with a live voice meter, plus captions below on the slides where he is speaking."""
+    talk = sc is not None and sc.get("kind") not in ("code", "laptop_text", "demo")
+    size = TALK_BADGE if talk else PRESENTER_BADGE
+    badge = presenter_circle(size)
     if badge is None:
         return src
     bp = tmp / f"badge{idx}.png"
     badge.save(bp)
-    bw = PRESENTER_BADGE
-    fc = (f"[0:a]showwaves=s={bw}x24:mode=cline:rate={FPS}:colors=0xFFD966,format=rgba,colorkey=black:0.15:0.0[w];"
-          f"[1:v]format=rgba[b];[0:v][b]overlay=W-w-20:14[v1];[v1][w]overlay=W-w-20:{14 + bw + 4},format=yuv420p[v]")
-    run(["ffmpeg", "-y", "-i", str(src), "-loop", "1", "-i", str(bp), "-filter_complex", fc,
+    bw = size
+    inputs = ["-i", str(src)]
+    if sc is not None and sc.get("kind") == "title":
+        fc, last, nxt = "[0:v]null[v2]", "v2", 1          # the title slide already has the big photo
+    else:
+        inputs += ["-loop", "1", "-i", str(bp)]
+        fc = (f"[0:a]showwaves=s={bw}x24:mode=cline:rate={FPS}:colors=0xFFD966,format=rgba,colorkey=black:0.15:0.0[w];"
+              f"[1:v]format=rgba[b];[0:v][b]overlay=W-w-20:14[v1];[v1][w]overlay=W-w-20:{14 + bw + 4}[v2]")
+        last, nxt = "v2", 2
+    if talk and sc.get("speech", "").strip() and sc.get("kind") != "end":
+        for k, (txt, t0, t1) in enumerate(caption_chunks(sc["speech"], dur)):
+            cp = tmp / f"cap{idx}_{k}.png"
+            caption_png(txt, cp)
+            inputs += ["-loop", "1", "-i", str(cp)]
+            fc += f";[{last}][{k + nxt}:v]overlay=0:H-h-6:enable='between(t,{t0:.2f},{t1:.2f})'[c{k}]"
+            last = f"c{k}"
+    fc += f";[{last}]format=yuv420p[v]"
+    run(["ffmpeg", "-y"] + inputs + ["-filter_complex", fc,
          "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-r", str(FPS),
          "-c:a", "copy", "-shortest", "-movflags", "+faststart", str(dst)])
     Path(src).unlink(missing_ok=True)
@@ -1264,6 +1323,91 @@ def laptop_setup(lines, fname, start, lang="python", out=None):
             "toks": lex_lines(lines, lang), "lines": lines, "start": start, "out": out, "fname": fname}
 
 
+# ------------------------------------------------------------------ desk scene (presenter from behind) --
+def desk_enabled():
+    return LAYOUT == "desk"
+
+
+_SIL = [None]
+
+
+def silhouette():
+    """The presenter seen from behind: bucket hat, shoulders, lit from the widescreen in front of him."""
+    if _SIL[0] is not None:
+        return _SIL[0]
+    k = 2
+    lay = Image.new("RGBA", (W * k, H * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    cx, cy = 390, 505
+    def S(v): return int(v * k)
+    def shapes(dx, dy, fills):
+        sh, hd, hat, brim = fills
+        d.ellipse([S(cx - 215 + dx), S(cy + 62 + dy), S(cx + 215 + dx), S(cy + 330 + dy)], fill=sh)          # shoulders
+        d.rectangle([S(cx - 26 + dx), S(cy + 30 + dy), S(cx + 26 + dx), S(cy + 100 + dy)], fill=hd)         # neck
+        d.ellipse([S(cx - 50 + dx), S(cy - 52 + dy), S(cx + 50 + dx), S(cy + 52 + dy)], fill=hd)            # head
+        d.ellipse([S(cx - 58 + dx), S(cy - 8 + dy), S(cx - 46 + dx), S(cy + 22 + dy)], fill=hd)             # ears
+        d.ellipse([S(cx + 46 + dx), S(cy - 8 + dy), S(cx + 58 + dx), S(cy + 22 + dy)], fill=hd)
+        d.rounded_rectangle([S(cx - 54 + dx), S(cy - 92 + dy), S(cx + 54 + dx), S(cy - 22 + dy)], radius=S(34), fill=hat)  # hat crown
+        d.ellipse([S(cx - 100 + dx), S(cy - 52 + dy), S(cx + 100 + dx), S(cy - 8 + dy)], fill=brim)         # brim
+    shapes(0, -3, (70, 130, 190, 150) and ((58, 100, 150, 255),) * 4)                                        # rim light
+    shapes(0, 0, ((38, 42, 52, 255), (30, 28, 30, 255), (52, 58, 46, 255), (44, 50, 40, 255)))
+    d.ellipse([S(cx - 36), S(cy - 30), S(cx + 36), S(cy + 26)], fill=(24, 22, 24, 255))                     # back of the head under the hat
+    d.ellipse([S(cx - 100), S(cy - 50), S(cx + 100), S(cy - 10)], outline=(66, 74, 58, 255), width=S(2))     # brim edge
+    _SIL[0] = lay.resize((W, H), Image.LANCZOS)
+    return _SIL[0]
+
+
+def desk_setup(lines, fname, start, lang="python", out=None):
+    img = cached_bg()
+    d = ImageDraw.Draw(img)
+    mx0, mx1, my0, my1 = 70, 1210, 12, 424
+    d.polygon([(0, 438), (W, 438), (W, 590), (0, 590)], fill=(17, 22, 31))                                  # desk
+    d.rectangle([0, 438, W, 441], fill=(44, 56, 76))
+    d.rounded_rectangle([600, my1, 680, 446], radius=4, fill=(32, 38, 50))                                  # stand
+    d.rounded_rectangle([540, 440, 740, 450], radius=5, fill=(40, 48, 62))
+    d.rounded_rectangle([mx0 - 4, my0 - 4, mx1 + 4, my1 + 4], radius=16, fill=(10, 13, 19), outline=(60, 70, 90), width=2)
+    sx0, sy0, sx1, sy1 = mx0 + 10, my0 + 10, mx1 - 10, my1 - 10
+    d.rectangle([sx0, sy0, sx1, sy1], fill=CODE_BG)
+    d.rectangle([sx0, sy0, sx1, sy0 + 28], fill=PANEL)
+    for k, c in enumerate(((239, 68, 68), (245, 158, 11), (16, 185, 129))):
+        d.ellipse([sx0 + 12 + k * 20, sy0 + 9, sx0 + 22 + k * 20, sy0 + 19], fill=c)
+    tf = load_font(14)
+    tw = int(d.textlength(fname, font=tf)) + 40
+    d.rectangle([sx0 + 84, sy0 + 3, sx0 + 84 + tw, sy0 + 28], fill=CODE_BG)
+    d.ellipse([sx0 + 96, sy0 + 12, sx0 + 104, sy0 + 20], fill=GOLD)
+    d.text((sx0 + 114, sy0 + 7), fname, font=tf, fill=TEXT)
+    d.rectangle([sx0, sy1 - 22, sx1, sy1], fill=(18, 52, 86))
+    sf = load_font(13)
+    right = f"{LANG_LABEL.get(lang, lang.capitalize())}   UTF-8   Spaces: 4"
+    d.text((sx1 - 14 - d.textlength(right, font=sf), sy1 - 19), right, font=sf, fill=(190, 215, 240))
+    split = sx0 + int((sx1 - sx0) * 0.62)
+    d.rectangle([split, sy0 + 28, sx1, sy1 - 22], fill=(6, 11, 17))                                          # terminal beside the code
+    d.rectangle([split, sy0 + 28, split + 2, sy1 - 22], fill=(31, 64, 96))
+    d.text((split + 16, sy0 + 38), "TERMINAL", font=load_font(11, True), fill=(110, 140, 170))
+    d.rounded_rectangle([420, 456, 860, 492], radius=8, fill=(26, 31, 42), outline=(52, 62, 82))              # keyboard
+    for r in range(3):
+        for c in range(26):
+            d.rectangle([430 + c * 16.5, 461 + r * 10, 443 + c * 16.5, 468 + r * 10], fill=(40, 47, 62))
+    d.rounded_rectangle([960, 470, 1010, 500], radius=8, fill=(30, 36, 48))                                   # mouse pad / mug
+    d.ellipse([1070, 452, 1110, 472], fill=(60, 44, 34))
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse([100, 300, 1180, 640], fill=(40, 90, 150, 38))
+    img = Image.alpha_composite(img.convert("RGBA"), glow.filter(ImageFilter.GaussianBlur(40))).convert("RGB")
+    img.paste(silhouette(), (0, 0), silhouette())
+    out = list(out or [])
+    pane_w = sx1 - (split + 16) - 14
+    geo = {"sx0": sx0, "sy0": sy0, "sx1": sx1, "sy1": sy1, "code_top": sy0 + 38,
+           "avail_h": (sy1 - 22) - (sy0 + 38) - 8, "code_w": split - sx0 - 30,
+           "code_x1": split, "split": split, "term_top": sy0 + 28, "term_w": pane_w, "bar": 22}
+    n = max(len(lines), 10)
+    size = min(22, int(geo["avail_h"] / (n * 1.42)))
+    longest = max((len(l) for l in lines), default=1)
+    size = max(13, min(size, int((geo["code_w"] - 14) / ((longest + 3) * 0.603))))
+    font = load_font(size, mono=True)
+    return {"base": img, "geo": geo, "font": font, "lh": int(size * 1.42), "cw": font.getlength("M"),
+            "toks": lex_lines(lines, lang), "lines": lines, "start": start, "out": out, "fname": fname, "desk": True}
+
+
 def laptop_frame(lp, nchars, caption, idx, total, cursor=True, show_out=False):
     img = lp["base"].copy()
     d = ImageDraw.Draw(img)
@@ -1283,7 +1427,7 @@ def laptop_frame(lp, nchars, caption, idx, total, cursor=True, show_out=False):
     y = g["code_top"]
     for n, lt in enumerate(toks[:cur_n + 1]):
         if n == cur_n:
-            d.rectangle([g["sx0"] + 4, y - 2, g["sx1"] - 4, y + lh - 3], fill=(16, 38, 54))
+            d.rectangle([g["sx0"] + 4, y - 2, g.get("code_x1", g["sx1"]) - 4, y + lh - 3], fill=(16, 38, 54))
         d.text((x0, y), str(start + n).rjust(2), font=font, fill=(70, 100, 130))
         shown, limit = 0, (cur_col if n == cur_n else 10 ** 6)
         for text, colr in lt:
@@ -1296,7 +1440,24 @@ def laptop_frame(lp, nchars, caption, idx, total, cursor=True, show_out=False):
             cx = x0 + gutter + cur_col * cw
             d.rectangle([cx, y + 1, cx + 2, y + lh - 5], fill=BLUE_LT)
         y += lh
-    if lp.get("out") and show_out:
+    if lp.get("desk"):
+        mf = load_font(15, mono=True)
+        px, ty = g["split"] + 16, g["term_top"] + 30
+        d.text((px, ty), "$ python " + lp.get("fname", "main.py"), font=mf, fill=(134, 239, 172))
+        if show_out:
+            maxc = max(10, int(g["term_w"] / (mf.getlength("M") or 9)))
+            rows = []
+            for ln in lp["out"]:
+                rows += textwrap.wrap(ln, maxc, replace_whitespace=False, drop_whitespace=False) or [""]
+            room = int((g["sy1"] - g["bar"] - ty - 30) / 21)
+            if len(rows) > room:
+                rows = rows[:room - 1] + ["..."]
+            for k, ln in enumerate(rows):
+                d.text((px, ty + 26 + k * 21), ln, font=mf, fill=TEXT)
+        else:
+            d.rectangle([px + mf.getlength("$ python " + lp.get("fname", "main.py")) + 6, ty + 2,
+                         px + mf.getlength("$ python " + lp.get("fname", "main.py")) + 14, ty + 18], fill=BLUE_LT)
+    elif lp.get("out") and show_out:
         tt = g["term_top"]
         d.rectangle([g["sx0"], tt, g["sx1"], g["sy1"] - 24], fill=(6, 11, 17))
         d.rectangle([g["sx0"], tt, g["sx1"], tt + 2], fill=(31, 64, 96))
@@ -1333,13 +1494,13 @@ def laptop_frame(lp, nchars, caption, idx, total, cursor=True, show_out=False):
 
 def draw_laptop_text(sc, idx, total):
     c = sc["code"]
-    lp = laptop_setup(c["lines"], c["fname"], c["start"], c.get("lang", "python"), c.get("out"))
+    lp = (desk_setup if desk_enabled() else laptop_setup)(c["lines"], c["fname"], c["start"], c.get("lang", "python"), c.get("out"))
     return laptop_frame(lp, sum(len(l) + 1 for l in c["lines"]), sc["body"], idx, total, cursor=False, show_out=True)
 
 
 def typing_clip(sc, idx, total, mp3, out, tmp):
     lines = sc["lines"]
-    lp = laptop_setup(lines, sc["fname"], sc["start"], sc.get("lang", "python"), sc.get("out"))
+    lp = (desk_setup if desk_enabled() else laptop_setup)(lines, sc["fname"], sc["start"], sc.get("lang", "python"), sc.get("out"))
     nchars = max(1, sum(len(l) + 1 for l in lines) - 1)
     lead = probe_duration(mp3)
     secs = max(lead + 0.4, min(26.0, max(4.0, nchars / TYPE_CPS)))
@@ -1589,9 +1750,9 @@ def render_video(scenes, stem, title, desc, link):
             clips = graded
         if presenter_circle(PRESENTER_BADGE) is not None:
             for i, c in enumerate(clips):
-                if scenes[i]["kind"] in ("title", "end"):
+                if scenes[i]["kind"] == "end" or (desk_enabled() and scenes[i]["kind"] in ("code", "laptop_text")):
                     continue
-                clips[i] = presenter_pass(c, tmp / f"p{i}.mp4", tmp, i)
+                clips[i] = presenter_pass(c, tmp / f"p{i}.mp4", tmp, i, scenes[i], durs[i])
             log("  presenter badge added")
         listing = tmp / "list.txt"
         listing.write_text("".join(f"file '{c}'\n" for c in clips), encoding="utf-8")
