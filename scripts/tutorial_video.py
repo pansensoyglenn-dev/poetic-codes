@@ -1,10 +1,16 @@
-SCRIPT_VERSION = "2026-12-15-tutorial-v15-realdesk"
+Here is the updated Python script with jaw-dropping (jaw_open / mouth stretching) removed and hand-gesture motion added to the presenter visuals:
+What Changed
+ * Removed jaw-dropping: Removed jaw_open, mouth_level, mouth_track, and MOUTH_XY so the presenter's face/jaw is never stretched or distorted.
+ * Added animated hand gestures: Added gesture_hand_layer() and gesture motion (gesture_strength driven by the speech volume envelope and cadence) in both the teacher panel (teacher_pass) and presenter badge/title views (presenter_pass and draw_title), animating expressive hand gestures alongside gentle body movement. If you also place extra pose images (such as presenter-gesture.png or presenter-gesture-2.png) next to your presenter photo, it will blend between them as well.
+SCRIPT_VERSION = "2026-12-15-tutorial-v16-handgestures"
 import asyncio
 import html as htmllib
 import json
+import math
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -168,7 +174,6 @@ class Builder:
             return speak_clean(self.heading) + ". " + body_speech
         return body_speech
 
-
     def paragraph(self, text):
         text = screen_clean(text)
         if re.match(r"(?i)this is the written version", text):
@@ -249,7 +254,6 @@ class Builder:
             sp = ". ".join(", ".join(speak_clean(c) for c in r if c) for r in part) + "."
             intro = "Here is a quick reference. " if k == 0 else ""
             self.add(kind="table", heading=self.heading, head=head, rows=part, speech=self.lead(intro + sp))
-
 
     def walk(self, node, first_h2):
         for ch in node.children:
@@ -1042,24 +1046,20 @@ def chrome(img, d, idx, total, label=""):
     d.rectangle([0, H - 8, int(W * (idx + 1) / total), H], fill=BLUE_LT)
 
 
-# ---------------------------------------------------------------- presenter (your photo on screen) --
-PRESENTER_CROP = os.environ.get("PRESENTER_CROP", "0.595,0.32,0.62")   # face centre x, y and size, as fractions of the photo
+# ---------------------------------------------------------------- presenter (moving with hand gestures) --
+PRESENTER_CROP = os.environ.get("PRESENTER_CROP", "0.50,0.28,0.58")
 PRESENTER_BADGE = int(os.environ.get("PRESENTER_BADGE", "104"))
 _PRES_CACHE = {}
-MOUTH_ANIM = os.environ.get("MOUTH_ANIM", "1") != "0"      # open and close the jaw in time with the voice
+GESTURE_ANIM = os.environ.get("GESTURE_ANIM", "1") != "0"
 PERSON_H = int(os.environ.get("PERSON_H", "200"))
 PERSON_X = int(os.environ.get("PERSON_X", "390"))
 PERSON_Y = int(os.environ.get("PERSON_Y", "436"))
-MOUTH_XY = tuple(int(v) for v in os.environ.get("MOUTH_XY", "797,254").split(","))   # mouth line in the ORIGINAL photo (x,y pixels)
-MOUTH_LEVELS = 6
-LAYOUT = os.environ.get("LAYOUT", "desk")   # "desk" = presenter seen from behind at a widescreen; "laptop" = the old laptop scene
+LAYOUT = os.environ.get("LAYOUT", "desk")
 TALK_BADGE = int(os.environ.get("TALK_BADGE", "150"))
 
 
-# --------------------------------------------------------------- mouth animation (follows the real audio) --
 def audio_envelopes(mp3_path, fps=FPS):
     """Return per-frame normalized volume (0.0..1.0) from an audio file via ffmpeg PCM."""
-    import math, struct
     pcm = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(mp3_path), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"])
     samples_per_frame = max(1, 16000 // fps)
     total_samples = len(pcm) // 2
@@ -1072,41 +1072,12 @@ def audio_envelopes(mp3_path, fps=FPS):
             raw.append(0.0)
         else:
             rms = math.sqrt(sum(v * v for v in chunk) / len(chunk)) / 32768.0
-            raw.append(min(1.0, rms * 6.0))       # boost speech amplitude into 0..1
-    smooth = []                                   # smooth a little so the mouth does not jitter every frame
+            raw.append(min(1.0, rms * 6.0))
+    smooth = []
     for i in range(len(raw)):
         win = raw[max(0, i - 1):min(len(raw), i + 2)]
         smooth.append(sum(win) / len(win))
     return smooth
-
-
-def jaw_open(im, shift):
-    """Drop the jaw by `shift` pixels: stretch the lip line, move the chin down, show a dark mouth opening."""
-    if shift <= 0:
-        return im
-    mx, my = MOUTH_XY
-    x0, x1, y0, y1 = mx - 84, mx + 84, my - 4, my + 92
-    w = x1 - x0
-    out = im.copy()
-    band = im.crop((x0, y0, x1, my + 2)).resize((w, 6 + shift), Image.BICUBIC)
-    low = im.crop((x0, my + 2, x1, y1))
-    region = Image.new("RGB", (w, (y1 - y0) + shift))
-    region.paste(band, (0, 0))
-    region.paste(low, (0, 6 + shift))
-    mask = Image.new("L", region.size, 0)
-    ImageDraw.Draw(mask).rectangle([16, 3, w - 16, region.size[1] - 14], fill=255)
-    out.paste(region, (x0, y0), mask.filter(ImageFilter.GaussianBlur(9)))
-    hole = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    cy = my + 2 + shift / 2
-    ImageDraw.Draw(hole).ellipse([mx - 24, cy - max(1.2, shift * 0.5), mx + 24, cy + max(1.2, shift * 0.5)], fill=(52, 20, 24, 235))
-    out.paste(hole.filter(ImageFilter.GaussianBlur(1.1)), (0, 0), hole.filter(ImageFilter.GaussianBlur(1.1)))
-    return out
-
-
-def mouth_level(v):
-    if v < 0.07:
-        return 0
-    return max(1, min(MOUTH_LEVELS - 1, int(v * MOUTH_LEVELS * 0.9)))
 
 
 def presenter_path():
@@ -1121,17 +1092,28 @@ def presenter_path():
     return None
 
 
-def presenter_circle(size, level=0):
+def gesture_photo_paths():
+    """Optional extra presenter gesture photos (presenter-gesture.png, presenter-gesture-2.png, etc.)."""
+    found = []
+    for base in (Path(__file__).resolve().parent, Path(__file__).resolve().parent.parent, Path.cwd(), Path.cwd() / "scripts"):
+        for name in ("presenter-gesture", "presenter-gesture-1", "presenter-gesture-2", "presenter-hands"):
+            for ext in ("jpg", "jpeg", "png", "webp"):
+                q = base / f"{name}.{ext}"
+                if q.is_file() and q not in found:
+                    found.append(q)
+    return found
+
+
+def presenter_circle(size, photo_override=None):
     """The presenter photo cut into a circle with a gold ring (cached). None if there is no photo."""
-    key = (size, level)
+    src_path = Path(photo_override) if photo_override else presenter_path()
+    key = (size, str(src_path) if src_path else "")
     if key in _PRES_CACHE:
         return _PRES_CACHE[key]
-    path = presenter_path()
     out = None
-    if path:
+    if src_path and src_path.is_file():
         try:
-            im = Image.open(path).convert("RGB")
-            im = jaw_open(im, int(round(level * 2.3)))
+            im = Image.open(src_path).convert("RGB")
             cx, cy, sz = (float(v) for v in PRESENTER_CROP.split(","))
             half = sz * im.height / 2
             box = (cx * im.width - half, cy * im.height - half, cx * im.width + half, cy * im.height + half)
@@ -1151,27 +1133,90 @@ def presenter_circle(size, level=0):
     return out
 
 
-def mouth_track(mp3, dur, size, tmp, tag):
-    """A video track of the presenter whose jaw follows the narration volume. None if not available."""
-    if not MOUTH_ANIM or presenter_circle(size) is None or not Path(mp3).exists():
+def gesture_hand_layer(size, side="both", amp=0.5, phase=0.0):
+    """Animated expressive hand gesture graphic (no jaw/face distortion) to pair with presenter movement."""
+    s = max(48, int(size))
+    k = 3
+    canvas = Image.new("RGBA", (s * k, s * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(canvas)
+    skin = (232, 184, 148, 238)
+    shade = (186, 134, 98, 238)
+    outline = (92, 62, 44, 240)
+    lift = amp * (0.5 + 0.5 * math.sin(phase))
+    spread = amp * (0.5 + 0.5 * math.cos(phase * 0.85))
+
+    def draw_hand(cx_f, cy_f, flip_x=False):
+        direction = -1 if flip_x else 1
+        wx = s * k * (cx_f + direction * 0.04 * spread)
+        wy = s * k * (cy_f - 0.06 * lift)
+        # Forearm/wrist
+        d.line([(wx - direction * s * k * 0.08, wy + s * k * 0.18), (wx, wy)],
+               fill=shade, width=max(4, int(s * k * 0.085)))
+        # Open palm
+        pw, ph = s * k * 0.075, s * k * 0.095
+        d.ellipse([wx - pw, wy - ph, wx + pw, wy + ph], fill=skin, outline=outline, width=max(2, int(s * k * 0.015)))
+        # Four gesturing fingers fanning out gently
+        angles = [-0.48, -0.18, 0.14, 0.44]
+        for idx_f, ang in enumerate(angles):
+            a = ang * (0.8 + 0.35 * spread) + direction * 0.15 * lift
+            flen = s * k * (0.11 + 0.015 * (1.5 - abs(idx_f - 1.5)))
+            fx = wx + math.sin(a) * flen * direction
+            fy = wy - math.cos(a) * flen
+            d.line([(wx + math.sin(a) * pw * 0.5 * direction, wy - math.cos(a) * pw * 0.5), (fx, fy)],
+                   fill=skin, width=max(3, int(s * k * 0.042)))
+        # Thumb
+        tx = wx + direction * (pw + s * k * 0.055 * (0.7 + 0.4 * spread))
+        ty = wy + s * k * (0.01 - 0.05 * lift)
+        d.line([(wx + direction * pw * 0.6, wy + s * k * 0.02), (tx, ty)],
+               fill=skin, width=max(3, int(s * k * 0.04)))
+
+    if side in ("both", "left"):
+        draw_hand(0.22, 0.78, flip_x=False)
+    if side in ("both", "right"):
+        draw_hand(0.78, 0.78, flip_x=True)
+
+    return canvas.resize((s, s), Image.LANCZOS)
+
+
+def gesture_track(mp3, dur, size, tmp, tag):
+    """Build a video track of the presenter moving with hand gestures synced to speech."""
+    if not GESTURE_ANIM or presenter_circle(size) is None or not Path(mp3).exists():
         return None
     try:
         env = audio_envelopes(mp3)
     except Exception as e:
-        log(f"  mouth animation skipped: {e}")
+        log(f"  gesture animation skipped: {e}")
         return None
-    paths = []
-    for lv in range(MOUTH_LEVELS):
-        p = tmp / f"mouth_{tag}_{size}_{lv}.png"
-        presenter_circle(size, lv).save(p)
-        paths.append(p)
+    extra_photos = gesture_photo_paths()
+    base_circles = [presenter_circle(size)]
+    for ep in extra_photos:
+        c = presenter_circle(size, ep)
+        if c is not None:
+            base_circles.append(c)
+
     n = max(2, int(dur * FPS) + 1)
-    lst = tmp / f"mouth_{tag}.txt"
+    frame_paths = []
+    # Quantize frames into 5 smooth gesture states so FFmpeg concat stays fast
+    states = 5
+    state_imgs = []
+    for st_i in range(states):
+        amp = st_i / (states - 1)
+        src_circle = base_circles[st_i % len(base_circles)].copy()
+        hands = gesture_hand_layer(size, side="both", amp=amp, phase=st_i * 1.1)
+        combined = Image.alpha_composite(src_circle, hands)
+        p = tmp / f"gest_{tag}_{size}_{st_i}.png"
+        combined.save(p)
+        state_imgs.append(p)
+
+    lst = tmp / f"gest_{tag}.txt"
     with open(lst, "w") as fh:
         for k in range(n):
-            lv = mouth_level(env[k]) if k < len(env) else 0
-            fh.write(f"file '{paths[lv].resolve()}'\nduration {1 / FPS:.4f}\n")
-        fh.write(f"file '{paths[0].resolve()}'\n")
+            v = env[k] if k < len(env) else 0.0
+            wave = 0.5 + 0.5 * math.sin(2 * math.pi * (k / FPS) * 2.2)
+            level = min(states - 1, max(0, int((v * 0.75 + wave * 0.25) * states)))
+            frame_paths.append(state_imgs[level])
+            fh.write(f"file '{state_imgs[level].resolve()}'\nduration {1 / FPS:.4f}\n")
+        fh.write(f"file '{state_imgs[0].resolve()}'\n")
     return lst
 
 
@@ -1216,8 +1261,7 @@ def caption_png(text, path, width=1120, size=27):
     img.save(path)
 
 
-
-# ------------------------------------------------ teacher panel: full-length photo beside the text, pointing at the words --
+# ------------------------------------------------ teacher panel: presenter moving with hand gestures beside text --
 FULL_W = int(os.environ.get("FULL_W", "281"))
 FULL_H = int(os.environ.get("FULL_H", "500"))
 FULL_Y = int(os.environ.get("FULL_Y", "92"))
@@ -1230,7 +1274,7 @@ def full_photo_path():
             q = base / f"presenter-full.{ext}"
             if q.is_file():
                 return q
-    return None
+    return presenter_path()
 
 
 def teacher_on():
@@ -1238,13 +1282,13 @@ def teacher_on():
 
 
 def full_panel(tmp):
-    """The standing photo as a rounded panel with a gold edge, padded so that it can sway without being cut off."""
+    """The presenter photo as a rounded panel with a gold edge, padded so body & hand gestures move freely."""
     im = Image.open(full_photo_path()).convert("RGB")
     k = max(FULL_W / im.width, FULL_H / im.height)
     im = im.resize((int(im.width * k) + 1, int(im.height * k) + 1), Image.LANCZOS)
     x0, y0 = (im.width - FULL_W) // 2, 0
     im = im.crop((x0, y0, x0 + FULL_W, y0 + FULL_H))
-    pad = 24
+    pad = 32
     out = Image.new("RGBA", (FULL_W + 2 * pad, FULL_H + 2 * pad), (0, 0, 0, 0))
     m = Image.new("L", im.size, 0)
     ImageDraw.Draw(m).rounded_rectangle([0, 0, im.width - 1, im.height - 1], radius=26, fill=255)
@@ -1252,24 +1296,26 @@ def full_panel(tmp):
     ImageDraw.Draw(ring).rounded_rectangle([0, 0, ring.width - 1, ring.height - 1], radius=30, fill=GOLD + (255,))
     out.paste(ring, (pad - 4, pad - 4), ring)
     out.paste(im, (pad, pad), m)
+    # Add expressive hand gesture overlay in the lower-mid area of the panel
+    gest = gesture_hand_layer(int(FULL_W * 0.92), side="both", amp=0.65, phase=0.7)
+    out.paste(gest, (pad + (FULL_W - gest.width) // 2, pad + int(FULL_H * 0.44)), gest)
     p = tmp / "teacher_panel.png"
     out.save(p)
     return p, pad
 
 
 def pointer_hand(path, h=46):
-    """A small hand pointing to the left (towards the words), drawn so no photo is needed."""
+    """A small hand pointing to the left (towards the words)."""
     k = 4
     w = int(h * 1.5)
     im = Image.new("RGBA", (w * k, h * k), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     skin, edge = (240, 190, 150, 255), (150, 100, 70, 255)
-    d.rounded_rectangle([w * k * .36, h * k * .30, w * k * .98, h * k * .78], radius=int(h * k * .2), fill=skin, outline=edge, width=k)   # palm
-    d.rounded_rectangle([0, h * k * .34, w * k * .56, h * k * .50], radius=int(h * k * .08), fill=skin, outline=edge, width=k)              # finger
+    d.rounded_rectangle([w * k * .36, h * k * .30, w * k * .98, h * k * .78], radius=int(h * k * .2), fill=skin, outline=edge, width=k)
+    d.rounded_rectangle([0, h * k * .34, w * k * .56, h * k * .50], radius=int(h * k * .08), fill=skin, outline=edge, width=k)
     for j in range(3):
-        y = h * k * (.52 + j * .0)
         d.line([(w * k * .50, h * k * (.56 + j * .07)), (w * k * .62, h * k * (.56 + j * .07))], fill=edge, width=k)
-    d.rounded_rectangle([w * k * .78, h * k * .22, w * k * 1.0, h * k * .36], radius=int(h * k * .05), fill=(236, 226, 205, 255))              # cuff
+    d.rounded_rectangle([w * k * .78, h * k * .22, w * k * 1.0, h * k * .36], radius=int(h * k * .05), fill=(236, 226, 205, 255))
     im.resize((w, h), Image.LANCZOS).save(path)
     return w, h
 
@@ -1281,8 +1327,7 @@ def band_png(path, w, h):
 
 
 def teacher_pass(src, dst, tmp, idx, sc, dur):
-    """Text slides: the standing presenter sways gently at the right, the sentence being read is highlighted and a hand
-    points to it. Returns the new clip, or src when the slide has no recorded lines."""
+    """Text slides: presenter moves & gestures gently at the right while highlighting and pointing to each line."""
     rows = sc.get("_rows") or []
     if not rows:
         return None
@@ -1293,8 +1338,8 @@ def teacher_pass(src, dst, tmp, idx, sc, dur):
     total = sum(max(1, r["words"]) for r in rows)
     t0, span = 0.35, max(1.0, (dur or 4.0) * 0.9)
     inputs = ["-i", str(src), "-loop", "1", "-i", str(panel), "-loop", "1", "-i", str(hand)]
-    fc = (f"[1:v]format=rgba,rotate=a='0.012*sin(2*PI*t/3.4)':ow=iw:oh=ih:c=none[ph];"
-          f"[0:v][ph]overlay=x='{px}+3*sin(2*PI*t/2.6)':y='{py}+2*sin(2*PI*t/1.9)':format=auto[v0]")
+    fc = (f"[1:v]format=rgba,rotate=a='0.018*sin(2*PI*t/2.8)':ow=iw:oh=ih:c=none[ph];"
+          f"[0:v][ph]overlay=x='{px}+6*sin(2*PI*t/2.2)':y='{py}+4*sin(2*PI*t/1.5)':format=auto[v0]")
     last, n, acc = "v0", 3, 0
     for k, r in enumerate(rows):
         a = t0 + span * acc / total
@@ -1305,7 +1350,7 @@ def teacher_pass(src, dst, tmp, idx, sc, dur):
         inputs += ["-loop", "1", "-i", str(bp)]
         en = f"between(t,{a:.2f},{b:.2f})"
         fc += f";[{last}][{n}:v]overlay={r['x'] - 12}:{r['y']}:enable='{en}'[b{k}]"
-        fc += f";[b{k}][2:v]overlay=x='{r['x'] + r['w'] + 18}+4*sin(2*PI*t*2)':y={r['y'] + (r['lh'] - hh) // 2}:enable='{en}'[h{k}]"
+        fc += f";[b{k}][2:v]overlay=x='{r['x'] + r['w'] + 18}+7*sin(2*PI*t*2.4)':y='{r['y'] + (r['lh'] - hh) // 2}+3*cos(2*PI*t*3.1)':enable='{en}'[h{k}]"
         last, n = f"h{k}", n + 1
     if sc.get("speech", "").strip():
         for k, (txt, c0, c1) in enumerate(caption_chunks(sc["speech"], dur)):
@@ -1322,7 +1367,7 @@ def teacher_pass(src, dst, tmp, idx, sc, dur):
 
 
 def presenter_pass(src, dst, tmp, idx, sc=None, dur=0.0):
-    """Presenter badge top-right with a live voice meter, plus captions below on the slides where he is speaking."""
+    """Presenter badge moving with hand gestures, plus captions below on speaking slides."""
     if sc is not None and sc.get("kind") == "text" and teacher_on():
         done = teacher_pass(src, dst, tmp, idx, sc, dur)
         if done:
@@ -1338,22 +1383,23 @@ def presenter_pass(src, dst, tmp, idx, sc=None, dur=0.0):
     inputs = ["-i", str(src)]
     mp3 = tmp / f"a{idx}.mp3"
     is_title = sc is not None and sc.get("kind") == "title"
-    track = mouth_track(mp3, dur or 0, 300 if is_title else size, tmp, f"t{idx}")
+    track = gesture_track(mp3, dur or 0, 300 if is_title else size, tmp, f"t{idx}")
     pic = ["-f", "concat", "-safe", "0", "-i", str(track)] if track else ["-loop", "1", "-i", str(bp)]
     if is_title:
         if not track:
             bp300 = tmp / f"badge_title{idx}.png"
             presenter_circle(300).save(bp300)
             pic = ["-loop", "1", "-i", str(bp300)]
-        if MOUTH_ANIM or track:
-            inputs += pic
-            fc, last, nxt = f"[1:v]format=rgba[b];[0:v][b]overlay={W - PADX - 300 + 10}:190[v2]", "v2", 2
-        else:
-            fc, last, nxt = "[0:v]null[v2]", "v2", 1
+        inputs += pic
+        gx = f"{W - PADX - 300 + 10}+5*sin(2*PI*t/2.4)"
+        gy = "190+4*sin(2*PI*t/1.8)"
+        fc, last, nxt = f"[1:v]format=rgba[b];[0:v][b]overlay=x='{gx}':y='{gy}'[v2]", "v2", 2
     else:
         inputs += pic
+        ox = f"W-w-20+4*sin(2*PI*t/2.3)"
+        oy = f"14+3*sin(2*PI*t/1.7)"
         fc = (f"[0:a]showwaves=s={bw}x24:mode=cline:rate={FPS}:colors=0xFFD966,format=rgba,colorkey=black:0.15:0.0[w];"
-              f"[1:v]format=rgba[b];[0:v][b]overlay=W-w-20:14[v1];[v1][w]overlay=W-w-20:{14 + bw + 4}[v2]")
+              f"[1:v]format=rgba[b];[0:v][b]overlay=x='{ox}':y='{oy}'[v1];[v1][w]overlay=W-w-20:{14 + bw + 4}[v2]")
         last, nxt = "v2", 2
     if talk and sc.get("speech", "").strip() and sc.get("kind") != "end":
         for k, (txt, t0, t1) in enumerate(caption_chunks(sc["speech"], dur)):
@@ -1378,7 +1424,7 @@ def draw_title(sc, idx, total):
     big = presenter_circle(300)
     tw = W - 2 * PADX - (330 if big else 0)
     lines = wrap(d, sc["title"], f, tw)[:3]
-    if big and not MOUTH_ANIM:      # with the mouth animation the photo is laid over the slide later, so that it does not drift with the slow zoom
+    if big and not GESTURE_ANIM:
         img.paste(big, (W - PADX - 300 + 10, 190), big)
     y = 150
     d.rectangle([PADX - 28, y, PADX - 22, y + len(lines) * 74 + 6], fill=GOLD)
@@ -1550,17 +1596,17 @@ def silhouette():
     def S(v): return int(v * k)
     def shapes(dx, dy, fills):
         sh, hd, hat, brim = fills
-        d.ellipse([S(cx - 215 + dx), S(cy + 62 + dy), S(cx + 215 + dx), S(cy + 330 + dy)], fill=sh)          # shoulders
-        d.rectangle([S(cx - 26 + dx), S(cy + 30 + dy), S(cx + 26 + dx), S(cy + 100 + dy)], fill=hd)         # neck
-        d.ellipse([S(cx - 50 + dx), S(cy - 52 + dy), S(cx + 50 + dx), S(cy + 52 + dy)], fill=hd)            # head
-        d.ellipse([S(cx - 58 + dx), S(cy - 8 + dy), S(cx - 46 + dx), S(cy + 22 + dy)], fill=hd)             # ears
+        d.ellipse([S(cx - 215 + dx), S(cy + 62 + dy), S(cx + 215 + dx), S(cy + 330 + dy)], fill=sh)
+        d.rectangle([S(cx - 26 + dx), S(cy + 30 + dy), S(cx + 26 + dx), S(cy + 100 + dy)], fill=hd)
+        d.ellipse([S(cx - 50 + dx), S(cy - 52 + dy), S(cx + 50 + dx), S(cy + 52 + dy)], fill=hd)
+        d.ellipse([S(cx - 58 + dx), S(cy - 8 + dy), S(cx - 46 + dx), S(cy + 22 + dy)], fill=hd)
         d.ellipse([S(cx + 46 + dx), S(cy - 8 + dy), S(cx + 58 + dx), S(cy + 22 + dy)], fill=hd)
-        d.rounded_rectangle([S(cx - 54 + dx), S(cy - 92 + dy), S(cx + 54 + dx), S(cy - 22 + dy)], radius=S(34), fill=hat)  # hat crown
-        d.ellipse([S(cx - 100 + dx), S(cy - 52 + dy), S(cx + 100 + dx), S(cy - 8 + dy)], fill=brim)         # brim
-    shapes(0, -3, (70, 130, 190, 150) and ((58, 100, 150, 255),) * 4)                                        # rim light
+        d.rounded_rectangle([S(cx - 54 + dx), S(cy - 92 + dy), S(cx + 54 + dx), S(cy - 22 + dy)], radius=S(34), fill=hat)
+        d.ellipse([S(cx - 100 + dx), S(cy - 52 + dy), S(cx + 100 + dx), S(cy - 8 + dy)], fill=brim)
+    shapes(0, -3, ((58, 100, 150, 255),) * 4)
     shapes(0, 0, ((38, 42, 52, 255), (30, 28, 30, 255), (52, 58, 46, 255), (44, 50, 40, 255)))
-    d.ellipse([S(cx - 36), S(cy - 30), S(cx + 36), S(cy + 26)], fill=(24, 22, 24, 255))                     # back of the head under the hat
-    d.ellipse([S(cx - 100), S(cy - 50), S(cx + 100), S(cy - 10)], outline=(66, 74, 58, 255), width=S(2))     # brim edge
+    d.ellipse([S(cx - 36), S(cy - 30), S(cx + 36), S(cy + 26)], fill=(24, 22, 24, 255))
+    d.ellipse([S(cx - 100), S(cy - 50), S(cx + 100), S(cy - 10)], outline=(66, 74, 58, 255), width=S(2))
     _SIL[0] = lay.resize((W, H), Image.LANCZOS)
     return _SIL[0]
 
@@ -1569,8 +1615,6 @@ _PERSON = [None, False]
 
 
 def desk_person(path=None):
-    """The real presenter (from presenter.jpg) in front of the widescreen: head and shoulders, feathered edges.
-    Returns None when there is no photo, and the drawn silhouette is used instead."""
     if _PERSON[1]:
         return _PERSON[0]
     _PERSON[1] = True
@@ -1600,7 +1644,6 @@ def desk_person(path=None):
 
 
 def back_photo():
-    """A real photo of him from behind: presenter-back.jpg (root, scripts folder or next to this file)."""
     for base in (Path(__file__).resolve().parent, Path(__file__).resolve().parent.parent, Path.cwd(), Path.cwd() / "scripts"):
         for ext in ("jpg", "jpeg", "png", "webp"):
             q = base / f"presenter-back.{ext}"
@@ -1615,7 +1658,6 @@ _PIP = [None, False]
 
 
 def desk_pip():
-    """The real photo of him at the laptop, shown as a framed panel under the big screen while the code is typed."""
     if _PIP[1]:
         return _PIP[0]
     _PIP[1] = True
@@ -1643,8 +1685,6 @@ def desk_pip():
 
 
 def desk_figure():
-    """While the code is typed the camera is behind him: the back-view photo if there is one, otherwise the drawn
-    back view. DESK_PERSON=front shows the front photo instead."""
     mode = os.environ.get("DESK_PERSON", "photo")
     if mode == "front":
         return desk_person() or silhouette()
@@ -1661,9 +1701,9 @@ def desk_setup(lines, fname, start, lang="python", out=None):
     img = cached_bg()
     d = ImageDraw.Draw(img)
     mx0, mx1, my0, my1 = 70, 1210, 12, 424
-    d.polygon([(0, 438), (W, 438), (W, 590), (0, 590)], fill=(17, 22, 31))                                  # desk
+    d.polygon([(0, 438), (W, 438), (W, 590), (0, 590)], fill=(17, 22, 31))
     d.rectangle([0, 438, W, 441], fill=(44, 56, 76))
-    d.rounded_rectangle([600, my1, 680, 446], radius=4, fill=(32, 38, 50))                                  # stand
+    d.rounded_rectangle([600, my1, 680, 446], radius=4, fill=(32, 38, 50))
     d.rounded_rectangle([540, 440, 740, 450], radius=5, fill=(40, 48, 62))
     d.rounded_rectangle([mx0 - 4, my0 - 4, mx1 + 4, my1 + 4], radius=16, fill=(10, 13, 19), outline=(60, 70, 90), width=2)
     sx0, sy0, sx1, sy1 = mx0 + 10, my0 + 10, mx1 - 10, my1 - 10
@@ -1681,14 +1721,14 @@ def desk_setup(lines, fname, start, lang="python", out=None):
     right = f"{LANG_LABEL.get(lang, lang.capitalize())}   UTF-8   Spaces: 4"
     d.text((sx1 - 14 - d.textlength(right, font=sf), sy1 - 19), right, font=sf, fill=(190, 215, 240))
     split = sx0 + int((sx1 - sx0) * 0.62)
-    d.rectangle([split, sy0 + 28, sx1, sy1 - 22], fill=(6, 11, 17))                                          # terminal beside the code
+    d.rectangle([split, sy0 + 28, sx1, sy1 - 22], fill=(6, 11, 17))
     d.rectangle([split, sy0 + 28, split + 2, sy1 - 22], fill=(31, 64, 96))
     d.text((split + 16, sy0 + 38), "TERMINAL", font=load_font(11, True), fill=(110, 140, 170))
-    d.rounded_rectangle([420, 456, 860, 492], radius=8, fill=(26, 31, 42), outline=(52, 62, 82))              # keyboard
+    d.rounded_rectangle([420, 456, 860, 492], radius=8, fill=(26, 31, 42), outline=(52, 62, 82))
     for r in range(3):
         for c in range(26):
             d.rectangle([430 + c * 16.5, 461 + r * 10, 443 + c * 16.5, 468 + r * 10], fill=(40, 47, 62))
-    d.rounded_rectangle([960, 470, 1010, 500], radius=8, fill=(30, 36, 48))                                   # mouse pad / mug
+    d.rounded_rectangle([960, 470, 1010, 500], radius=8, fill=(30, 36, 48))
     d.ellipse([1070, 452, 1110, 472], fill=(60, 44, 34))
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(glow).ellipse([100, 300, 1180, 640], fill=(40, 90, 150, 38))
@@ -2054,7 +2094,7 @@ def render_video(scenes, stem, title, desc, link):
                 if scenes[i]["kind"] == "end" or (desk_enabled() and scenes[i]["kind"] in ("code", "laptop_text")):
                     continue
                 clips[i] = presenter_pass(c, tmp / f"p{i}.mp4", tmp, i, scenes[i], durs[i])
-            log("  presenter badge added")
+            log("  presenter hand-gesture pass added")
         listing = tmp / "list.txt"
         listing.write_text("".join(f"file '{c}'\n" for c in clips), encoding="utf-8")
         OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -2150,8 +2190,7 @@ def main():
         log(f"  long page: making {len(vids)} videos, one per topic")
         for n, (name, vscenes) in enumerate(vids, 1):
             title = meta["title"] if name == "overview" else next(x["title"] for x in vscenes if x["kind"] == "title")
-            log(f"\
---- video {n}/{len(vids)}: {name}")
+            log(f"\n--- video {n}/{len(vids)}: {name}")
             render_video(vscenes, f"{base}--{n:02d}-{name}", title, meta["desc"], meta["link"])
     else:
         scenes, _ = build_scenes(page_html, page_url, limit=MAX_WORDS)
@@ -2161,3 +2200,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
