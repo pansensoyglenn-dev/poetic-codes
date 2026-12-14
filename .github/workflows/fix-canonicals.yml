@@ -1,34 +1,23 @@
-name: Fix canonicals
+# Example workflow to run a Python script on push
+name: Fix Canonical Tags
+
 on:
-  workflow_dispatch:
-    inputs:
-      write:
-        description: "true = save changes, false = dry run"
-        default: "false"
-      site:
-        default: "https://poetic-codes.vercel.app"
-permissions:
-  contents: write
+  push:
+    branches: [main]
+
 jobs:
-  run:
+  audit-canonicals:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Fix canonicals
+
+      - name: Install dependencies and run script
         run: |
-          FLAG=""
-          if [ "${{ inputs.write }}" = "true" ]; then FLAG="--write"; fi
-          python scripts/fix_canonicals.py --site "${{ inputs.site }}" --noindex articles/after-the-rain.html $FLAG | tee out.txt
-          { echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Commit
-        if: inputs.write == 'true'
-        run: |
-          rm -f out.txt
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
-          git add -A
-          git diff --cached --quiet || git commit -m "Fix canonicals to own address"
-          for i in 1 2 3; do git pull --rebase && git push && break; sleep 3; done
+          pip install beautifulsoup4
+          python fix_canonicals.py
