@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-15-tutorial-v20-onevideo"
+SCRIPT_VERSION = "2026-12-15-tutorial-v21-safeclips"
 import asyncio
 import html as htmllib
 import json
@@ -1390,7 +1390,29 @@ INTRO_PH = int(os.environ.get("INTRO_PH", "520"))
 INTRO_PY = int(os.environ.get("INTRO_PY", "58"))
 
 
-def intro_video_path():
+_CLIP_OK: dict = {}
+
+
+def clip_ok(path, what):
+    """A clip that cannot be read (cut off during upload, wrong format) is skipped with a warning, instead of stopping a long run."""
+    if path is None:
+        return None
+    key = str(path)
+    if key not in _CLIP_OK:
+        good = False
+        try:
+            p = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_type:format=duration",
+                                "-of", "csv=p=0", key], capture_output=True, text=True, timeout=60)
+            good = p.returncode == 0 and "video" in p.stdout
+        except Exception:
+            good = False
+        if not good:
+            log(f"  WARNING: {what} {Path(path).name} cannot be read (the file is probably incomplete: upload it again). It is skipped.")
+        _CLIP_OK[key] = good
+    return path if _CLIP_OK[key] else None
+
+
+def _intro_video_path_raw():
     p = os.environ.get("INTRO_VIDEO", "").strip()
     if p and Path(p).is_file():
         return Path(p)
@@ -1400,6 +1422,10 @@ def intro_video_path():
             if q.is_file():
                 return q
     return None
+
+
+def intro_video_path():
+    return clip_ok(_intro_video_path_raw(), "the introduction clip")
 
 
 def intro_crop(path, tmp):
@@ -1464,7 +1490,7 @@ TYPE_Y = int(os.environ.get("TYPE_Y", "434"))
 TYPE_TAIL = float(os.environ.get("TYPE_TAIL", "3"))
 
 
-def typing_video_path():
+def _typing_video_path_raw():
     p = os.environ.get("TYPING_VIDEO", "").strip()
     if p and Path(p).is_file():
         return Path(p)
@@ -1474,6 +1500,10 @@ def typing_video_path():
             if q.is_file():
                 return q
     return None
+
+
+def typing_video_path():
+    return clip_ok(_typing_video_path_raw(), "the typing clip")
 
 
 def typing_frame_layer():
