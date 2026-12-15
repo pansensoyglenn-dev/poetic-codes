@@ -1,7 +1,7 @@
 {
-  "jobId": "1797283496191",
+  "jobId": "1797314399869",
   "status": "failed",
   "attempts": 1,
-  "error": "Video is 35 MB, too big to store in the repo (limit 24 MB for Cloudflare Pages).",
+  "error": "Video is 36 MB, too big to store in the repo (limit 24 MB for Cloudflare Pages).",
   "title": "Python Dictionaries"
 }
