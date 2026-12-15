@@ -26,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-15-narration-match-v3f-presenter-clip"
+GENERATOR_VERSION = "2026-12-15-narration-match-v3g-clip-names"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 # ---- narration-match settings (all optional; defaults are safe) -------------------------------
@@ -251,18 +251,49 @@ YT_HANDLE = os.environ.get("YT_HANDLE", "@PoeticBytes").strip()
 MOUTH_ANIM = os.environ.get("MOUTH_ANIM", "0") != "0"        # 1 = the photo's mouth follows the voice (only used when there is no video clip)
 
 
+def find_clip(prefixes):
+    """Find a clip by name, ignoring capitals and tolerating names such as presenter-typing.mp4.MP4."""
+    here = Path(__file__).resolve().parent
+    for base in (here, here.parent, Path.cwd(), Path.cwd() / "scripts"):
+        try:
+            files = sorted(base.iterdir())
+        except OSError:
+            continue
+        for f in files:
+            low = f.name.lower()
+            if f.is_file() and any(low.startswith(p) for p in prefixes) and any(x in low for x in (".mp4", ".mov", ".webm", ".m4v")):
+                return f
+    return None
+
+
+_CLIP_OK: dict = {}
+
+
+def _clip_readable(p):
+    key = str(p)
+    if key not in _CLIP_OK:
+        try:
+            r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_type",
+                                "-of", "csv=p=0", key], capture_output=True, text=True, timeout=60)
+            _CLIP_OK[key] = r.returncode == 0 and "video" in r.stdout
+        except Exception:
+            _CLIP_OK[key] = False
+        if not _CLIP_OK[key]:
+            print(f"WARNING: the presenter clip {Path(key).name} cannot be read (probably an incomplete upload); it is skipped.", flush=True)
+    return _CLIP_OK[key]
+
+
 def presenter_clip_path():
+    q = _presenter_clip_raw()
+    return q if q is not None and _clip_readable(q) else None
+
+
+def _presenter_clip_raw():
     """presenter-intro.mp4 (or intro.mp4): a short clip of him that plays whenever he is on screen."""
     p = os.environ.get("INTRO_VIDEO", "").strip()
     if p and Path(p).is_file():
         return Path(p)
-    here = Path(__file__).resolve().parent
-    for base in (here, here.parent, Path.cwd(), Path.cwd() / "scripts"):
-        for name in ("presenter-intro.mp4", "intro.mp4", "presenter-intro.mov", "presenter-intro.webm"):
-            q = base / name
-            if q.is_file():
-                return q
-    return None
+    return find_clip(("presenter-intro", "intro.", "intro-"))
 
 
 def presenter_ready() -> bool:
