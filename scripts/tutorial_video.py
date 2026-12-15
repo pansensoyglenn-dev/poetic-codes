@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-15-tutorial-v17-introvideo"
+SCRIPT_VERSION = "2026-12-15-tutorial-v18-typingvideo"
 import asyncio
 import html as htmllib
 import json
@@ -43,7 +43,7 @@ SHOW_OUTPUT = os.environ.get("SHOW_OUTPUT", "1") != "0"
 OUT_LINES = int(os.environ.get("OUT_LINES", "7"))
 RUN_TIMEOUT = float(os.environ.get("RUN_TIMEOUT", "8"))
 MIN_CODE_BLOCKS = int(os.environ.get("MIN_CODE_BLOCKS", "0"))
-GREETING_STYLE = os.environ.get("GREETING_STYLE", "delve")
+GREETING_STYLE = os.environ.get("GREETING_STYLE", "delve")   # "delve" (new) or "classic" (old "Hi, my name is Glenn")
 INTRO_WORDS = int(os.environ.get("INTRO_WORDS", "110"))
 WEB_W, WEB_H = int(os.environ.get("WEB_W", "1000")), int(os.environ.get("WEB_H", "620"))
 UA = "tutorial-video-bot/1.0 (+https://poetic-bytes.vercel.app)"
@@ -1042,19 +1042,21 @@ def chrome(img, d, idx, total, label=""):
     d.rectangle([0, H - 8, int(W * (idx + 1) / total), H], fill=BLUE_LT)
 
 
-PRESENTER_CROP = os.environ.get("PRESENTER_CROP", "0.595,0.32,0.62")
+# ---------------------------------------------------------------- presenter (your photo on screen) --
+PRESENTER_CROP = os.environ.get("PRESENTER_CROP", "0.595,0.32,0.62")   # face centre x, y and size, as fractions of the photo
 PRESENTER_BADGE = int(os.environ.get("PRESENTER_BADGE", "104"))
 _PRES_CACHE = {}
-MOUTH_ANIM = os.environ.get("MOUTH_ANIM", "0") != "0"
+MOUTH_ANIM = os.environ.get("MOUTH_ANIM", "0") != "0"      # open and close the jaw in time with the voice
 PERSON_H = int(os.environ.get("PERSON_H", "200"))
 PERSON_X = int(os.environ.get("PERSON_X", "390"))
 PERSON_Y = int(os.environ.get("PERSON_Y", "436"))
-MOUTH_XY = tuple(int(v) for v in os.environ.get("MOUTH_XY", "797,254").split(","))
+MOUTH_XY = tuple(int(v) for v in os.environ.get("MOUTH_XY", "797,254").split(","))   # mouth line in the ORIGINAL photo (x,y pixels)
 MOUTH_LEVELS = 6
-LAYOUT = os.environ.get("LAYOUT", "desk")
+LAYOUT = os.environ.get("LAYOUT", "desk")   # "desk" = presenter seen from behind at a widescreen; "laptop" = the old laptop scene
 TALK_BADGE = int(os.environ.get("TALK_BADGE", "150"))
 
 
+# --------------------------------------------------------------- mouth animation (follows the real audio) --
 def audio_envelopes(mp3_path, fps=FPS):
     """Return per-frame normalized volume (0.0..1.0) from an audio file via ffmpeg PCM."""
     import math, struct
@@ -1070,8 +1072,8 @@ def audio_envelopes(mp3_path, fps=FPS):
             raw.append(0.0)
         else:
             rms = math.sqrt(sum(v * v for v in chunk) / len(chunk)) / 32768.0
-            raw.append(min(1.0, rms * 6.0))
-    smooth = []
+            raw.append(min(1.0, rms * 6.0))       # boost speech amplitude into 0..1
+    smooth = []                                   # smooth a little so the mouth does not jitter every frame
     for i in range(len(raw)):
         win = raw[max(0, i - 1):min(len(raw), i + 2)]
         smooth.append(sum(win) / len(win))
@@ -1215,6 +1217,7 @@ def caption_png(text, path, width=1120, size=27):
 
 
 
+# ------------------------------------------------ teacher panel: full-length photo beside the text, pointing at the words --
 FULL_W = int(os.environ.get("FULL_W", "281"))
 FULL_H = int(os.environ.get("FULL_H", "500"))
 FULL_Y = int(os.environ.get("FULL_Y", "92"))
@@ -1261,12 +1264,12 @@ def pointer_hand(path, h=46):
     im = Image.new("RGBA", (w * k, h * k), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     skin, edge = (240, 190, 150, 255), (150, 100, 70, 255)
-    d.rounded_rectangle([w * k * .36, h * k * .30, w * k * .98, h * k * .78], radius=int(h * k * .2), fill=skin, outline=edge, width=k)
-    d.rounded_rectangle([0, h * k * .34, w * k * .56, h * k * .50], radius=int(h * k * .08), fill=skin, outline=edge, width=k)
+    d.rounded_rectangle([w * k * .36, h * k * .30, w * k * .98, h * k * .78], radius=int(h * k * .2), fill=skin, outline=edge, width=k)   # palm
+    d.rounded_rectangle([0, h * k * .34, w * k * .56, h * k * .50], radius=int(h * k * .08), fill=skin, outline=edge, width=k)              # finger
     for j in range(3):
         y = h * k * (.52 + j * .0)
         d.line([(w * k * .50, h * k * (.56 + j * .07)), (w * k * .62, h * k * (.56 + j * .07))], fill=edge, width=k)
-    d.rounded_rectangle([w * k * .78, h * k * .22, w * k * 1.0, h * k * .36], radius=int(h * k * .05), fill=(236, 226, 205, 255))
+    d.rounded_rectangle([w * k * .78, h * k * .22, w * k * 1.0, h * k * .36], radius=int(h * k * .05), fill=(236, 226, 205, 255))              # cuff
     im.resize((w, h), Image.LANCZOS).save(path)
     return w, h
 
@@ -1318,6 +1321,7 @@ def teacher_pass(src, dst, tmp, idx, sc, dur):
     return dst
 
 
+# ------------------------------------------------------------ intro video: a short clip of him that loops during the intro --
 INTRO_PW = int(os.environ.get("INTRO_PW", "386"))
 INTRO_PH = int(os.environ.get("INTRO_PH", "520"))
 INTRO_PY = int(os.environ.get("INTRO_PY", "58"))
@@ -1389,6 +1393,66 @@ def intro_pass(src, dst, tmp, idx, sc, dur):
     return dst
 
 
+# ----------------------------------------- typing video: him turning to the desk, sitting and typing, during the code scenes --
+TYPE_W = int(os.environ.get("TYPE_W", "302"))
+TYPE_H = int(os.environ.get("TYPE_H", "170"))
+TYPE_X = int(os.environ.get("TYPE_X", "60"))
+TYPE_Y = int(os.environ.get("TYPE_Y", "434"))
+TYPE_TAIL = float(os.environ.get("TYPE_TAIL", "3"))
+
+
+def typing_video_path():
+    p = os.environ.get("TYPING_VIDEO", "").strip()
+    if p and Path(p).is_file():
+        return Path(p)
+    for base in (Path(__file__).resolve().parent, Path(__file__).resolve().parent.parent, Path.cwd(), Path.cwd() / "scripts"):
+        for name in ("presenter-typing.mp4", "typing.mp4", "presenter-typing.mov", "presenter-typing.webm"):
+            q = base / name
+            if q.is_file():
+                return q
+    return None
+
+
+def typing_frame_layer():
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(lay).rounded_rectangle([TYPE_X - 5, TYPE_Y - 5, TYPE_X + TYPE_W + 4, TYPE_Y + TYPE_H + 4], radius=10, fill=GOLD + (255,))
+    return lay
+
+
+def typing_parts(path, tmp):
+    """norm.mp4 is the whole clip cropped to the panel; tail.mp4 is its last seconds played forward and back, to repeat."""
+    norm, tail = tmp / "typing_norm.mp4", tmp / "typing_tail.mp4"
+    if norm.exists() and tail.exists():
+        return norm, tail
+    crop = intro_crop(path, tmp)
+    cf = f"crop={crop[0]}:{crop[1]}:{crop[2]}:{crop[3]}," if crop else ""
+    vf = f"{cf}scale={TYPE_W}:{TYPE_H}:force_original_aspect_ratio=increase,crop={TYPE_W}:{TYPE_H},fps={FPS},setsar=1"
+    run(["ffmpeg", "-y", "-v", "error", "-i", str(path), "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", str(norm)])
+    total = probe_duration(norm)
+    start = max(0.0, total - TYPE_TAIL)
+    run(["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-i", str(norm), "-filter_complex",
+         "[0:v]split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1:a=0[v]", "-map", "[v]", "-an",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", str(tail)])
+    return norm, tail
+
+
+def typing_pass(src, dst, tmp, idx, dur, first):
+    """Code scenes: the clip of him sits under the big screen. In the first code scene it plays once from the start (he turns,
+    sits down and starts typing); after that, and in every other code scene, the typing part repeats."""
+    norm, tail = typing_parts(typing_video_path(), tmp)
+    if first:
+        inputs = ["-i", str(src), "-i", str(norm), "-stream_loop", "-1", "-i", str(tail)]
+        fc = "[1:v][2:v]concat=n=2:v=1:a=0[m];"
+    else:
+        inputs = ["-i", str(src), "-stream_loop", "-1", "-i", str(tail)]
+        fc = "[1:v]null[m];"
+    fc += f"[0:v][m]overlay={TYPE_X}:{TYPE_Y}:shortest=1,format=yuv420p[v]"
+    run(["ffmpeg", "-y"] + inputs + ["-filter_complex", fc, "-map", "[v]", "-map", "0:a", "-c:v", "libx264",
+         "-preset", "veryfast", "-crf", "25", "-r", str(FPS), "-c:a", "copy", "-t", f"{dur:.3f}", "-movflags", "+faststart", str(dst)])
+    Path(src).unlink(missing_ok=True)
+    return dst
+
+
 def presenter_pass(src, dst, tmp, idx, sc=None, dur=0.0):
     """Presenter badge top-right with a live voice meter, plus captions below on the slides where he is speaking."""
     if sc is not None and sc.get("kind") == "title" and intro_video_path():
@@ -1449,7 +1513,7 @@ def draw_title(sc, idx, total):
     big = presenter_circle(300)
     tw = W - 2 * PADX - (330 if big else 0) - (INTRO_PW - 280 if iv else 0)
     lines = wrap(d, sc["title"], f, tw)[:4 if iv else 3]
-    if big and not MOUTH_ANIM and not intro_video_path():
+    if big and not MOUTH_ANIM and not intro_video_path():      # with the mouth animation the photo is laid over the slide later, so that it does not drift with the slow zoom
         img.paste(big, (W - PADX - 300 + 10, 190), big)
     y = 150
     d.rectangle([PADX - 28, y, PADX - 22, y + len(lines) * (62 if iv else 74) + 6], fill=GOLD)
@@ -1602,6 +1666,7 @@ def laptop_setup(lines, fname, start, lang="python", out=None):
             "toks": lex_lines(lines, lang), "lines": lines, "start": start, "out": out, "fname": fname}
 
 
+# ------------------------------------------------------------------ desk scene (presenter from behind) --
 def desk_enabled():
     return LAYOUT == "desk"
 
@@ -1620,17 +1685,17 @@ def silhouette():
     def S(v): return int(v * k)
     def shapes(dx, dy, fills):
         sh, hd, hat, brim = fills
-        d.ellipse([S(cx - 215 + dx), S(cy + 62 + dy), S(cx + 215 + dx), S(cy + 330 + dy)], fill=sh)
-        d.rectangle([S(cx - 26 + dx), S(cy + 30 + dy), S(cx + 26 + dx), S(cy + 100 + dy)], fill=hd)
-        d.ellipse([S(cx - 50 + dx), S(cy - 52 + dy), S(cx + 50 + dx), S(cy + 52 + dy)], fill=hd)
-        d.ellipse([S(cx - 58 + dx), S(cy - 8 + dy), S(cx - 46 + dx), S(cy + 22 + dy)], fill=hd)
+        d.ellipse([S(cx - 215 + dx), S(cy + 62 + dy), S(cx + 215 + dx), S(cy + 330 + dy)], fill=sh)          # shoulders
+        d.rectangle([S(cx - 26 + dx), S(cy + 30 + dy), S(cx + 26 + dx), S(cy + 100 + dy)], fill=hd)         # neck
+        d.ellipse([S(cx - 50 + dx), S(cy - 52 + dy), S(cx + 50 + dx), S(cy + 52 + dy)], fill=hd)            # head
+        d.ellipse([S(cx - 58 + dx), S(cy - 8 + dy), S(cx - 46 + dx), S(cy + 22 + dy)], fill=hd)             # ears
         d.ellipse([S(cx + 46 + dx), S(cy - 8 + dy), S(cx + 58 + dx), S(cy + 22 + dy)], fill=hd)
-        d.rounded_rectangle([S(cx - 54 + dx), S(cy - 92 + dy), S(cx + 54 + dx), S(cy - 22 + dy)], radius=S(34), fill=hat)
-        d.ellipse([S(cx - 100 + dx), S(cy - 52 + dy), S(cx + 100 + dx), S(cy - 8 + dy)], fill=brim)
-    shapes(0, -3, (70, 130, 190, 150) and ((58, 100, 150, 255),) * 4)
+        d.rounded_rectangle([S(cx - 54 + dx), S(cy - 92 + dy), S(cx + 54 + dx), S(cy - 22 + dy)], radius=S(34), fill=hat)  # hat crown
+        d.ellipse([S(cx - 100 + dx), S(cy - 52 + dy), S(cx + 100 + dx), S(cy - 8 + dy)], fill=brim)         # brim
+    shapes(0, -3, (70, 130, 190, 150) and ((58, 100, 150, 255),) * 4)                                        # rim light
     shapes(0, 0, ((38, 42, 52, 255), (30, 28, 30, 255), (52, 58, 46, 255), (44, 50, 40, 255)))
-    d.ellipse([S(cx - 36), S(cy - 30), S(cx + 36), S(cy + 26)], fill=(24, 22, 24, 255))
-    d.ellipse([S(cx - 100), S(cy - 50), S(cx + 100), S(cy - 10)], outline=(66, 74, 58, 255), width=S(2))
+    d.ellipse([S(cx - 36), S(cy - 30), S(cx + 36), S(cy + 26)], fill=(24, 22, 24, 255))                     # back of the head under the hat
+    d.ellipse([S(cx - 100), S(cy - 50), S(cx + 100), S(cy - 10)], outline=(66, 74, 58, 255), width=S(2))     # brim edge
     _SIL[0] = lay.resize((W, H), Image.LANCZOS)
     return _SIL[0]
 
@@ -1715,6 +1780,8 @@ def desk_pip():
 def desk_figure():
     """While the code is typed the camera is behind him: the back-view photo if there is one, otherwise the drawn
     back view. DESK_PERSON=front shows the front photo instead."""
+    if typing_video_path():
+        return typing_frame_layer()
     mode = os.environ.get("DESK_PERSON", "photo")
     if mode == "front":
         return desk_person() or silhouette()
@@ -1731,9 +1798,9 @@ def desk_setup(lines, fname, start, lang="python", out=None):
     img = cached_bg()
     d = ImageDraw.Draw(img)
     mx0, mx1, my0, my1 = 70, 1210, 12, 424
-    d.polygon([(0, 438), (W, 438), (W, 590), (0, 590)], fill=(17, 22, 31))
+    d.polygon([(0, 438), (W, 438), (W, 590), (0, 590)], fill=(17, 22, 31))                                  # desk
     d.rectangle([0, 438, W, 441], fill=(44, 56, 76))
-    d.rounded_rectangle([600, my1, 680, 446], radius=4, fill=(32, 38, 50))
+    d.rounded_rectangle([600, my1, 680, 446], radius=4, fill=(32, 38, 50))                                  # stand
     d.rounded_rectangle([540, 440, 740, 450], radius=5, fill=(40, 48, 62))
     d.rounded_rectangle([mx0 - 4, my0 - 4, mx1 + 4, my1 + 4], radius=16, fill=(10, 13, 19), outline=(60, 70, 90), width=2)
     sx0, sy0, sx1, sy1 = mx0 + 10, my0 + 10, mx1 - 10, my1 - 10
@@ -1751,14 +1818,14 @@ def desk_setup(lines, fname, start, lang="python", out=None):
     right = f"{LANG_LABEL.get(lang, lang.capitalize())}   UTF-8   Spaces: 4"
     d.text((sx1 - 14 - d.textlength(right, font=sf), sy1 - 19), right, font=sf, fill=(190, 215, 240))
     split = sx0 + int((sx1 - sx0) * 0.62)
-    d.rectangle([split, sy0 + 28, sx1, sy1 - 22], fill=(6, 11, 17))
+    d.rectangle([split, sy0 + 28, sx1, sy1 - 22], fill=(6, 11, 17))                                          # terminal beside the code
     d.rectangle([split, sy0 + 28, split + 2, sy1 - 22], fill=(31, 64, 96))
     d.text((split + 16, sy0 + 38), "TERMINAL", font=load_font(11, True), fill=(110, 140, 170))
-    d.rounded_rectangle([420, 456, 860, 492], radius=8, fill=(26, 31, 42), outline=(52, 62, 82))
+    d.rounded_rectangle([420, 456, 860, 492], radius=8, fill=(26, 31, 42), outline=(52, 62, 82))              # keyboard
     for r in range(3):
         for c in range(26):
             d.rectangle([430 + c * 16.5, 461 + r * 10, 443 + c * 16.5, 468 + r * 10], fill=(40, 47, 62))
-    d.rounded_rectangle([960, 470, 1010, 500], radius=8, fill=(30, 36, 48))
+    d.rounded_rectangle([960, 470, 1010, 500], radius=8, fill=(30, 36, 48))                                   # mouse pad / mug
     d.ellipse([1070, 452, 1110, 472], fill=(60, 44, 34))
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(glow).ellipse([100, 300, 1180, 640], fill=(40, 90, 150, 38))
@@ -2119,6 +2186,13 @@ def render_video(scenes, stem, title, desc, link):
                 if (i + 1) % 20 == 0 or i + 1 == len(clips):
                     log(f"  cinematic pass {i + 1}/{len(clips)}")
             clips = graded
+        if typing_video_path() and desk_enabled():
+            first_code = True
+            for i, c in enumerate(clips):
+                if scenes[i]["kind"] in ("code", "laptop_text"):
+                    clips[i] = typing_pass(c, tmp / f"ty{i}.mp4", tmp, i, durs[i], first_code)
+                    first_code = False
+            log("  typing video added")
         if presenter_circle(PRESENTER_BADGE) is not None or intro_video_path():
             for i, c in enumerate(clips):
                 if scenes[i]["kind"] == "end" or (desk_enabled() and scenes[i]["kind"] in ("code", "laptop_text")):
