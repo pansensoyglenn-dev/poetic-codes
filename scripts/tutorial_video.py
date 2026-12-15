@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-15-tutorial-v19-midoutro"
+SCRIPT_VERSION = "2026-12-15-tutorial-v20-onevideo"
 import asyncio
 import html as htmllib
 import json
@@ -1408,8 +1408,8 @@ def intro_crop(path, tmp):
         fr = tmp / "intro_first.png"
         run(["ffmpeg", "-y", "-v", "error", "-ss", "0.5", "-i", str(path), "-frames:v", "1", str(fr)])
         im = Image.open(fr).convert("L")
-        cols = [x for x in range(im.width) if max(im.crop((x, 0, x + 1, im.height)).getdata()) > 28]
-        rows = [y for y in range(im.height) if max(im.crop((0, y, im.width, y + 1)).getdata()) > 28]
+        cols = [x for x in range(im.width) if im.crop((x, 0, x + 1, im.height)).getextrema()[1] > 28]
+        rows = [y for y in range(im.height) if im.crop((0, y, im.width, y + 1)).getextrema()[1] > 28]
         if cols and rows:
             x0, x1, y0, y1 = cols[0], cols[-1] + 1, rows[0], rows[-1] + 1
             return (x1 - x0) // 2 * 2, (y1 - y0) // 2 * 2, x0, y0
@@ -2328,6 +2328,8 @@ def split_videos(scenes, meta):
             overview += items
         else:
             vids[-1]["scenes"] += items
+    if len(vids) <= 1:      # one topic only: keep the whole lesson as ONE video (intro, overview, lesson, halfway, outro)
+        return [(slugify(meta["title"])[:30], scenes)]
     out = []
     if sum(len(x.get("speech", "").split()) for x in overview) >= 40:
         out.append(("overview", [title_sc] + overview + [end_sc]))
