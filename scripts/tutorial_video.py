@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-15-tutorial-v22-talkingthrough"
+SCRIPT_VERSION = "2026-12-15-tutorial-v26-explained"
 import asyncio
 import html as htmllib
 import json
@@ -44,6 +44,10 @@ MID_MIN = int(os.environ.get("MID_MIN_SCENES", "14"))
 OUT_DIR = Path(os.environ.get("OUT_DIR", "out"))
 TTS_FAKE = os.environ.get("TTS_FAKE") == "1"
 SHOW_OUTPUT = os.environ.get("SHOW_OUTPUT", "1") != "0"
+NARRATE_CODE = os.environ.get("NARRATE_CODE", "1") != "0"     # explain each example while it is typed, then run it
+RUN_STEPWISE = os.environ.get("RUN_STEPWISE", "1") != "0"     # run the code one example at a time while it is typed
+RUN_PAUSE = float(os.environ.get("RUN_PAUSE", "1.8"))
+RUN_MAX_STAGES = int(os.environ.get("RUN_MAX_STAGES", "6"))
 OUT_LINES = int(os.environ.get("OUT_LINES", "7"))
 RUN_TIMEOUT = float(os.environ.get("RUN_TIMEOUT", "8"))
 MIN_CODE_BLOCKS = int(os.environ.get("MIN_CODE_BLOCKS", "0"))
@@ -222,6 +226,35 @@ class Builder:
         fname = file_name(name, lang)
         self.spoken = self.heading
         out = run_snippet(code) if (SHOW_OUTPUT and lang == "python") else []
+        if NARRATE_CODE and lang == "python":
+            all_lines = code.split("\n")
+            chunks = chunk_code(all_lines)
+            ws, prev_out, first = 0, [], True
+            for ci, (a, b) in enumerate(chunks):
+                end = b
+                while end > a and not all_lines[end - 1].strip():
+                    end -= 1
+                if end - ws > PAGE_LINES:
+                    ws = a
+                lines = all_lines[ws:end]
+                pre = sum(len(x) + 1 for x in all_lines[ws:a])
+                cum = run_snippet("\n".join(all_lines[:end])) if (SHOW_OUTPUT and out) else []
+                new_out = cum[len(prev_out):] if cum[:len(prev_out)] == prev_out else cum
+                prev_out = cum
+                say = narrate_chunk(all_lines[a:end], new_out)
+                if first:
+                    lead = LOOK_LEADS[len(self.scenes) % len(LOOK_LEADS)].format(speak_clean(label)) if label else (write_lead(name, len(self.scenes)) if name else "Let's write this code.")
+                    say = lead + " " + say
+                else:
+                    say = say or NEXT_LEADS[len(self.scenes) % len(NEXT_LEADS)]
+                cap = (comment_intro(all_lines[a]) if all_lines[a].lstrip().startswith("#") else "") or say
+                self.add(kind="code", heading=self.heading, name=name, fname=fname, lang=lang, lines=lines, start=ws + 1,
+                         full=all_lines, pre=pre, cap=cap, part=(ci + 1, len(chunks)), speech=say,
+                         chapter=(name if first and not label else ""), out=cum)
+                first = False
+            lines, start = all_lines[ws:], ws + 1
+            self.cur = {"heading": self.heading, "lines": lines, "start": start, "fname": fname, "lang": lang, "out": out}
+            return
         for k, (lines, start) in enumerate(pages):
             if k == 0:
                 if label:
@@ -233,7 +266,7 @@ class Builder:
             last_page = k == len(pages) - 1
             if out and last_page:
                 speech += " Run it, and the terminal shows the output."
-            self.add(kind="code", heading=self.heading, name=name, fname=fname, lang=lang, lines=lines, start=start,
+            self.add(kind="code", heading=self.heading, name=name, fname=fname, lang=lang, lines=lines, start=start, full=code.split("\n"),
                      part=(k + 1, len(pages)), speech=speech, chapter=(name if k == 0 and not label else ""),
                      out=(out if last_page else []))
         lines, start = pages[-1]
@@ -428,6 +461,239 @@ def run_snippet(code):
     if not any(x.strip() for x in out):
         out = []
     _RUN_CACHE[code] = out
+    return out
+
+
+# ------------------------------------------------ explaining the code, one example at a time ----------------------------------
+import ast as _ast
+
+NUM_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
+
+
+def _say_names(names, limit=4):
+    names = [speak_clean(str(n)) for n in names if str(n)]
+    if not names:
+        return ""
+    more = len(names) > limit
+    names = names[:limit]
+    if len(names) == 1:
+        s = names[0]
+    else:
+        s = ", ".join(names[:-1]) + (", " if more else " and ") + names[-1]
+    return s + (" and more" if more else "")
+
+
+def _plural(n, one, many=None):
+    return f"{NUM_WORDS.get(n, n)} {one if n == 1 else (many or one + 's')}"
+
+
+def _short(node):
+    try:
+        return speak_clean(_ast.unparse(node))[:40]
+    except Exception:
+        return "a value"
+
+
+def describe_expr(n):
+    """A short spoken description of an expression."""
+    A = _ast
+    if isinstance(n, A.Dict):
+        return "an empty dictionary" if not n.keys else "a dictionary"
+    if isinstance(n, A.List):
+        return "an empty list" if not n.elts else "a list"
+    if isinstance(n, A.Tuple):
+        return "a tuple"
+    if isinstance(n, A.Set):
+        return "a set"
+    if isinstance(n, A.Constant):
+        v = n.value
+        if isinstance(v, str):
+            return f"the text {speak_clean(v)[:30]}"
+        if isinstance(v, bool) or v is None:
+            return str(v)
+        return f"the number {v}"
+    if isinstance(n, A.Name):
+        return f"the value of {speak_clean(n.id)}"
+    if isinstance(n, (A.ListComp, A.DictComp, A.SetComp, A.GeneratorExp)):
+        kind = {"ListComp": "list", "DictComp": "dictionary", "SetComp": "set", "GeneratorExp": "generator"}[type(n).__name__]
+        return f"a {kind} built by a comprehension, which loops and builds it in a single line"
+    if isinstance(n, A.Subscript):
+        return f"the item of {_short(n.value)} at that position or key"
+    if isinstance(n, A.JoinedStr):
+        return "a formatted text, with the values filled in"
+    if isinstance(n, A.BinOp):
+        return "the result of that calculation"
+    if isinstance(n, A.Compare):
+        return "the result of that comparison, true or false"
+    if isinstance(n, A.Call):
+        f = n.func
+        name = f.attr if isinstance(f, A.Attribute) else (f.id if isinstance(f, A.Name) else "")
+        kws = [k.arg for k in n.keywords if k.arg]
+        base = {
+            "dict": "a new dictionary made with the dict function", "zip": "the items of the lists paired up, one from each",
+            "fromkeys": "a dictionary where every key starts with the same value", "list": "a new list", "set": "a set of the unique items",
+            "tuple": "a tuple", "len": "the number of items", "sorted": "the items in sorted order", "range": "a range of numbers",
+            "get": "the value for that key, or a safe default when the key is missing", "keys": "all the keys", "values": "all the values",
+            "items": "every key and value pair", "pop": "the removed value", "update": "the dictionary with the new keys merged in",
+            "copy": "a separate copy", "setdefault": "the value, adding the key only when it is missing",
+            "enumerate": "each item with a counter", "int": "a whole number", "str": "the value as text", "float": "a decimal number",
+            "sum": "the total", "max": "the largest value", "min": "the smallest value", "join": "the items glued into one text",
+            "split": "the text cut into pieces", "format": "the text with the values filled in", "type": "the kind of the value",
+        }.get(name)
+        extra = f", using the keyword arguments {_say_names(kws)}" if kws and name in ("dict",) else ""
+        if base:
+            return base + extra
+        return f"the result of calling {speak_clean(name) or 'a function'}"
+    return "that value"
+
+
+def detail_expr(n):
+    A = _ast
+    if isinstance(n, A.Dict) and n.keys:
+        ks = [k.value for k in n.keys if isinstance(k, A.Constant)]
+        d = f"with {_plural(len(n.keys), 'key and value pair', 'key and value pairs')}"
+        return d + (f", and the keys are {_say_names(ks)}" if ks and len(ks) == len(n.keys) else "")
+    if isinstance(n, (A.List, A.Tuple, A.Set)) and n.elts:
+        return f"with {_plural(len(n.elts), 'item')}"
+    return ""
+
+
+def describe_stmt(st):
+    A = _ast
+    if isinstance(st, A.Assign):
+        tgt = st.targets[0]
+        if isinstance(tgt, A.Name):
+            det = detail_expr(st.value)
+            return f"we store {describe_expr(st.value)} in the variable {speak_clean(tgt.id)}" + (f", {det}" if det else "")
+        if isinstance(tgt, A.Subscript):
+            return f"we set the key of {_short(tgt.value)} to a new value"
+        if isinstance(tgt, A.Tuple):
+            return "we unpack the values into separate variables"
+        return "we store the value"
+    if isinstance(st, A.AugAssign):
+        return f"we update {_short(st.target)} using its current value"
+    if isinstance(st, A.Expr) and isinstance(st.value, A.Call):
+        c = st.value
+        if isinstance(c.func, A.Name) and c.func.id == "print":
+            if not c.args:
+                return "print writes an empty line"
+            a = c.args[0]
+            what = "what is stored in " + _short(a) if isinstance(a, A.Name) else describe_expr(a)
+            return f"print shows {what}"
+        return describe_expr(c)
+    if isinstance(st, A.For):
+        return f"we loop over {_short(st.iter)}, and run the indented lines once for each item"
+    if isinstance(st, A.While):
+        return "we repeat the indented lines while the condition stays true"
+    if isinstance(st, A.If):
+        return "we check a condition, and run the indented lines only when it is true"
+    if isinstance(st, A.FunctionDef):
+        args = [a.arg for a in st.args.args]
+        return f"we define a function called {speak_clean(st.name)}" + (f" that takes {_say_names(args)}" if args else "")
+    if isinstance(st, A.ClassDef):
+        return f"we define a class called {speak_clean(st.name)}"
+    if isinstance(st, (A.Import, A.ImportFrom)):
+        return "we bring in the tools we need"
+    if isinstance(st, A.Delete):
+        return "we delete it, so it is gone"
+    if isinstance(st, A.Return):
+        return "the function gives its result back"
+    if isinstance(st, A.With):
+        return "we open it safely, and it is closed for us afterwards"
+    if isinstance(st, A.Try):
+        return "we try the risky part, and handle the error if there is one"
+    return ""
+
+
+def speak_output(lines):
+    out = []
+    for ln in lines[:2]:
+        t = ln.replace("{}", "an empty dictionary,").replace("[]", "an empty list,").replace("()", "an empty tuple,")
+        t = re.sub(r"<class '(\w+)'>", r"class \1", t)
+        t = re.sub(r"[{}\[\]'\"()]", " ", t).replace(":", " is ").replace("=", " equals ")
+        t = speak_clean(t)
+        t = " ".join(t.split()[:22])
+        if t:
+            out.append(t)
+    return out
+
+
+def comment_intro(first_line):
+    m = re.match(r"\s*#\s*(?:example|step|part)?\s*(\d+)?\s*[:.\-)]?\s*(.*)$", first_line, re.I)
+    if not m:
+        return ""
+    num, rest = m.group(1), speak_clean(m.group(2)).strip(" .:")
+    if not rest:
+        return ""
+    if re.match(r"\s*#\s*(example|step|part)", first_line, re.I) and num:
+        word = re.match(r"\s*#\s*(\w+)", first_line).group(1).lower()
+        return f"{word.capitalize()} {NUM_WORDS.get(int(num), num)}. {rest[0].upper() + rest[1:]}."
+    return rest[0].upper() + rest[1:] + "."
+
+
+def narrate_chunk(chunk_lines, new_out):
+    """What a viewer should hear while these lines are typed and then run."""
+    code = "\n".join(chunk_lines)
+    comment = comment_intro(chunk_lines[0]) if chunk_lines and chunk_lines[0].lstrip().startswith("#") else ""
+    parts = [comment] if comment else []
+    try:
+        tree = _ast.parse(textwrap.dedent(code))
+        sents = [describe_stmt(s) for s in tree.body]
+    except Exception:
+        sents = []
+    sents = [s for s in sents if s]
+    if len(sents) > 4:
+        sents = sents[:3] + ["and the lines that follow work the same way"]
+    for k, s in enumerate(sents):
+        lead = ("First, " if k == 0 else "Then, " if k < len(sents) - 1 else "Finally, ") if len(sents) > 1 else ""
+        s = lead + (s if lead else s[0].upper() + s[1:])
+        parts.append(s.rstrip(".") + ".")
+    sp = speak_output(new_out)
+    if sp:
+        parts.append("Run it, and the terminal shows " + (sp[0] if len(sp) == 1 else sp[0] + ", and then " + sp[1]) + ".")
+    elif new_out == [] and any("print" in c for c in chunk_lines):
+        pass
+    return " ".join(parts)
+
+
+def chunk_code(lines):
+    """Cut the code into the examples a viewer can follow one at a time: [(first_line, end_line_exclusive)]."""
+    n = len(lines)
+    cuts = [0]
+    for k in range(1, n):
+        if lines[k].strip() and not lines[k - 1].strip():
+            nxt = lines[k]
+            if nxt[:1] in " \t" or re.match(r"(else|elif|except|finally)\b", nxt):
+                continue
+            cuts.append(k)
+    cuts.append(n)
+    chunks = [(cuts[i], cuts[i + 1]) for i in range(len(cuts) - 1)]
+    merged = []
+    for a, b in chunks:
+        body = [x for x in lines[a:b] if x.strip()]
+        only_comments = all(x.lstrip().startswith("#") for x in body)
+        if merged and (only_comments is False) and False:
+            pass
+        merged.append([a, b])
+    # a part that is only comments is joined with the next one; a part that cannot stand alone is joined too
+    out, i = [], 0
+    while i < len(merged):
+        a, b = merged[i]
+        while i + 1 < len(merged):
+            body = [x for x in lines[a:b] if x.strip()]
+            only_comments = all(x.lstrip().startswith("#") for x in body)
+            ok = True
+            try:
+                compile("\n".join(lines[:b]), "x", "exec")
+            except SyntaxError:
+                ok = False
+            if only_comments or not ok:
+                i += 1
+                b = merged[i][1]
+            else:
+                break
+        out.append((a, b))
+        i += 1
     return out
 
 
@@ -1411,6 +1677,21 @@ INTRO_PH = int(os.environ.get("INTRO_PH", "520"))
 INTRO_PY = int(os.environ.get("INTRO_PY", "58"))
 
 
+def find_clip(prefixes):
+    """Find a clip by name, ignoring capitals and tolerating names such as presenter-typing.mp4.MP4."""
+    here = Path(__file__).resolve().parent
+    for base in (here, here.parent, Path.cwd(), Path.cwd() / "scripts"):
+        try:
+            files = sorted(base.iterdir())
+        except OSError:
+            continue
+        for f in files:
+            low = f.name.lower()
+            if f.is_file() and any(low.startswith(p) for p in prefixes) and any(x in low for x in (".mp4", ".mov", ".webm", ".m4v")):
+                return f
+    return None
+
+
 _CLIP_OK: dict = {}
 
 
@@ -1437,12 +1718,7 @@ def _intro_video_path_raw():
     p = os.environ.get("INTRO_VIDEO", "").strip()
     if p and Path(p).is_file():
         return Path(p)
-    for base in (Path(__file__).resolve().parent, Path(__file__).resolve().parent.parent, Path.cwd(), Path.cwd() / "scripts"):
-        for name in ("presenter-intro.mp4", "intro.mp4", "presenter-intro.mov", "presenter-intro.webm"):
-            q = base / name
-            if q.is_file():
-                return q
-    return None
+    return find_clip(("presenter-intro", "intro.", "intro-"))
 
 
 def intro_video_path():
@@ -1505,10 +1781,11 @@ def intro_pass(src, dst, tmp, idx, sc, dur):
 
 
 # ----------------------------------------- typing video: him turning to the desk, sitting and typing, during the code scenes --
-TYPE_W = int(os.environ.get("TYPE_W", "284"))
-TYPE_H = int(os.environ.get("TYPE_H", "160"))
-TYPE_X = int(os.environ.get("TYPE_X", "60"))
-TYPE_Y = int(os.environ.get("TYPE_Y", "428"))
+TYPE_W = int(os.environ.get("TYPE_W", "300"))       # the clip is a portrait video: it is shown whole, never cropped
+TYPE_H = int(os.environ.get("TYPE_H", "534"))
+TYPE_X = int(os.environ.get("TYPE_X", "962"))
+TYPE_Y = int(os.environ.get("TYPE_Y", "93"))
+SCENE_SCALE = float(os.environ.get("SCENE_SCALE", "0.73"))   # the code screen is made a little smaller to leave room for him
 TYPE_TAIL = float(os.environ.get("TYPE_TAIL", "3"))
 
 
@@ -1516,12 +1793,7 @@ def _typing_video_path_raw():
     p = os.environ.get("TYPING_VIDEO", "").strip()
     if p and Path(p).is_file():
         return Path(p)
-    for base in (Path(__file__).resolve().parent, Path(__file__).resolve().parent.parent, Path.cwd(), Path.cwd() / "scripts"):
-        for name in ("presenter-typing.mp4", "typing.mp4", "presenter-typing.mov", "presenter-typing.webm"):
-            q = base / name
-            if q.is_file():
-                return q
-    return None
+    return find_clip(("presenter-typing", "typing.", "typing-"))
 
 
 def typing_video_path():
@@ -1530,9 +1802,7 @@ def typing_video_path():
 
 
 def typing_frame_layer():
-    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(lay).rounded_rectangle([TYPE_X - 5, TYPE_Y - 5, TYPE_X + TYPE_W + 4, TYPE_Y + TYPE_H + 4], radius=10, fill=GOLD + (255,))
-    return lay
+    return Image.new("RGBA", (W, H), (0, 0, 0, 0))     # the frame is drawn in typing_pass, around the whole clip
 
 
 def typing_parts(path, tmp):
@@ -1542,7 +1812,7 @@ def typing_parts(path, tmp):
         return norm, tail
     crop = intro_crop(path, tmp)
     cf = f"crop={crop[0]}:{crop[1]}:{crop[2]}:{crop[3]}," if crop else ""
-    vf = f"{cf}scale={TYPE_W}:{TYPE_H}:force_original_aspect_ratio=increase,crop={TYPE_W}:{TYPE_H},fps={FPS},setsar=1"
+    vf = f"{cf}scale={TYPE_W}:{TYPE_H}:force_original_aspect_ratio=decrease,pad={TYPE_W}:{TYPE_H}:(ow-iw)/2:(oh-ih)/2:color=0x0a1020,fps={FPS},setsar=1"
     run(["ffmpeg", "-y", "-v", "error", "-i", str(path), "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", str(norm)])
     total = probe_duration(norm)
     start = max(0.0, total - TYPE_TAIL)
@@ -1562,7 +1832,11 @@ def typing_pass(src, dst, tmp, idx, dur, first):
     else:
         inputs = ["-i", str(src), "-stream_loop", "-1", "-i", str(tail)]
         fc = "[1:v]null[m];"
-    fc += f"[0:v][m]overlay={TYPE_X}:{TYPE_Y}:shortest=1,format=yuv420p[v]"
+    sw, sh = int(W * SCENE_SCALE) // 2 * 2, int(H * SCENE_SCALE) // 2 * 2
+    sx, sy = 18, (H - sh) // 2
+    fc += (f"[0:v]scale={sw}:{sh},pad={W}:{H}:{sx}:{sy}:color=0x0a1020[bg];"
+           f"[bg]drawbox=x={TYPE_X - 5}:y={TYPE_Y - 5}:w={TYPE_W + 10}:h={TYPE_H + 10}:color=0xd4a63a:t=fill[bf];"
+           f"[bf][m]overlay={TYPE_X}:{TYPE_Y}:shortest=1,format=yuv420p[v]")
     run(["ffmpeg", "-y"] + inputs + ["-filter_complex", fc, "-map", "[v]", "-map", "0:a", "-c:v", "libx264",
          "-preset", "veryfast", "-crf", "25", "-r", str(FPS), "-c:a", "copy", "-t", f"{dur:.3f}", "-movflags", "+faststart", str(dst)])
     Path(src).unlink(missing_ok=True)
@@ -2061,37 +2335,75 @@ def draw_laptop_text(sc, idx, total):
     return laptop_frame(lp, sum(len(l) + 1 for l in c["lines"]), sc["body"], idx, total, cursor=False, show_out=True)
 
 
+def run_stages(sc):
+    """Where the code can be run one example at a time: [(characters typed so far, terminal output at that moment)].
+    The lines are cut at the blank lines; every cut whose cumulative code prints something becomes a 'run' moment."""
+    lines = sc["lines"]
+    if sc.get("pre") is not None:
+        return []                       # each example is already its own scene
+    if not (RUN_STEPWISE and SHOW_OUTPUT and sc.get("lang", "python") == "python" and sc.get("full")):
+        return []
+    full, base = sc["full"], sc.get("start", 1) - 1
+    cuts, n = [], 0
+    for k, ln in enumerate(lines[:-1]):
+        if not ln.strip() and k > 0 and lines[k - 1].strip():
+            cuts.append(k - 1)            # the last code line before the blank line
+    stages, prev = [], None
+    for k in cuts:
+        code = "\n".join(full[:base + k + 1])
+        if not re.search(r"^[ \t]*[^#\s]", code, re.M):
+            continue
+        out = run_snippet(code)
+        if not out or out == prev:
+            continue
+        prev = out
+        stages.append((sum(len(l) + 1 for l in lines[:k + 1]) - 1, out))
+    return stages[:RUN_MAX_STAGES]
+
+
 def typing_clip(sc, idx, total, mp3, out, tmp):
     lines = sc["lines"]
     lp = (desk_setup if desk_enabled() else laptop_setup)(lines, sc["fname"], sc["start"], sc.get("lang", "python"), sc.get("out"))
     nchars = max(1, sum(len(l) + 1 for l in lines) - 1)
+    pre = min(int(sc.get("pre", 0)), nchars - 1)
+    stages = run_stages(sc)
     lead = probe_duration(mp3)
-    secs = max(lead + 0.4, min(26.0, max(4.0, nchars / TYPE_CPS)))
+    if sc.get("pre") is not None:        # one example: typed over most of the explanation, then run while the end is spoken
+        secs = min(26.0, max(3.0, (nchars - pre) / TYPE_CPS, 0.62 * lead))
+    else:
+        secs = max(lead + 0.4 - RUN_PAUSE * len(stages), min(26.0, max(4.0, nchars / TYPE_CPS)))
     nframes = max(2, int(secs * TYPE_FPS))
     step = secs / nframes
-    paths, last_n = [], -1
+    items, last_n, pending = [], -1, list(stages)       # items: (png path, seconds)
     for k in range(nframes):
-        n = nchars if k == nframes - 1 else int(nchars * (k + 1) / nframes)
-        if n == last_n and paths:
-            paths.append(paths[-1])
+        n = nchars if k == nframes - 1 else pre + int((nchars - pre) * (k + 1) / nframes)
+        if n == last_n and items:
+            items.append((items[-1][0], step))
             continue
         last_n = n
         pth = tmp / f"t{idx}_{k}.png"
-        laptop_frame(lp, n, sc["speech"], idx, total, cursor=(k % 4 != 3 or k == nframes - 1),
+        laptop_frame(lp, n, sc.get("cap") or sc["speech"], idx, total, cursor=(k % 4 != 3 or k == nframes - 1),
                      show_out=(k == nframes - 1)).save(pth)
-        paths.append(pth)
+        items.append((pth, step))
+        while pending and n >= pending[0][0] and k != nframes - 1:
+            at, outl = pending.pop(0)
+            rp = tmp / f"t{idx}_run{at}.png"
+            laptop_frame(dict(lp, out=outl), at, sc["speech"], idx, total, cursor=False, show_out=True).save(rp)
+            items.append((rp, RUN_PAUSE))
     hold = 2.6 if sc.get("out") else 1.2
+    if sc.get("pre") is not None:
+        hold = max(hold, lead + 0.9 - secs)
     listing = tmp / f"t{idx}.txt"
     with open(listing, "w", encoding="utf-8") as fh:
-        for k, pth in enumerate(paths):
-            fh.write(f"file '{pth}'\nduration {step + (hold if k == len(paths) - 1 else 0):.3f}\n")
-        fh.write(f"file '{paths[-1]}'\n")
-    dur = secs + hold
+        for k, (pth, secs_k) in enumerate(items):
+            fh.write(f"file '{pth}'\nduration {secs_k + (hold if k == len(items) - 1 else 0):.3f}\n")
+        fh.write(f"file '{items[-1][0]}'\n")
+    dur = sum(x[1] for x in items) + hold
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-i", str(mp3),
          "-af", f"apad=whole_dur={dur:.2f}", "-t", f"{dur:.2f}", "-vf", f"fps={FPS},format=yuv420p",
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-r", str(FPS),
          "-c:a", "aac", "-b:a", "64k", "-ar", "24000", "-ac", "1", str(out)])
-    for pth in set(paths):
+    for pth in {x[0] for x in items}:
         pth.unlink(missing_ok=True)
     return dur
 
