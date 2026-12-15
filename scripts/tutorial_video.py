@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-15-tutorial-v21-safeclips"
+SCRIPT_VERSION = "2026-12-15-tutorial-v22-talkingthrough"
 import asyncio
 import html as htmllib
 import json
@@ -1296,8 +1296,17 @@ def full_photo_path():
     return None
 
 
+TEACH_W = int(os.environ.get("TEACH_W", "330"))
+TEACH_H = int(os.environ.get("TEACH_H", "440"))
+
+
+def teach_dims():
+    """With the clip the panel follows the clip's shape; with the standing photo it is the tall photo panel."""
+    return (TEACH_W, TEACH_H) if intro_video_path() else (FULL_W, FULL_H)
+
+
 def teacher_on():
-    return TEACHER and full_photo_path() is not None
+    return TEACHER and (full_photo_path() is not None or intro_video_path() is not None)
 
 
 def full_panel(tmp):
@@ -1349,16 +1358,28 @@ def teacher_pass(src, dst, tmp, idx, sc, dur):
     rows = sc.get("_rows") or []
     if not rows:
         return None
-    panel, pad = full_panel(tmp)
-    px, py = W - PADX + 10 - FULL_W - pad, FULL_Y - pad
     hand = tmp / "hand.png"
     hw, hh = pointer_hand(hand)
     total = sum(max(1, r["words"]) for r in rows)
     t0, span = 0.35, max(1.0, (dur or 4.0) * 0.9)
-    inputs = ["-i", str(src), "-loop", "1", "-i", str(panel), "-loop", "1", "-i", str(hand)]
-    fc = (f"[1:v]format=rgba,rotate=a='0.012*sin(2*PI*t/3.4)':ow=iw:oh=ih:c=none[ph];"
-          f"[0:v][ph]overlay=x='{px}+3*sin(2*PI*t/2.6)':y='{py}+2*sin(2*PI*t/1.9)':format=auto[v0]")
-    last, n, acc = "v0", 3, 0
+    if intro_video_path():      # the clip of him keeps talking and gesturing beside the text
+        cw, ch = TEACH_W, TEACH_H
+        loop = intro_loop(intro_video_path(), tmp, cw, ch)
+        fx, fy = W - PADX + 10 - cw, 96
+        frame = tmp / "teach_frame.png"
+        fi = Image.new("RGBA", (cw + 12, ch + 12), (0, 0, 0, 0))
+        ImageDraw.Draw(fi).rounded_rectangle([0, 0, fi.width - 1, fi.height - 1], radius=10, fill=GOLD + (255,))
+        fi.save(frame)
+        inputs = ["-i", str(src), "-loop", "1", "-i", str(frame), "-loop", "1", "-i", str(hand), "-stream_loop", "-1", "-i", str(loop)]
+        fc = f"[0:v][1:v]overlay={fx - 6}:{fy - 6}[f0];[f0][3:v]overlay={fx}:{fy}:shortest=1[v0]"
+        last, n, acc = "v0", 4, 0
+    else:
+        panel, pad = full_panel(tmp)
+        px, py = W - PADX + 10 - FULL_W - pad, FULL_Y - pad
+        inputs = ["-i", str(src), "-loop", "1", "-i", str(panel), "-loop", "1", "-i", str(hand)]
+        fc = (f"[1:v]format=rgba,rotate=a='0.012*sin(2*PI*t/3.4)':ow=iw:oh=ih:c=none[ph];"
+              f"[0:v][ph]overlay=x='{px}+3*sin(2*PI*t/2.6)':y='{py}+2*sin(2*PI*t/1.9)':format=auto[v0]")
+        last, n, acc = "v0", 3, 0
     for k, r in enumerate(rows):
         a = t0 + span * acc / total
         acc += max(1, r["words"])
@@ -1444,15 +1465,16 @@ def intro_crop(path, tmp):
     return None
 
 
-def intro_loop(path, tmp):
+def intro_loop(path, tmp, pw=None, ph=None):
     """A forward-then-backward copy of the clip, so that it repeats without a jump."""
-    out = tmp / "intro_loop.mp4"
+    pw, ph = pw or INTRO_PW, ph or INTRO_PH
+    out = tmp / ("intro_loop.mp4" if (pw, ph) == (INTRO_PW, INTRO_PH) else f"intro_loop_{pw}x{ph}.mp4")
     if out.exists():
         return out
     crop = intro_crop(path, tmp)
     cf = f"crop={crop[0]}:{crop[1]}:{crop[2]}:{crop[3]}," if crop else ""
     run(["ffmpeg", "-y", "-v", "error", "-i", str(path), "-filter_complex",
-         f"[0:v]{cf}scale={INTRO_PW}:{INTRO_PH}:force_original_aspect_ratio=increase,crop={INTRO_PW}:{INTRO_PH},fps={FPS},setsar=1,split[a][b];"
+         f"[0:v]{cf}scale={pw}:{ph}:force_original_aspect_ratio=increase,crop={pw}:{ph},fps={FPS},setsar=1,split[a][b];"
          f"[b]reverse[r];[a][r]concat=n=2:v=1:a=0[v]", "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", str(out)])
     return out
 
@@ -1483,10 +1505,10 @@ def intro_pass(src, dst, tmp, idx, sc, dur):
 
 
 # ----------------------------------------- typing video: him turning to the desk, sitting and typing, during the code scenes --
-TYPE_W = int(os.environ.get("TYPE_W", "302"))
-TYPE_H = int(os.environ.get("TYPE_H", "170"))
+TYPE_W = int(os.environ.get("TYPE_W", "284"))
+TYPE_H = int(os.environ.get("TYPE_H", "160"))
 TYPE_X = int(os.environ.get("TYPE_X", "60"))
-TYPE_Y = int(os.environ.get("TYPE_Y", "434"))
+TYPE_Y = int(os.environ.get("TYPE_Y", "428"))
 TYPE_TAIL = float(os.environ.get("TYPE_TAIL", "3"))
 
 
@@ -1503,7 +1525,8 @@ def _typing_video_path_raw():
 
 
 def typing_video_path():
-    return clip_ok(_typing_video_path_raw(), "the typing clip")
+    """The typing clip; until there is a readable one, the talking clip is used in the code scenes."""
+    return clip_ok(_typing_video_path_raw(), "the typing clip") or intro_video_path()
 
 
 def typing_frame_layer():
@@ -1643,7 +1666,7 @@ def text_reserve(sc):
     if k in ("mid", "outro") and intro_video_path():
         return INTRO_PW + 30
     if teacher_on() and k in ("text", "mid", "outro"):
-        return FULL_W + 30
+        return teach_dims()[0] + 30
     return 0
 
 
