@@ -18,7 +18,7 @@ from pathlib import Path
 
 import requests
 from bs4 import BeautifulSoup
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 from config import AppError, Settings
 
@@ -26,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-11-narration-match-v3c"
+GENERATOR_VERSION = "2026-12-15-narration-match-v3f-presenter-clip"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 # ---- narration-match settings (all optional; defaults are safe) -------------------------------
@@ -127,6 +127,237 @@ class Scene:
     phrases: list = field(default_factory=list)       # filmable phrases from the narration, best first
     specificity: float = 0.0                          # how picture-specific the scene is (used to place AI clips)
     note: str = ""                                    # why this picture was chosen (written to <video>.visuals.txt)
+    role: str = ""                                    # "intro", "mid" or "outro" = the presenter is on screen for this scene
+
+
+# ---------------------------------------------------------------- presenter (your photo: intro, middle, outro) --
+PRESENTER_ON = os.environ.get("PRESENTER_SCENES", "1") != "0"
+MID_MIN_WORDS = int(os.environ.get("MID_MIN_WORDS", "350"))      # shorter scripts get no mid-video appearance
+SMILE = float(os.environ.get("SMILE", "5"))                      # how far the mouth corners lift, in photo pixels (0 = off)
+MOUTH_XY = tuple(int(v) for v in os.environ.get("MOUTH_XY", "797,254").split(","))   # mouth line in the ORIGINAL photo
+MOUTH_LEVELS = 6
+MID_TEXT = ("I hope you enjoy this video so far. Stay with me, because there is more to come.")
+# How people say it: the spelling the voice gets. Captions keep the real spelling.
+PRONOUNCE = {"Junsay": "Hoonsaai"}
+for _pair in filter(None, os.environ.get("NAME_SAY", "").split(";")):
+    if "=" in _pair:
+        _a, _b = _pair.split("=", 1)
+        PRONOUNCE[_a.strip()] = _b.strip()
+
+
+def pronounce(text: str) -> str:
+    for word, say in PRONOUNCE.items():
+        text = re.sub(rf"\b{re.escape(word)}\b", say, text, flags=re.I)
+    return text
+
+
+def presenter_path():
+    p = os.environ.get("PRESENTER", "").strip()
+    if p:
+        return Path(p) if Path(p).is_file() else None
+    for base in (Path(__file__).resolve().parent, Path.cwd(), Path.cwd() / "scripts", Path(__file__).resolve().parent.parent / "scripts"):
+        for ext in ("jpg", "jpeg", "png", "webp"):
+            q = base / f"presenter.{ext}"
+            if q.is_file():
+                return q
+    return None
+
+
+def audio_envelopes(mp3_path, fps=25):
+    """Return per-frame normalized volume (0.0..1.0) from an audio file via ffmpeg PCM."""
+    import struct
+    pcm = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(mp3_path), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"])
+    samples_per_frame = max(1, 16000 // fps)
+    total_samples = len(pcm) // 2
+    n_frames = max(1, math.ceil(total_samples / samples_per_frame))
+    vals = struct.unpack(f"<{total_samples}h", pcm[: total_samples * 2])
+    raw = []
+    for f in range(n_frames):
+        chunk = vals[f * samples_per_frame:(f + 1) * samples_per_frame]
+        if not chunk:
+            raw.append(0.0)
+        else:
+            rms = math.sqrt(sum(v * v for v in chunk) / len(chunk)) / 32768.0
+            raw.append(min(1.0, rms * 6.0))
+    smooth = []
+    for i in range(len(raw)):
+        win = raw[max(0, i - 1):min(len(raw), i + 2)]
+        smooth.append(sum(win) / len(win))
+    return smooth
+
+
+def mouth_level(v: float) -> int:
+    if v < 0.07:
+        return 0
+    return max(1, min(MOUTH_LEVELS - 1, int(v * MOUTH_LEVELS * 0.9)))
+
+
+def smile_face(im: Image.Image, amt: float) -> Image.Image:
+    """Lift both mouth corners by up to `amt` pixels (a gentle warp of the area around the mouth)."""
+    if amt <= 0:
+        return im
+    mx, my = MOUTH_XY
+    hw, y0, y1 = 70, my - 34, my + 34
+    cols, rows = 10, 6
+    xs = [round(mx - hw + 2 * hw * i / cols) for i in range(cols + 1)]
+    ys = [round(y0 + (y1 - y0) * j / rows) for j in range(rows + 1)]
+
+    def d(x, y):
+        return amt * math.sin(math.pi * abs(x - mx) / hw) * math.sin(math.pi * (y - y0) / (y1 - y0))
+
+    data = []
+    for j in range(rows):
+        for i in range(cols):
+            xa, xb, ya, yb = xs[i], xs[i + 1], ys[j], ys[j + 1]
+            data.append(((xa - xs[0], ya - ys[0], xb - xs[0], yb - ys[0]),
+                         (xa - xs[0], ya - ys[0] + d(xa, ya), xa - xs[0], yb - ys[0] + d(xa, yb),
+                          xb - xs[0], yb - ys[0] + d(xb, yb), xb - xs[0], ya - ys[0] + d(xb, ya))))
+    box = (xs[0], ys[0], xs[-1], ys[-1])
+    region = im.crop(box)
+    out = im.copy()
+    out.paste(region.transform(region.size, Image.MESH, data, Image.BICUBIC), (box[0], box[1]))
+    return out
+
+
+def jaw_open(im: Image.Image, shift: int) -> Image.Image:
+    """Drop the jaw by `shift` pixels: stretch the lip line, move the chin down, show a dark mouth opening."""
+    if shift <= 0:
+        return im
+    mx, my = MOUTH_XY
+    x0, x1, y0, y1 = mx - 84, mx + 84, my - 4, my + 92
+    w = x1 - x0
+    out = im.copy()
+    band = im.crop((x0, y0, x1, my + 2)).resize((w, 6 + shift), Image.BICUBIC)
+    low = im.crop((x0, my + 2, x1, y1))
+    region = Image.new("RGB", (w, (y1 - y0) + shift))
+    region.paste(band, (0, 0))
+    region.paste(low, (0, 6 + shift))
+    mask = Image.new("L", region.size, 0)
+    ImageDraw.Draw(mask).rectangle([16, 3, w - 16, region.size[1] - 14], fill=255)
+    out.paste(region, (x0, y0), mask.filter(ImageFilter.GaussianBlur(9)))
+    hole = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    hd = ImageDraw.Draw(hole)
+    cy, ry = my + 3 + shift * 0.45, max(1.2, shift * 0.42)
+    hd.ellipse([mx - 19, cy - ry, mx + 19, cy + ry], fill=(58, 24, 28, 235))
+    if shift >= 4:                                                  # a hint of upper teeth makes it read as a mouth
+        hd.rounded_rectangle([mx - 14, cy - ry + 0.5, mx + 14, cy - ry + max(1.5, ry * 0.5)], radius=1, fill=(214, 204, 194, 215))
+    soft = hole.filter(ImageFilter.GaussianBlur(0.9))
+    out.paste(soft, (0, 0), soft)
+    return out
+
+
+SITE_URL = os.environ.get("SITE_URL", "https://poetic-codes.vercel.app").strip()
+YT_HANDLE = os.environ.get("YT_HANDLE", "@PoeticBytes").strip()
+MOUTH_ANIM = os.environ.get("MOUTH_ANIM", "0") != "0"        # 1 = the photo's mouth follows the voice (only used when there is no video clip)
+
+
+def presenter_clip_path():
+    """presenter-intro.mp4 (or intro.mp4): a short clip of him that plays whenever he is on screen."""
+    p = os.environ.get("INTRO_VIDEO", "").strip()
+    if p and Path(p).is_file():
+        return Path(p)
+    here = Path(__file__).resolve().parent
+    for base in (here, here.parent, Path.cwd(), Path.cwd() / "scripts"):
+        for name in ("presenter-intro.mp4", "intro.mp4", "presenter-intro.mov", "presenter-intro.webm"):
+            q = base / name
+            if q.is_file():
+                return q
+    return None
+
+
+def presenter_ready() -> bool:
+    return presenter_path() is not None or presenter_clip_path() is not None
+
+
+_CLIP_CACHE: dict = {}
+
+
+def clip_loop(tmp: Path) -> Path:
+    """The clip played forward and then backward, so that it repeats without a jump (cached per run)."""
+    src = presenter_clip_path()
+    key = (str(src), str(tmp))
+    if key in _CLIP_CACHE:
+        return _CLIP_CACHE[key]
+    out = tmp / "presenter_loop.mp4"
+    if not out.is_file():      # several render workers may ask at once: build under a private name, then rename (atomic)
+        part = tmp / f"presenter_loop.{os.getpid()}.{threading.get_ident()}.{random.randrange(10**9)}.part.mp4"
+        run(["ffmpeg", "-y", "-v", "error", "-i", src, "-filter_complex",
+             "[0:v]setsar=1,split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1:a=0[v]", "-map", "[v]", "-an",
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", part], "Preparing the presenter clip", timeout=180)
+        os.replace(part, out)
+    _CLIP_CACHE[key] = out
+    return out
+
+
+def clip_content_box(path: Path, tmp: Path):
+    """Black bars around a portrait clip inside a 16:9 frame: find the real picture (x, y, w, h)."""
+    try:
+        fr = tmp / "presenter_first.png"
+        run(["ffmpeg", "-y", "-v", "error", "-ss", "0.5", "-i", path, "-frames:v", "1", fr], "Reading the presenter clip", timeout=60)
+        im = Image.open(fr).convert("L")
+        cols = [x for x in range(im.width) if im.crop((x, 0, x + 1, im.height)).getextrema()[1] > 28]
+        rows = [y for y in range(im.height) if im.crop((0, y, im.width, y + 1)).getextrema()[1] > 28]
+        if cols and rows:
+            return cols[0], rows[0], (cols[-1] + 1 - cols[0]) // 2 * 2, (rows[-1] + 1 - rows[0]) // 2 * 2
+    except (AppError, OSError):
+        pass
+    return None
+
+
+def clip_chain(cfg, tmp: Path) -> str:
+    """Filter chain: a dimmed, blurred copy of the clip fills the frame; the sharp clip sits in the middle."""
+    w, h = cfg.size
+    box = clip_content_box(presenter_clip_path(), tmp)
+    crop = f"crop={box[2]}:{box[3]}:{box[0]}:{box[1]}," if box else ""
+    fgh = int(h * 0.94) // 2 * 2
+    return (f"[0:v]setsar=1,fps={cfg.fps},{crop}split[a][b];"
+            f"[a]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},boxblur=24:3,eq=brightness=-0.28[bg];"
+            f"[b]scale=-2:{fgh}[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1")
+
+
+
+_PRES_FRAMES: dict = {}
+
+
+def presenter_frames(size) -> list:
+    """Six full frames (mouth closed ... wide open), smiling, composed for this video size. Cached per process."""
+    if size in _PRES_FRAMES:
+        return _PRES_FRAMES[size]
+    w, h = size
+    with Image.open(presenter_path()) as raw:
+        photo = ImageOps.exif_transpose(raw).convert("RGB")
+    smiling = smile_face(photo, SMILE)
+    if abs(photo.width / photo.height - w / h) < 0.05:
+        bg = None
+    else:
+        bg = ImageOps.fit(photo, (w // 4, h // 4), Image.LANCZOS).filter(ImageFilter.GaussianBlur(6)).resize((w, h), Image.BICUBIC)
+        bg = Image.blend(bg, Image.new("RGB", (w, h), (8, 12, 20)), 0.6)
+    frames = []
+    for lv in range(MOUTH_LEVELS):
+        face = jaw_open(smiling, int(round(lv * 1.5)))
+        if bg is None:
+            frames.append(face.resize((w, h), Image.LANCZOS))
+        else:
+            k = (w * 0.94) / face.width
+            fg = face.resize((round(face.width * k), round(face.height * k)), Image.LANCZOS)
+            canvas = bg.copy()
+            m = Image.new("L", fg.size, 0)
+            ImageDraw.Draw(m).rounded_rectangle([0, 0, fg.width - 1, fg.height - 1], radius=28, fill=255)
+            canvas.paste(fg, ((w - fg.width) // 2, (h - fg.height) // 2), m)
+            frames.append(canvas)
+    _PRES_FRAMES[size] = frames
+    return frames
+
+
+def presenter_stream(s, cfg):
+    """One frame per video frame: the mouth follows the loudness of this scene's narration."""
+    frames = presenter_frames(cfg.size)
+    try:
+        env = audio_envelopes(s.audio, cfg.fps)
+    except Exception:
+        env = []
+    for i in range(s.frames):
+        yield frames[mouth_level(env[i]) if (MOUTH_ANIM and i < len(env)) else 0]
 
 
 # ---------------------------------------------------------------- helpers
@@ -291,14 +522,37 @@ def split_scenes(job: dict, cfg: Settings) -> list[Scene]:
             flush()
 
     flush()
-    out = [Scene(i, t) for i, t in enumerate(scenes)]
+    on = PRESENTER_ON and presenter_ready()
+    texts = list(scenes)
+    mid_at = -1
+    if on and job.get("midpoint") is not False and len(texts) >= 6 and len(text.split()) >= MID_MIN_WORDS:
+        words = [len(t.split()) for t in texts]
+        half, run_ = sum(words[1:]) / 2, 0
+        for i in range(1, len(texts) - 1):          # never right after the intro, never right before the ending
+            run_ += words[i]
+            if run_ >= half:
+                mid_at = i + 1
+                break
+    out = []
+    for i, t in enumerate(texts):
+        if i == mid_at:
+            mid_text = str(job.get("midpoint") or "").strip()
+            if not mid_text:
+                first = re.split(r"(?<=[.!?])\s+", texts[i].strip())[0].split()
+                teaser = (" Coming up: " + " ".join(first[:24]).rstrip(",;:") + ("..." if len(first) > 24 else "")) if first else ""
+                mid_text = ("I hope you enjoy this video so far. This is the middle of the story, and there is more to come." + teaser)
+            out.append(Scene(len(out), mid_text, role="mid"))
+        out.append(Scene(len(out), t, role="intro" if (i == 0 and on) else ""))
     out.extend(closing_scenes(job, cfg, len(out)))
+    for sc in out:
+        if sc.role:
+            sc.kind, sc.source = "presenter", "presenter"
     return out
 
 
 SIGN_OFF = ("This has been Glenn Junsay Pansensoy. For more stories and lessons, visit Poetic Codes at "
-            "poetic-codes.pages.dev, and Poetic Bytes at poetic-bytes.vercel.app. "
-            "Until next time, take care, and keep learning.")
+            "poetic-codes.vercel.app, and subscribe to my YouTube channel, @PoeticBytes. "
+            "Both links are in the description below. Until next time, take care, and keep learning.")
 
 
 def closing_scenes(job: dict, cfg: Settings, start: int) -> list[Scene]:
@@ -313,10 +567,11 @@ def closing_scenes(job: dict, cfg: Settings, start: int) -> list[Scene]:
         "in a much larger tapestry, and by watching, you have helped keep that thread alive. "
         "Carry it with you. Share it with someone who has not heard it yet, and ask what it still has to teach us. "
         "Thank you for spending this time with me.")
-    scenes = [Scene(start, body)]
-    sign = Scene(start + 1, SIGN_OFF, hold=3.0)
-    sign.spoken = (SIGN_OFF.replace("poetic-codes.pages.dev", "poetic codes dot pages dot dev")
-                   .replace("poetic-bytes.vercel.app", "poetic bytes dot vercel dot app"))
+    on = PRESENTER_ON and presenter_ready()
+    scenes = [Scene(start, body, role="outro" if on else "")]
+    sign = Scene(start + 1, SIGN_OFF, hold=3.0, role="outro" if on else "")
+    sign.spoken = (SIGN_OFF.replace("poetic-codes.vercel.app", "poetic codes dot vercel dot app")
+                   .replace("@PoeticBytes", "Poetic Bytes"))
     scenes.append(sign)
     return scenes
 
@@ -830,6 +1085,9 @@ def plan_visuals(scenes: list) -> None:
     recent: list[str] = []
     last = ""
     for s in scenes:
+        if s.role:
+            s.concept = last or DEFAULT_ROTATION[s.index % len(DEFAULT_ROTATION)]
+            continue
         found = []
         half = s.text[: max(40, len(s.text) // 2)]
         for order, (name, rx, *_rest) in enumerate(CONCEPTS):
@@ -863,7 +1121,7 @@ def plan_visuals(scenes: list) -> None:
 # ---------------------------------------------------------------- narration
 def synth(scene: Scene, cfg: Settings, tmp: Path, log) -> None:
     wav = tmp / f"a{scene.index:04d}.wav"
-    say = scene.spoken or scene.text
+    say = pronounce(scene.spoken or scene.text)
     if cfg.tts == "silent":
         secs = max(1.2, len(say.split()) / 2.6)
         run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"anullsrc=r={RATE}:cl=mono", "-t", f"{secs:.3f}",
@@ -1441,7 +1699,7 @@ class Library:
         if not c.agnes_ready:
             return {}
         own = self.local if "local" in c.sources else []
-        open_ = [s for s in scenes if not any(local_file_for(p.stem, s.index) for p in own)]
+        open_ = [s for s in scenes if not s.role and not any(local_file_for(p.stem, s.index) for p in own)]
         n = min(c.agnes_clips, len(open_))
         if n == 0:
             return {}
@@ -1699,7 +1957,12 @@ def load_still(s: Scene, cfg: Settings) -> Image.Image:
 def make_tail(s: Scene, cfg: Settings, tmp: Path) -> Path | None:
     tail = tmp / f"t{s.index:04d}.png"
     try:
-        if s.kind == "video":
+        if s.role and presenter_clip_path():
+            run(["ffmpeg", "-y", "-v", "error", "-i", clip_loop(tmp), "-filter_complex", clip_chain(cfg, tmp) + "[v]",
+                 "-map", "[v]", "-frames:v", "1", tail], "Saving transition frame", timeout=90)
+        elif s.role:
+            presenter_frames(cfg.size)[0].save(tail)
+        elif s.kind == "video":
             clip = duration_of(s.media)
             secs = s.frames / cfg.fps
             t = (secs / min(max(secs / clip, 1.0), 1.4)) % clip
@@ -1721,7 +1984,14 @@ def render_scene(s: Scene, cfg: Settings, tmp: Path, prev_tail: Path | None) -> 
     out = tmp / f"s{s.index:04d}.mp4"
     ass = write_ass(s, cfg, tmp / f"c{s.index:04d}.ass")
     frames_in = None
-    if s.kind == "video":
+    if s.role and presenter_clip_path():
+        inputs = ["-stream_loop", "-1", "-t", f"{secs + 1:.2f}", "-i", clip_loop(tmp)]
+        chain = clip_chain(cfg, tmp)
+    elif s.role:
+        frames_in = presenter_stream(s, cfg)
+        inputs = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", cfg.fps, "-i", "pipe:0"]
+        chain = "[0:v]setsar=1"
+    elif s.kind == "video":
         clip = duration_of(s.media)
         if clip <= 0:
             raise AppError(f"Scene {s.index + 1}: the clip cannot be read.")
@@ -1914,7 +2184,8 @@ def generate(source: str | Path, cfg: Settings,
             ai = pool.submit(lib.agnes_clips, scenes, cancel)
             try:
                 for i, s in enumerate(scenes):
-                    lib.fetch(s)
+                    if not s.role:
+                        lib.fetch(s)
                     progress("Footage and pictures", i + 1, len(scenes))
                 if cfg.agnes_ready:
                     log("Waiting for AI video clips")
