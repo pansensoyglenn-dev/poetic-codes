@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-15-tutorial-v18-typingvideo"
+SCRIPT_VERSION = "2026-12-15-tutorial-v19-midoutro"
 import asyncio
 import html as htmllib
 import json
@@ -37,6 +37,10 @@ CF_ACCOUNT = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
 CF_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
 LLM_MODEL = os.environ.get("LLM_MODEL", "@cf/meta/llama-3.1-8b-instruct")
 BRAND = os.environ.get("BRAND", "Poetic Bytes")
+SITE_URL = os.environ.get("SITE_URL", "https://poetic-codes.vercel.app").strip()
+YT_HANDLE = os.environ.get("YT_HANDLE", "@PoeticBytes").strip()
+YT_URL = os.environ.get("YT_URL", "https://www.youtube.com/" + YT_HANDLE).strip()
+MID_MIN = int(os.environ.get("MID_MIN_SCENES", "14"))
 OUT_DIR = Path(os.environ.get("OUT_DIR", "out"))
 TTS_FAKE = os.environ.get("TTS_FAKE") == "1"
 SHOW_OUTPUT = os.environ.get("SHOW_OUTPUT", "1") != "0"
@@ -965,9 +969,20 @@ def build_scenes(page_html, page_url, limit=None):
         nm = re.sub(r"^\d+(\.\d+)*\.?\s*", "", nm)
         if nm and nm not in names:
             names.append(nm)
+    if len(names) < 2:
+        for sc in scenes:
+            if sc["kind"] == "code":
+                nm = (sc.get("name") or sc.get("heading") or "").strip()
+                nm = re.sub(r"^\s*(Exercise|Project)\s+\d+\s*[\u2013\u2014-]\s*", "", nm).strip()
+                nm = re.sub(r"^\d+(\.\d+)*\.?\s*", "", nm)
+                if nm and nm not in names:
+                    names.append(nm)
     if len(names) >= 2:
         shown = names[:8]
-        spoken = ", ".join(speak_clean(n) for n in names[:-1]) + ", and " + speak_clean(names[-1])
+        sp = names[:8]
+        spoken = ", ".join(speak_clean(n) for n in sp[:-1]) + ", and " + speak_clean(sp[-1])
+        if len(names) > 8:
+            spoken += ", and much more"
         overview = dict(kind="text", heading="In this lesson", items=shown,
                         speech=(f"Now I will walk you through it. In this lesson, we will cover {spoken}. Every example is typed on the laptop, "
                                 f"and after each one I explain it line by line. Let's get started."
@@ -991,10 +1006,58 @@ def build_scenes(page_html, page_url, limit=None):
             scenes.insert(1, dict(best, frames=[best["frames"][-1]], chapter="Finished work",
                                   speech=preview or default_preview))
         scenes += shots
+    scenes = add_midpoint(scenes)
     b.scenes = scenes
-    b.add(kind="end", title="Try the code live", url=link or BRAND,
-          speech=f"Thank you for watching, and I will see you in the next lesson. Try the live code on {BRAND}. The link is in the description.", chapter="Try it yourself")
+    b.scenes.append(dict(kind="outro", heading="Thank you for watching",
+          items=[f"Website: {SITE_URL.replace('https://', '')}", f"YouTube: {YT_HANDLE}", "Both links are in the description"],
+          speech=("Thank you for watching, and I hope you enjoyed this lesson. If you want more lessons like this, visit "
+                  "poetic codes dot vercel dot app, and subscribe to my YouTube channel, Poetic Bytes. "
+                  "Both links are in the description below, so you can just tap them. I will see you in the next lesson."),
+          chapter="Thank you"))
+    b.scenes.append(dict(kind="end", title="Try the code live", url=link or BRAND, speech="See you in the next lesson.", chapter=""))
     return b.scenes, {"title": title, "desc": desc, "link": link}
+
+
+def add_midpoint(scenes):
+    """Half way through, he appears again: where we are, what is already covered and what is still to come."""
+    if len(scenes) < MID_MIN:
+        return scenes
+    def topic(sc):
+        nm = (sc.get("name") or sc.get("heading") or "").strip()
+        nm = re.sub(r"^\s*(Exercise|Project)\s+\d+\s*[\u2013\u2014-]\s*", "", nm).strip()
+        return re.sub(r"^\d+(\.\d+)*\.?\s*", "", nm)
+    words = [len((sc.get("speech") or "").split()) for sc in scenes]
+    half, acc, pos = sum(words) / 2, 0, None
+    for i, w in enumerate(words):
+        acc += w
+        if acc >= half and i > 3 and scenes[i]["kind"] == "text":
+            pos = i
+            break
+    if pos is None:
+        return scenes
+    if scenes[pos - 1]["kind"] == "section":
+        pos -= 1
+    done, ahead = [], []
+    for i, sc in enumerate(scenes):
+        if sc["kind"] != "code":
+            continue
+        nm = topic(sc)
+        if nm and nm not in done and nm not in ahead:
+            (done if i < pos else ahead).append(nm)
+    sp = lambda L: ", ".join(speak_clean(x) for x in L[:-1]) + (", and " if len(L) > 1 else "") + speak_clean(L[-1])
+    if done:
+        text = f"We have already covered {sp(done[-4:])}."
+    else:
+        text = "We are right in the middle of the lesson."
+    if ahead:
+        text += f" Still ahead are {sp(ahead[:4])}" + (", and more." if len(ahead) > 4 else ".")
+    else:
+        text += " We are close to the end."
+    mid = dict(kind="mid", heading="Halfway there",
+               items=[x for x in ([("So far: " + ", ".join(done[-3:])) if done else ""] + [("Coming up: " + ", ".join(ahead[:3])) if ahead else ""]) if x],
+               speech="I hope you enjoy this video so far. Here is where we are. " + text + " Stay with me, because there is more to come.",
+               chapter="Halfway")
+    return scenes[:pos] + [mid] + scenes[pos:]
 
 
 def load_font(size, bold=False, mono=False):
@@ -1455,9 +1518,9 @@ def typing_pass(src, dst, tmp, idx, dur, first):
 
 def presenter_pass(src, dst, tmp, idx, sc=None, dur=0.0):
     """Presenter badge top-right with a live voice meter, plus captions below on the slides where he is speaking."""
-    if sc is not None and sc.get("kind") == "title" and intro_video_path():
+    if sc is not None and sc.get("kind") in ("title", "mid", "outro") and intro_video_path():
         return intro_pass(src, dst, tmp, idx, sc, dur)
-    if sc is not None and sc.get("kind") == "text" and teacher_on():
+    if sc is not None and sc.get("kind") in ("text", "mid", "outro") and teacher_on():
         done = teacher_pass(src, dst, tmp, idx, sc, dur)
         if done:
             return done
@@ -1545,6 +1608,15 @@ def draw_section(sc, idx, total):
     return img
 
 
+def text_reserve(sc):
+    k = sc.get("kind")
+    if k in ("mid", "outro") and intro_video_path():
+        return INTRO_PW + 30
+    if teacher_on() and k in ("text", "mid", "outro"):
+        return FULL_W + 30
+    return 0
+
+
 def draw_text(sc, idx, total):
     img = background()
     d = ImageDraw.Draw(img)
@@ -1558,7 +1630,7 @@ def draw_text(sc, idx, total):
     items = sc.get("items")
     bullet = bool(items)
     chunks = items or [sc.get("body", "")]
-    maxw = W - 2 * PADX - (36 if bullet else 0) - ((FULL_W + 30) if teacher_on() else 0)
+    maxw = W - 2 * PADX - (36 if bullet else 0) - text_reserve(sc)
     chosen = None
     for size in range(40, 21, -2):
         font = load_font(size)
@@ -2017,11 +2089,14 @@ def draw_end(sc, idx, total):
     t = "Run every example in your browser - no setup"
     w = d.textlength(t, font=sf)
     d.text(((W - w) / 2, 420), t, font=sf, fill=MUTED)
+    for k, t in enumerate((f"Website  {SITE_URL.replace('https://', '')}", f"YouTube  {YT_HANDLE}")):
+        w = d.textlength(t, font=uf)
+        d.text(((W - w) / 2, 500 + k * 54), t, font=uf, fill=GOLD)
     return img
 
 
 RENDER = {"title": draw_title, "section": draw_section, "text": draw_text, "laptop_text": draw_laptop_text,
-          "table": draw_table, "end": draw_end}
+          "table": draw_table, "end": draw_end, "mid": draw_text, "outro": draw_text}
 
 
 async def _edge(text, out, voice):
@@ -2206,6 +2281,7 @@ def render_video(scenes, stem, title, desc, link):
         run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(listing),
              "-c", "copy", "-movflags", "+faststart", str(final)])
         lines = [title, "", desc, ""]
+        lines += [f"Website: {SITE_URL}", f"YouTube: {YT_URL}", ""]
         if link:
             lines += [f"Read the tutorial and run the code in your browser: {link}", ""]
         chapters = [(c_t, c) for c_t, c in chapters if c]
