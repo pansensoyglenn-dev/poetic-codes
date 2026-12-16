@@ -26,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-15-narration-match-v3g-clip-names"
+GENERATOR_VERSION = "2026-12-16-narration-match-v3h-peso"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 # ---- narration-match settings (all optional; defaults are safe) -------------------------------
@@ -1037,6 +1037,19 @@ NOT_PICTURES = set("""map maps logo seal chart diagram flagmap coat poster stamp
 REJECT_TAGS = {"animation", "animated", "3d", "render", "cartoon", "greenscreen", "chroma", "christmas", "intro",
                "template", "particles", "abstract", "europe", "usa", "america", "london", "paris", "snow", "winter"}
 
+# Money on screen is Philippine money: pesos and centavo coins, never dollars, euros or other currencies (PESO_ONLY=0 turns this off)
+PESO_ONLY = os.environ.get("PESO_ONLY", "1") != "0"
+MONEY_RX = re.compile(r"\b(money|cash|pesos?|centavos?|coins?|banknotes?|bills?|change|savings?|wages?|salary|salaries|income|payday|credit|"
+                      r"debt|utang|price|prices|afford\w*|budget|remittances?|loan|loans|paid|pay|buy|buying|sell|selling|cost|costs)\b", re.I)
+MONEY_HARD_RX = re.compile(r"\b(money|cash|pesos?|centavos?|coins?|banknotes?|bills|change|savings?|wages?|salary|income|payday|remittances?)\b", re.I)
+FOREIGN_CURRENCY = {"dollar", "dollars", "usd", "euro", "euros", "eur", "yen", "yuan", "pound", "pounds", "sterling", "rupee", "rupees",
+                    "baht", "ringgit", "rupiah", "won", "bitcoin", "crypto", "cryptocurrency", "btc", "forex", "stocks", "stock", "trading"}
+
+
+def is_money(text: str) -> bool:
+    return PESO_ONLY and bool(MONEY_HARD_RX.search(text or ""))
+
+
 COUNTRIES = {
     "vietnam": ("Vietnam", {"vietnam", "vietnamese", "hanoi", "saigon"},
                 {"vietnam", "vietnamese", "hanoi", "saigon", "halong", "danang", "hue", "mekong"}),
@@ -1302,6 +1315,9 @@ class Library:
         people = "local" if (self.ph_only and s.abroad) else self.cfg.people
         kind = "Documentary footage" if motion else "Documentary photograph"
         move = " Subtle natural camera movement, realistic motion." if motion else ""
+        if is_money(s.text):
+            feel += (" Any money shown is Philippine pesos only: Philippine peso coins (1, 5, 10 and 20 peso) and Philippine peso banknotes "
+                     "(Bangko Sentral ng Pilipinas), no dollars, no euros, no foreign currency.")
         return (f"{kind}, {shot}, in {place}. Subject: {subject}.{feel} {crowd} Lighting: {light}.{move} "
                 f"Ordinary anonymous {people} people where people appear, no famous or recognizable persons, "
                 "documentary style, realistic, no text, no captions, no logos.").replace("  ", " ")
@@ -1394,6 +1410,13 @@ class Library:
                            ("philippines province", "village")]
                 turn = (s.index + self.seed) % len(backups)
                 out += (backups[turn:] + backups[:turn])[:2]
+        if is_money(s.text):
+            fixed = []
+            for q, c in out:
+                if MONEY_HARD_RX.search(q) and "peso" not in q.lower():
+                    q = re.sub(r"\b(money|cash|coins?|banknotes?|bills|change)\b", r"philippine peso \1", q, count=1, flags=re.I)
+                fixed.append((q, c))
+            out = [("philippine peso coins banknotes", "money"), ("philippine pesos hands counting money", "money")] + fixed
         out = list(dict.fromkeys((q, c) for q, c in out if q.strip()))
         return out[: (10 if self.relaxed else 6)]
 
@@ -1431,6 +1454,8 @@ class Library:
         cur = self.cur
         if tags & REJECT_TAGS or tags & NOT_PICTURES or tags & OFFICIAL_BLOCK:
             return 0
+        if PESO_ONLY and tags & FOREIGN_CURRENCY:
+            return 0                       # dollars, euros, crypto charts ... are never Philippine money
         if PH_TRUST_QUERY and rank is not None and rank < 3 and PH_WORDS & set(via.lower().split()):
             tags = tags | {"philippines"}
         geo = 0
