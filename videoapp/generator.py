@@ -26,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-16-narration-match-v3h-peso"
+GENERATOR_VERSION = "2026-12-16-narration-match-v3j-agent"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 # ---- narration-match settings (all optional; defaults are safe) -------------------------------
@@ -128,6 +128,8 @@ class Scene:
     specificity: float = 0.0                          # how picture-specific the scene is (used to place AI clips)
     note: str = ""                                    # why this picture was chosen (written to <video>.visuals.txt)
     role: str = ""                                    # "intro", "mid" or "outro" = the presenter is on screen for this scene
+    agent_queries: list = field(default_factory=list) # extra stock queries suggested by the visual agent
+    agent_prompt: str = ""                            # a better picture prompt suggested by the visual agent
 
 
 # ---------------------------------------------------------------- presenter (your photo: intro, middle, outro) --
@@ -1050,6 +1052,96 @@ def is_money(text: str) -> bool:
     return PESO_ONLY and bool(MONEY_HARD_RX.search(text or ""))
 
 
+# ------------------------------------------------------------------ PyTorch: does the picture really show the words? ----
+# With CLIP_MATCH=1 (and torch + transformers installed) every stock photo or clip is compared with the scene's sentence by a
+# CLIP model; pictures that do not look like the words are skipped. Without PyTorch nothing changes. CLIP_MIN is the lowest
+# similarity accepted (typical good matches are 0.24-0.32, poor ones below 0.20); every score is printed so it can be tuned.
+CLIP_MATCH = os.environ.get("CLIP_MATCH", "0") == "1"
+CLIP_MIN = float(os.environ.get("CLIP_MIN", "0.20"))
+CLIP_MODEL = os.environ.get("CLIP_MODEL", "openai/clip-vit-base-patch32")
+_CLIP: dict = {}
+
+
+def clip_score(path, kind: str, text: str, tmp: Path):
+    """Cosine similarity between the picture (a video is judged by its middle frame) and the text; None if PyTorch is unavailable."""
+    if not CLIP_MATCH:
+        return None
+    try:
+        if "m" not in _CLIP:
+            import torch
+            from transformers import CLIPModel, CLIPProcessor
+            torch.set_num_threads(max(1, os.cpu_count() or 2))
+            _CLIP["torch"] = torch
+            _CLIP["m"] = CLIPModel.from_pretrained(CLIP_MODEL).eval()
+            _CLIP["p"] = CLIPProcessor.from_pretrained(CLIP_MODEL)
+        torch = _CLIP["torch"]
+        src = Path(path)
+        if kind == "video":
+            frame = Path(tmp) / f"clipframe_{os.getpid()}_{threading.get_ident()}.jpg"
+            mid = max(0.0, duration_of(src) / 2)
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{mid:.2f}", "-i", str(src), "-frames:v", "1", str(frame)],
+                           check=True, capture_output=True)
+            src = frame
+        with Image.open(src) as im:
+            img = im.convert("RGB")
+        inputs = _CLIP["p"](text=[text], images=img, return_tensors="pt", padding=True, truncation=True, max_length=77)
+        with torch.no_grad():
+            out = _CLIP["m"](**inputs)
+        a, b = out.image_embeds, out.text_embeds
+        sim = float((a / a.norm(dim=-1, keepdim=True) * (b / b.norm(dim=-1, keepdim=True))).sum())
+        if kind == "video":
+            src.unlink(missing_ok=True)
+        return sim
+    except Exception as e:                      # fail open: a broken PyTorch must never stop the video
+        if not _CLIP.get("warned"):
+            print(f"WARNING: CLIP matching is off ({str(e)[:160]})", flush=True)
+            _CLIP["warned"] = True
+        _CLIP["m"] = None
+        return None
+
+
+# ------------------------------------------------------------ optional AI visual agent (off unless AGENT_ENABLED=1) -------------
+# An OpenAI-compatible chat model reads each scene's narration once and suggests 2-3 stock-footage searches and one picture prompt.
+# Works with any provider that speaks the OpenAI chat format (set AGENT_BASE_URL and AGENT_MODEL). The key is only read from the
+# environment (AGENT_API_KEY) and is never printed. Any failure is ignored and the scene simply uses the normal searches.
+AGENT_ENABLED = os.environ.get("AGENT_ENABLED", "0") == "1"
+AGENT_API_KEY = os.environ.get("AGENT_API_KEY", "").strip()
+AGENT_BASE = os.environ.get("AGENT_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-4o-mini").strip()
+AGENT_BATCH = max(1, int(os.environ.get("AGENT_BATCH", "8")))
+
+
+def run_visual_agent(scenes, place: str, log) -> None:
+    if not (AGENT_ENABLED and AGENT_API_KEY):
+        return
+    todo = [s for s in scenes if not s.role]
+    done = 0
+    for i in range(0, len(todo), AGENT_BATCH):
+        batch = todo[i:i + AGENT_BATCH]
+        listing = "\n".join(f"{n + 1}. {s.text[:400]}" for n, s in enumerate(batch))
+        sys_msg = ("You choose pictures for a documentary. For each numbered narration passage return 2 or 3 SHORT stock-footage "
+                   "search queries (2-4 plain words each, things a camera can film, no abstract words) and one image prompt of one "
+                   f"sentence. The story is set in {place or 'the Philippines'}. Money shown must be Philippine pesos. "
+                   "No famous people, no text in pictures. Reply with JSON only: "
+                   '[{"n":1,"queries":["..",".."],"prompt":".."}, ...]')
+        try:
+            r = requests.post(f"{AGENT_BASE}/chat/completions", timeout=60,
+                              headers={"Authorization": f"Bearer {AGENT_API_KEY}", "Content-Type": "application/json"},
+                              json={"model": AGENT_MODEL, "temperature": 0.3,
+                                    "messages": [{"role": "system", "content": sys_msg}, {"role": "user", "content": listing}]})
+            r.raise_for_status()
+            text = r.json()["choices"][0]["message"]["content"]
+            m = re.search(r"\[.*\]", text, re.S)
+            for item in json.loads(m.group(0)):
+                s = batch[int(item["n"]) - 1]
+                s.agent_queries = [str(q).strip()[:60] for q in item.get("queries", []) if str(q).strip()][:3]
+                s.agent_prompt = str(item.get("prompt", "")).strip()[:300]
+                done += 1
+        except Exception as e:
+            log(f"Visual agent skipped a batch ({type(e).__name__})")
+    log(f"Visual agent helped with {done} of {len(todo)} scenes")
+
+
 COUNTRIES = {
     "vietnam": ("Vietnam", {"vietnam", "vietnamese", "hanoi", "saigon"},
                 {"vietnam", "vietnamese", "hanoi", "saigon", "halong", "danang", "hue", "mekong"}),
@@ -1307,7 +1399,10 @@ class Library:
                  "warm dusk light" if re.search(r"\b(dusk|sunset)\b", low) else "natural daylight")
         crowd = "a crowded, busy scene" if re.search(r"\b(crowd\w*|busy|rush|queue|line)\b", low) else ""
         shot = ("wide establishing shot", "medium shot", "close-up detail shot", "low-angle shot")[s.index % 4]
-        if safe:
+        ap = getattr(s, "agent_prompt", "")
+        if ap and not ({w.lower() for w in re.findall(r"[A-Za-z]+", ap)} & (OFFICIAL_WORDS | OFFICIAL_BLOCK | REJECT_TAGS)):
+            subject, safe = ap.rstrip("."), [ap, ap]
+        elif safe:
             subject = safe[0] + (f"; also {safe[1]}" if len(safe) > 1 else "")
         else:
             subject = BY_NAME[s.concept][4]
@@ -1410,6 +1505,8 @@ class Library:
                            ("philippines province", "village")]
                 turn = (s.index + self.seed) % len(backups)
                 out += (backups[turn:] + backups[:turn])[:2]
+        if getattr(s, "agent_queries", None):
+            out = [(f"{q} {place_tag}".strip() if not (set(q.lower().split()) & place_words) else q, s.concept) for q in s.agent_queries] + out
         if is_money(s.text):
             fixed = []
             for q, c in out:
@@ -1507,6 +1604,13 @@ class Library:
         if kind == "still":
             with Image.open(path) as im:
                 im.load()
+        if CLIP_MATCH and source not in ("card", "cloudflare", "local") and _CLIP.get("m", 1) is not None:
+            said = ", ".join(getattr(s, "phrases", None) or [])[:200] or s.text[:200]
+            sim = clip_score(path, kind, "a photo of " + said, self.tmp)
+            if sim is not None:
+                self.log(f"scene {s.index + 1}: picture match {sim:.3f} ({source})")
+                if sim < CLIP_MIN:
+                    raise RuntimeError(f"picture does not look like the words (CLIP {sim:.3f} < {CLIP_MIN})")
         if source != "card":
             fp = picture_hash(Path(path), kind, self.tmp)
             if fp is not None and source not in ("cloudflare", "local"):
@@ -2235,6 +2339,7 @@ def generate(source: str | Path, cfg: Settings,
             log(f"MAX_MB={cfg.max_mb:g} allows only {cfg._kbps} kbps for "
                 f"{total / 60:.0f} minutes; pictures will look soft")
         lib = Library(cfg, tmp, log, job_info["place"], job_info["title"])
+        run_visual_agent(scenes, job_info["place"], log)
         cancel = threading.Event()
         with ThreadPoolExecutor(max_workers=1) as pool:
             ai = pool.submit(lib.agnes_clips, scenes, cancel)
