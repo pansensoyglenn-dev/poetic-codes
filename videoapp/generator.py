@@ -26,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-16-narration-match-v3j-agent"
+GENERATOR_VERSION = "2026-12-17-narration-match-v3l-presenter5"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 # ---- narration-match settings (all optional; defaults are safe) -------------------------------
@@ -135,6 +135,14 @@ class Scene:
 # ---------------------------------------------------------------- presenter (your photo: intro, middle, outro) --
 PRESENTER_ON = os.environ.get("PRESENTER_SCENES", "1") != "0"
 MID_MIN_WORDS = int(os.environ.get("MID_MIN_WORDS", "350"))      # shorter scripts get no mid-video appearance
+# How many times the presenter clip appears in total: the opening, the closing, and (this number - 2) interjections in between.
+PRESENTER_APPEARANCES = int(os.environ.get("PRESENTER_APPEARANCES", "5"))
+AUTO_BRIDGES = [
+    "Let me pause here for a moment, because this part of the story deserves a closer look.",
+    "A quick word before we go on. The details you are about to hear are what make this story real.",
+    "We are well into the story now, and I want you to notice how the pieces fit together.",
+    "Before we continue, here is something worth remembering from everything we have covered so far.",
+]
 SMILE = float(os.environ.get("SMILE", "5"))                      # how far the mouth corners lift, in photo pixels (0 = off)
 MOUTH_XY = tuple(int(v) for v in os.environ.get("MOUTH_XY", "797,254").split(","))   # mouth line in the ORIGINAL photo
 MOUTH_LEVELS = 6
@@ -510,7 +518,68 @@ def load_script(path: str | Path) -> dict:
     loc = job.get("location")
     place = (loc.get("name") if isinstance(loc, dict) else loc) or ""
     return {"title": title, "body": body, "intro": str(job.get("intro") or "").strip(),
-            "outro": (False if job.get("outro") is False else str(job.get("outro") or "").strip()), "place": str(place).strip()}
+            "outro": (False if job.get("outro") is False else str(job.get("outro") or "").strip()), "place": str(place).strip(),
+            "interjections": job.get("interjections"), "presenter_appearances": job.get("presenter_appearances"),
+            "midpoint": (False if job.get("midpoint") is False else job.get("midpoint"))}
+
+
+def plan_interjections(job: dict, texts: list) -> dict:
+    """Choose where the presenter steps in during the story, and what he says.
+
+    The job may carry "interjections": a list of {"before": "text where the next part begins", "text": "what he says"}
+    (or plain strings). Without a list, PRESENTER_APPEARANCES decides how many there are (appearances minus the
+    opening and the closing), spread evenly through the story."""
+    words = [len(t.split()) for t in texts]
+    total = sum(words[1:]) or 1
+    lo, hi = 1, len(texts) - 1                      # never right after the intro, never right before the ending
+    wanted = job.get("interjections")
+    items = []
+    if isinstance(wanted, list) and wanted:
+        for w in wanted:
+            if isinstance(w, str):
+                items.append({"text": w})
+            elif isinstance(w, dict) and str(w.get("text") or "").strip():
+                items.append(w)
+    else:
+        n = max(0, int(job.get("presenter_appearances") or PRESENTER_APPEARANCES) - 2)
+        legacy = str(job.get("midpoint") or "").strip()
+        for k in range(n):
+            items.append({"text": legacy if (legacy and k == (n - 1) // 2) else ""})
+    if not items:
+        return {}
+    plan, used = {}, set()
+    n = len(items)
+    for k, it in enumerate(items):
+        at = None
+        key = re.sub(r"\s+", " ", str(it.get("before") or "")).strip().lower()
+        if key:
+            for i in range(lo, hi):
+                tx = re.sub(r"\s+", " ", texts[i]).lower()
+                if tx.startswith(key) or key in tx[: max(80, len(key) + 20)]:
+                    at = i
+                    break
+        if at is None:                              # evenly spaced by words: 1/(n+1), 2/(n+1), ...
+            goal, run_ = total * (k + 1) / (n + 1), 0
+            for i in range(lo, hi):
+                run_ += words[i]
+                if run_ >= goal:
+                    at = i + 1
+                    break
+        if at is None:
+            continue
+        at = min(max(at, lo + 1), hi)
+        while at in used and at < hi:
+            at += 1
+        if at in used or at <= lo - 1 or at >= len(texts):
+            continue
+        used.add(at)
+        say = str(it.get("text") or "").strip()
+        if not say:
+            first = re.split(r"(?<=[.!?])\s+", texts[at].strip())[0].split()
+            teaser = (" Coming up: " + " ".join(first[:24]).rstrip(",;:") + ("..." if len(first) > 24 else "")) if first else ""
+            say = AUTO_BRIDGES[k % len(AUTO_BRIDGES)] + teaser
+        plan[at] = say
+    return plan
 
 
 def split_scenes(job: dict, cfg: Settings) -> list[Scene]:
@@ -557,24 +626,13 @@ def split_scenes(job: dict, cfg: Settings) -> list[Scene]:
     flush()
     on = PRESENTER_ON and presenter_ready()
     texts = list(scenes)
-    mid_at = -1
+    inserts = {}                                    # scene index -> text the presenter says just before that scene
     if on and job.get("midpoint") is not False and len(texts) >= 6 and len(text.split()) >= MID_MIN_WORDS:
-        words = [len(t.split()) for t in texts]
-        half, run_ = sum(words[1:]) / 2, 0
-        for i in range(1, len(texts) - 1):          # never right after the intro, never right before the ending
-            run_ += words[i]
-            if run_ >= half:
-                mid_at = i + 1
-                break
+        inserts = plan_interjections(job, texts)
     out = []
     for i, t in enumerate(texts):
-        if i == mid_at:
-            mid_text = str(job.get("midpoint") or "").strip()
-            if not mid_text:
-                first = re.split(r"(?<=[.!?])\s+", texts[i].strip())[0].split()
-                teaser = (" Coming up: " + " ".join(first[:24]).rstrip(",;:") + ("..." if len(first) > 24 else "")) if first else ""
-                mid_text = ("I hope you enjoy this video so far. This is the middle of the story, and there is more to come." + teaser)
-            out.append(Scene(len(out), mid_text, role="mid"))
+        if i in inserts:
+            out.append(Scene(len(out), inserts[i], role="mid"))
         out.append(Scene(len(out), t, role="intro" if (i == 0 and on) else ""))
     out.extend(closing_scenes(job, cfg, len(out)))
     for sc in out:
@@ -2304,6 +2362,41 @@ def verify(path: Path, cfg: Settings, expected: float) -> dict:
             "width": v["width"], "height": v["height"]}
 
 
+def voice_check(cfg: Settings, log) -> None:
+    """Before 146 scenes are queued: ask the free voice service for ONE short sentence, with a hard 40 second limit.
+    If it does not answer (the service often refuses GitHub's computers), switch to the offline voice (espeak) and say so,
+    instead of sitting silent. VOICE_FALLBACK=0 turns the switch off."""
+    if cfg.tts != "edge":
+        return
+    box = {}
+
+    def probe():
+        try:
+            import edge_tts
+
+            async def go():
+                out = Path(tempfile.gettempdir()) / f"voicecheck_{os.getpid()}.mp3"
+                await asyncio.wait_for(edge_tts.Communicate("Hello.", cfg.voice, rate=cfg.rate).save(str(out)), 35)
+                box["ok"] = out.is_file() and out.stat().st_size > 500
+                out.unlink(missing_ok=True)
+            asyncio.run(go())
+        except BaseException as e:
+            box["err"] = _short(e) if str(e) else type(e).__name__
+
+    t = threading.Thread(target=probe, daemon=True)
+    t.start()
+    t.join(40)
+    if box.get("ok"):
+        log("Voice check: the voice service answered.")
+        return
+    why = box.get("err") or "no answer within 40 seconds"
+    if os.environ.get("VOICE_FALLBACK", "1") != "0" and shutil.which("espeak-ng"):
+        log(f"Voice check FAILED ({why}). The free voice service is not answering, so the offline voice (espeak) is used for this video.")
+        cfg.tts = "espeak"
+    else:
+        log(f"Voice check FAILED ({why}). The run will keep trying, but may be very slow.")
+
+
 def generate(source: str | Path, cfg: Settings,
              progress=lambda stage, done, total: None, log=print) -> dict:
     notes = cfg.validate()
@@ -2320,6 +2413,7 @@ def generate(source: str | Path, cfg: Settings,
     out = out_dir / f"{slug}.mp4"
     plan_visuals(scenes)
     log(f"generator {GENERATOR_VERSION}: {len(scenes)} scenes")
+    voice_check(cfg, log)
     with tempfile.TemporaryDirectory(prefix="docvideo_") as t:
         tmp = Path(t)
         voices = TTS_WORKERS if cfg.tts == "edge" else 2
@@ -2329,6 +2423,8 @@ def generate(source: str | Path, cfg: Settings,
                 for n, job in enumerate(as_completed(jobs), 1):
                     job.result()
                     progress("Narration", n, len(scenes))
+                    if n == 1 or n % 10 == 0 or n == len(scenes):
+                        print(f"Narration: {n}/{len(scenes)} scenes done", flush=True)
             except BaseException:
                 pool.shutdown(cancel_futures=True)
                 raise
@@ -2348,6 +2444,8 @@ def generate(source: str | Path, cfg: Settings,
                     if not s.role:
                         lib.fetch(s)
                     progress("Footage and pictures", i + 1, len(scenes))
+                    if i == 0 or (i + 1) % 10 == 0 or i + 1 == len(scenes):
+                        print(f"Footage: {i + 1}/{len(scenes)} scenes", flush=True)
                 if cfg.agnes_ready:
                     log("Waiting for AI video clips")
                 src_rank = {name: i for i, name in enumerate(cfg.sources)}
