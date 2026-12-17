@@ -26,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-17-narration-match-v3o-quota-stop"
+GENERATOR_VERSION = "2026-12-17-narration-match-v3q-era-reuse"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 # ---- narration-match settings (all optional; defaults are safe) -------------------------------
@@ -1439,6 +1439,24 @@ VARIANT_SIZE = 0.72
 
 CF_GAP = float(os.environ.get("CF_GAP", "4"))       # seconds between AI picture requests (the free Cloudflare plan limits the rate)
 CF_LOCK = threading.Lock()
+PB_LOCK = threading.Lock()
+_pb_last = [0.0]
+
+
+def pixabay_get(params: dict) -> dict:
+    """Pixabay allows about 100 requests a minute, so keep a gap between requests and wait when it says 429."""
+    for attempt in range(1, 4):
+        with PB_LOCK:
+            wait = 0.8 - (time.time() - _pb_last[0])
+            if wait > 0:
+                time.sleep(wait)
+            r = requests.get("https://pixabay.com/api/videos/", params=params, headers={"User-Agent": UA}, timeout=60)
+            _pb_last[0] = time.time()
+        if r.status_code != 429 or attempt == 3:
+            break
+        time.sleep(30 * attempt)
+    r.raise_for_status()
+    return r.json()
 
 
 class Library:
@@ -1852,9 +1870,9 @@ class Library:
             return False
         w, _h = c.size
         for query, concept in self.queries(s):
-            data = self.search(("pixabay", query), lambda: get("https://pixabay.com/api/videos/", params={
+            data = self.search(("pixabay", query), lambda: pixabay_get({
                 "key": c.pixabay_key, "q": query[:100], "per_page": 50, "safesearch": "true",
-                "video_type": "film"}).json())
+                "video_type": "film"}))
             ranked = []
             for rank, v in enumerate(data.get("hits", [])):
                 key = f"pixabay{v.get('id')}"
@@ -1966,6 +1984,10 @@ class Library:
         def gap(m):
             return s.index - self.last_shown.get(str(m[0]), -99)
         usable = [m for m in opts if gap(m) >= 6] or [m for m in opts if gap(m) >= 3]
+        if not usable and self.era:                   # a period story: show any period picture again rather than a blank card
+            every = [m for lst in self.pool.values() for m in lst]
+            opts = every
+            usable = [m for m in every if gap(m) >= 6] or [m for m in every if gap(m) >= 3] or [m for m in every if gap(m) >= 1]
         if not usable:
             return False
         def value(m):
