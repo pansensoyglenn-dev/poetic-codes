@@ -26,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-17-narration-match-v3l-presenter5"
+GENERATOR_VERSION = "2026-12-17-narration-match-v3n-historical-paced"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 # ---- narration-match settings (all optional; defaults are safe) -------------------------------
@@ -519,6 +519,7 @@ def load_script(path: str | Path) -> dict:
     place = (loc.get("name") if isinstance(loc, dict) else loc) or ""
     return {"title": title, "body": body, "intro": str(job.get("intro") or "").strip(),
             "outro": (False if job.get("outro") is False else str(job.get("outro") or "").strip()), "place": str(place).strip(),
+            "era": str(job.get("era") or "").strip(), "era_query": str(job.get("era_query") or "").strip(),
             "interjections": job.get("interjections"), "presenter_appearances": job.get("presenter_appearances"),
             "midpoint": (False if job.get("midpoint") is False else job.get("midpoint"))}
 
@@ -1099,6 +1100,29 @@ REJECT_TAGS = {"animation", "animated", "3d", "render", "cartoon", "greenscreen"
 
 # Money on screen is Philippine money: pesos and centavo coins, never dollars, euros or other currencies (PESO_ONLY=0 turns this off)
 PESO_ONLY = os.environ.get("PESO_ONLY", "1") != "0"
+
+# ---- historical mode: a job with "era" (or ERA=...) is a story set in the past, so modern pictures are refused ----
+ERA_BAD = set("""car cars truck trucks bus buses jeepney tricycle motorcycle motorbike phone smartphone iphone laptop computer
+    city skyline building buildings traffic concrete plastic mall airport airplane aircraft aeroplane helicopter electric neon
+    supermarket modern urban office cctv drone highway tourist tourists resort hotel restaurant cafe screen television tv
+    solar turbine factory skyscraper bridge asphalt""".split())
+ERA_GOOD = set("""philippines philippine filipino visayan visayas pre-colonial precolonial boxer codex balangay butuan agusan
+    manunggul historic historical antique ancient traditional museum manuscript engraving painting illustration artifact artefact
+    sketch lithograph print archaeological heritage replica indigenous barangay datu babaylan junk ming porcelain""".split())
+ERA_TOPICS = [   # narration word -> searches that find real period art, artifacts and traditional crafts on Wikimedia Commons
+    (r"\b(salt|brine|saltmaker\w*)\b", ["salt making traditional boiling seawater clay pot", "traditional salt production historic"]),
+    (r"\b(ship|ships|junk|wreck\w*|sail\w*|boat|boats|vessel|reef|fleet|ports?)\b", ["balangay boat Philippines", "Chinese junk ship painting historic", "traditional wooden outrigger boat sailing"]),
+    (r"\b(porcelain|ceramics?|jars?|pottery|pots?)\b", ["Chinese porcelain trade ceramics Philippines museum", "Ming dynasty porcelain export"]),
+    (r"\b(gold|jewelry|ornaments?|brass)\b", ["Philippine gold artifacts Butuan", "Golden Tara Agusan"]),
+    (r"\b(datus?|barangay|chiefs?|timawa|alipin|nobles?|aristocra\w*)\b", ["Boxer Codex Visayan", "Boxer Codex Philippines illustration"]),
+    (r"\b(babaylan|healers?|rituals?|spirits?|sacred|ancestors?|burial|bones|shrines?)\b", ["babaylan Philippines", "Manunggul jar burial", "Philippine burial jar"]),
+    (r"\b(iron|mines?|ore|smiths?|forge)\b", ["traditional blacksmith forge Philippines", "kampilan sword Philippines"]),
+    (r"\b(warriors?|raiders?|spears?|swords?|mangayaw|battle|weapons?)\b", ["kampilan sword Philippines", "Visayan warriors Boxer Codex"]),
+    (r"\b(rice|roots?|cloth|weaving|woven|loom|cotton|beeswax|betel)\b", ["traditional weaving loom Philippines", "Ifugao rice terraces"]),
+    (r"\b(mangrove\w*|rivers?|jungle|uplands?|mountains?|forest)\b", ["mangrove forest river", "Philippine rainforest river"]),
+    (r"\b(market|merchants?|traders?|trading|warehouses?|bargain\w*|goods)\b", ["Boxer Codex", "historic trading port painting Southeast Asia"]),
+    (r"\b(women|woman|daughter|mother)\b", ["Boxer Codex Visayan woman", "traditional Philippine woman weaving"]),
+]
 MONEY_RX = re.compile(r"\b(money|cash|pesos?|centavos?|coins?|banknotes?|bills?|change|savings?|wages?|salary|salaries|income|payday|credit|"
                       r"debt|utang|price|prices|afford\w*|budget|remittances?|loan|loans|paid|pay|buy|buying|sell|selling|cost|costs)\b", re.I)
 MONEY_HARD_RX = re.compile(r"\b(money|cash|pesos?|centavos?|coins?|banknotes?|bills|change|savings?|wages?|salary|income|payday|remittances?)\b", re.I)
@@ -1413,11 +1437,22 @@ VARIANT_CROPS = [(0.0, 0.0), (1.0, 1.0), (0.5, 0.0), (1.0, 0.0), (0.0, 1.0), (0.
 VARIANT_SIZE = 0.72
 
 
+CF_GAP = float(os.environ.get("CF_GAP", "4"))       # seconds between AI picture requests (the free Cloudflare plan limits the rate)
+CF_LOCK = threading.Lock()
+
+
 class Library:
-    def __init__(self, cfg: Settings, tmp: Path, log, place: str, seed: str = ""):
+    _cf_last = 0.0
+
+    def __init__(self, cfg: Settings, tmp: Path, log, place: str, seed: str = "", era: str = "", era_query: str = ""):
         self.cfg, self.tmp, self.log, self.place = cfg, tmp, log, place or cfg.place
         self.seed = int(hashlib.sha256(seed.encode()).hexdigest()[:8], 16) if seed else 0
-        self.ph_only = is_philippine_story(self.place)
+        self.era = (era or os.environ.get("ERA", "")).strip()
+        self.era_query = (era_query or os.environ.get("ERA_QUERY", "")).strip() or re.split(r"[,;]", self.era)[0].strip()
+        self.era_qs: set = set()
+        self.ph_only = is_philippine_story(self.place) and not self.era
+        if self.era:
+            log(f"Historical mode: pictures must show {self.era}; modern stock footage is off.")
         self.used: set[str] = set()
         self.off: set[str] = set()
         self.fails: dict[str, int] = {}
@@ -1468,12 +1503,38 @@ class Library:
         people = "local" if (self.ph_only and s.abroad) else self.cfg.people
         kind = "Documentary footage" if motion else "Documentary photograph"
         move = " Subtle natural camera movement, realistic motion." if motion else ""
+        if self.era:
+            moment = re.sub(r"\s+", " ", s.text).strip()[:240]
+            return (f"Historical illustration in the style of a detailed museum painting, {shot}. Setting: {self.era}. "
+                    f"Illustrate this moment of the story: \"{moment}\" Key visual: {subject}. Lighting: {light}. {crowd} People wear only period clothing of that time and place: "
+                    "woven cloth, bark cloth, gold ornaments; houses of bamboo and nipa palm; wooden plank boats with woven sails. "
+                    "No modern objects at all: no electricity, plastic, metal cans, cars, phones, concrete buildings or modern clothing. "
+                    "No famous or recognizable persons, no text, no captions, no logos.").replace("  ", " ")
         if is_money(s.text):
             feel += (" Any money shown is Philippine pesos only: Philippine peso coins (1, 5, 10 and 20 peso) and Philippine peso banknotes "
                      "(Bangko Sentral ng Pilipinas), no dollars, no euros, no foreign currency.")
         return (f"{kind}, {shot}, in {place}. Subject: {subject}.{feel} {crowd} Lighting: {light}.{move} "
                 f"Ordinary anonymous {people} people where people appear, no famous or recognizable persons, "
                 "documentary style, realistic, no text, no captions, no logos.").replace("  ", " ")
+
+    def era_queries(self, s: Scene) -> list[tuple[str, str]]:
+        out = []
+        for rx, qs in ERA_TOPICS:
+            if re.search(rx, s.text, re.I):
+                turn = (s.index + self.seed) % len(qs)
+                for q in (qs[turn:] + qs[:turn])[:2]:
+                    out.append((q, s.concept))
+                    self.era_qs.add(q)
+            if len(out) >= 4:
+                break
+        for p in (getattr(s, "phrases", None) or [])[:2]:
+            q = f"{search_form(p)} {self.era_query}".strip()
+            out.append((q, s.concept))
+        if self.relaxed or not out:
+            for q in ("Boxer Codex", f"{self.era_query} painting", f"{self.era_query} museum artifact"):
+                out.append((q, s.concept))
+                self.era_qs.add(q)
+        return list(dict.fromkeys(out))[:8]
 
     def queries(self, s: Scene) -> list[tuple[str, str]]:
         """Search queries that are literally the narration's own phrases (3-6 per scene, best first).
@@ -1486,6 +1547,8 @@ class Library:
         6    one concept query as the last resort (the old behaviour)
         Relaxed pass only: a 3rd phrase, near-synonyms (NEAR), a 2nd concept, then generic place shots.
         """
+        if self.era:
+            return self.era_queries(s)
         phrases = list(getattr(s, "phrases", None) or visual_phrases(s.text, 5))
         if self.ph(s):
             place_tag = "philippines"
@@ -1607,14 +1670,20 @@ class Library:
         Returns 0 for maps, logos, charts, illustrations, official portraits, animations and foreign footage.
         """
         cur = self.cur
-        if tags & REJECT_TAGS or tags & NOT_PICTURES or tags & OFFICIAL_BLOCK:
+        if self.era:
+            if tags & (ERA_BAD | NOT_PICTURES | OFFICIAL_BLOCK | {"animation", "animated", "3d", "render", "cartoon", "greenscreen",
+                                                                   "chroma", "template", "particles", "abstract"}):
+                return 0
+        elif tags & REJECT_TAGS or tags & NOT_PICTURES or tags & OFFICIAL_BLOCK:
             return 0
-        if PESO_ONLY and tags & FOREIGN_CURRENCY:
+        if PESO_ONLY and not self.era and tags & FOREIGN_CURRENCY:
             return 0                       # dollars, euros, crypto charts ... are never Philippine money
         if PH_TRUST_QUERY and rank is not None and rank < 3 and PH_WORDS & set(via.lower().split()):
             tags = tags | {"philippines"}
         geo = 0
-        if self.ph_only and cur is not None and cur.abroad:
+        if self.era:
+            geo = 3 if tags & ERA_GOOD else 0
+        elif self.ph_only and cur is not None and cur.abroad:
             own = COUNTRIES[cur.abroad][2]
             if not tags & own or tags & PH_WORDS or tags & (FOREIGN_WORDS - own):
                 return 0
@@ -1643,6 +1712,8 @@ class Library:
                     fid += 8 + 2 * wt
 
         conc = min(len(tags & BY_NAME[concept][3]), 4) * 4
+        if self.era and fid <= 0 and via in self.era_qs and rank is not None and rank < 6 and tags & ERA_GOOD:
+            fid = FLOOR_OK                 # a period picture found by a topic search (balangay, Boxer Codex ...) is a fair match
         if fid <= 0:
             return (min(conc, 10) + min(geo, 2)) if conc else 0   # concept-only: always below FLOOR_OK, so only the relaxed pass accepts it
         bonus = 2 * (3 - rank) if rank is not None and rank < 3 else 0
@@ -1805,10 +1876,20 @@ class Library:
         c = self.cfg
         if not (c.cf_account and c.cf_token):
             return False
-        r = requests.post(
-            f"https://api.cloudflare.com/client/v4/accounts/{c.cf_account}/ai/run/@cf/black-forest-labs/flux-1-schnell",
-            headers={"Authorization": f"Bearer {c.cf_token}"},
-            json={"prompt": self.prompt(s)[:2000], "steps": 6}, timeout=120)
+        url = f"https://api.cloudflare.com/client/v4/accounts/{c.cf_account}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+        body = {"prompt": self.prompt(s)[:2000], "steps": 6}
+        for attempt in range(1, 5):
+            with CF_LOCK:                                     # one picture request at a time, with a gap, so the free limit is not hit
+                wait = CF_GAP - (time.time() - Library._cf_last)
+                if wait > 0:
+                    time.sleep(wait)
+                r = requests.post(url, headers={"Authorization": f"Bearer {c.cf_token}"}, json=body, timeout=120)
+                Library._cf_last = time.time()
+            if r.status_code != 429 or attempt == 4:
+                break
+            pause = 20 * attempt
+            self.log(f"cloudflare is busy (HTTP 429); waiting {pause}s before trying scene {s.index + 1} again")
+            time.sleep(pause)
         r.raise_for_status()
         out = self._out(s, ".jpg")
         out.write_bytes(base64.b64decode(r.json()["result"]["image"]))
@@ -2034,15 +2115,18 @@ class Library:
                 self.fails[name] = self.fails.get(name, 0) + 1
                 self.log(f"{name} failed on scene {s.index + 1}: {_short(e)}")
                 status = getattr(getattr(e, "response", None), "status_code", 0)
-                if status in (401, 402, 403) or self.fails[name] >= 3:
+                if status in (401, 402, 403) or self.fails[name] >= (8 if status == 429 else 3):
                     self.off.add(name)
-                    self.log(f"{name} is switched off for the rest of this video")
+                    self.log(f"{name} is switched off for the rest of this video"
+                             + (" (the free daily limit may be used up; try again tomorrow)" if status == 429 else ""))
         return False
 
     def fetch(self, s: Scene) -> None:
         """Narration-first: real footage that matches the words, then AI made from the words, then a close match, then generic."""
         self.cur = s
         order = list(self.cfg.sources)
+        if self.era and os.environ.get("ERA_STOCK", "0") != "1":
+            order = [n for n in order if n in ("commons", "cloudflare", "local")]
         if self.ph_only and "commons" in order and "cloudflare" in order:
             order.remove("commons")
             order.insert(order.index("cloudflare"), "commons")
@@ -2434,7 +2518,7 @@ def generate(source: str | Path, cfg: Settings,
         if cfg._kbps and cfg._kbps < 900:
             log(f"MAX_MB={cfg.max_mb:g} allows only {cfg._kbps} kbps for "
                 f"{total / 60:.0f} minutes; pictures will look soft")
-        lib = Library(cfg, tmp, log, job_info["place"], job_info["title"])
+        lib = Library(cfg, tmp, log, job_info["place"], job_info["title"], job_info.get("era", ""), job_info.get("era_query", ""))
         run_visual_agent(scenes, job_info["place"], log)
         cancel = threading.Event()
         with ThreadPoolExecutor(max_workers=1) as pool:
