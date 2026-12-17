@@ -1,0 +1,7 @@
+{
+  "jobId": "1797544104390",
+  "status": "failed",
+  "attempts": 1,
+  "error": "Could not push the video to the repo:  behind\nhint: its remote counterpart. If you want to integrate the remote changes,\nhint: use 'git pull' before pushing again.\nhint: See the 'Note about fast-forwards' in 'git push --help' for details.",
+  "title": "Sara Duterte Impeachment Conviction: Senate Removes VP in Historic Vote"
+}
