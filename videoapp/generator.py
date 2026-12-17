@@ -26,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-17-narration-match-v3n-historical-paced"
+GENERATOR_VERSION = "2026-12-17-narration-match-v3o-quota-stop"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 # ---- narration-match settings (all optional; defaults are safe) -------------------------------
@@ -1878,15 +1878,20 @@ class Library:
             return False
         url = f"https://api.cloudflare.com/client/v4/accounts/{c.cf_account}/ai/run/@cf/black-forest-labs/flux-1-schnell"
         body = {"prompt": self.prompt(s)[:2000], "steps": 6}
-        for attempt in range(1, 5):
+        for attempt in range(1, 4):
             with CF_LOCK:                                     # one picture request at a time, with a gap, so the free limit is not hit
                 wait = CF_GAP - (time.time() - Library._cf_last)
                 if wait > 0:
                     time.sleep(wait)
                 r = requests.post(url, headers={"Authorization": f"Bearer {c.cf_token}"}, json=body, timeout=120)
                 Library._cf_last = time.time()
-            if r.status_code != 429 or attempt == 4:
+            if r.status_code != 429:
                 break
+            if attempt == 3:                                  # refused after waiting 20s and 40s: the daily free limit is used up
+                self.off.add("cloudflare")
+                self.log("cloudflare: the free daily limit for AI pictures looks used up, so AI pictures are off for this video. "
+                         "It resets about 8:00 in the morning (Philippine time); run again then.")
+                return False
             pause = 20 * attempt
             self.log(f"cloudflare is busy (HTTP 429); waiting {pause}s before trying scene {s.index + 1} again")
             time.sleep(pause)
