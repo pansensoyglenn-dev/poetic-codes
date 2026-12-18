@@ -26,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-17-narration-match-v3q-era-reuse"
+GENERATOR_VERSION = "2026-12-17-cinematic-v4a"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 # ---- narration-match settings (all optional; defaults are safe) -------------------------------
@@ -130,6 +130,55 @@ class Scene:
     role: str = ""                                    # "intro", "mid" or "outro" = the presenter is on screen for this scene
     agent_queries: list = field(default_factory=list) # extra stock queries suggested by the visual agent
     agent_prompt: str = ""                            # a better picture prompt suggested by the visual agent
+    fade_in: float = 0.0                              # seconds of fade up from black at the start (dip transition)
+    fade_out: float = 0.0                             # seconds of fade down to black at the end (dip transition)
+
+
+# ---------------------------------------------------------------- cinematic settings (all optional) ------------------
+GRADE = os.environ.get("GRADE", "cinema").strip().lower()          # cinema | warm | cool | documentary | none  (one grade for the whole video)
+FILM_GRAIN = float(os.environ.get("FILM_GRAIN", "2"))               # 0 = none ... 6 = heavy; a gentle moving grain
+VIGNETTE = os.environ.get("VIGNETTE", "1") != "0"
+PARALLAX = os.environ.get("PARALLAX", "1") != "0"                   # soft-focus falloff + slight depth drift on stills
+PARALLAX_DEPTH = float(os.environ.get("PARALLAX_DEPTH", "0.012"))   # how much slower the background drifts (fraction of zoom)
+HANDHELD = float(os.environ.get("HANDHELD", "1.0"))                 # 0 = locked off, 1 = subtle breathing, 2 = more
+MOTION_ENERGY = os.environ.get("MOTION_ENERGY", "1") != "0"         # calm words move slowly, tense words move more
+BREATHS = os.environ.get("BREATHS", "1") != "0"                     # a short pause after sentences, longer before a presenter
+DIP_TRANSITIONS = os.environ.get("DIP_TRANSITIONS", "1") != "0"     # dip through black around the presenter and at the ends
+AESTHETIC = os.environ.get("AESTHETIC", "1") != "0"                 # reject blurry, dark, flat or cluttered stock pictures
+AESTHETIC_MIN = float(os.environ.get("AESTHETIC_MIN", "0.30"))
+AMBIENCE = os.environ.get("AMBIENCE", "1") != "0"                   # very quiet room tone under the voice, so silences are not dead
+PRESENTER_NAME = os.environ.get("PRESENTER_NAME", "Glenn Junsay Pansensoy").strip()
+LOWER_THIRD = os.environ.get("LOWER_THIRD", "1") != "0"             # name card when the presenter first appears
+
+
+# Moves are chosen from what the narration is about (a horizon pans, a face pushes in, hope rises, loss sinks), then
+# scaled by how tense or calm the words are.
+_MOVE_RX = [
+    ("pan_right", re.compile(r"\b(sea|ocean|river|coast|shore|horizon|island|islands|mountain|mountains|valley|field|fields|landscape|reef|beach|road|journey|travel\w*|sail\w*)\b", re.I)),
+    ("rise_push", re.compile(r"\b(hope|dawn|sunrise|morning|begin\w*|dream\w*|future|rise|rising|new)\b", re.I)),
+    ("tilt_down", re.compile(r"\b(fall|fell|loss|lost|death|died|grave|bones|burial|collapse\w*|sink\w*|debt|poverty|hunger)\b", re.I)),
+    ("push", re.compile(r"\b(face|faces|hand|hands|eyes|mother|child|children|girl|boy|whisper\w*|secret|decid\w*|choice|chose|fear\w*)\b", re.I)),
+    ("tilt_up", re.compile(r"\b(tower|sky|tree|trees|sail|sails|smoke|palm|palms|mast|temple|church)\b", re.I)),
+    ("pull", re.compile(r"\b(alone|empty|vast|silence|quiet|gone|end|ended|remember\w*|forever)\b", re.I)),
+]
+_HIGH_RX = re.compile(r"\b(storm|typhoon|raid\w*|attack\w*|war|fight\w*|battle|violence|killed|danger\w*|chase\w*|race|crash\w*|rush\w*|fear\w*|threat\w*|wreck\w*|flee|fled|harass\w*|strike|angry|urgent)\b", re.I)
+_LOW_RX = re.compile(r"\b(quiet|calm|gentle|peace\w*|slow\w*|morning|rest|sleep\w*|silence|still|soft\w*|remember\w*|memory|home|family|dawn|sunset)\b", re.I)
+
+
+def scene_energy(text: str) -> float:
+    """0.7 for calm narration, 1.0 for ordinary, up to 1.4 for tense narration: scales how far the camera travels."""
+    if not MOTION_ENERGY:
+        return 1.0
+    hi, lo = len(_HIGH_RX.findall(text)), len(_LOW_RX.findall(text))
+    return max(0.7, min(1.4, 1.0 + 0.18 * hi - 0.15 * lo))
+
+
+def pick_move(s) -> str:
+    """A motivated camera move for this scene; ties and repeats are broken by scene number so neighbours differ."""
+    low = s.text
+    hits = [name for name, rx in _MOVE_RX if rx.search(low)]
+    pool = hits or list(MOVES)
+    return pool[(s.index + 2 * s.variant) % len(pool)] if len(pool) > 1 else pool[0]
 
 
 # ---------------------------------------------------------------- presenter (your photo: intro, middle, outro) --
@@ -639,7 +688,46 @@ def split_scenes(job: dict, cfg: Settings) -> list[Scene]:
     for sc in out:
         if sc.role:
             sc.kind, sc.source = "presenter", "presenter"
+    pace_scenes(out)
+    plan_transitions(out)
     return out
+
+
+def pace_scenes(scenes: list) -> None:
+    """Give the story room to breathe: a short pause after a sentence ends, a longer one after a question or a heavy line,
+    and a beat before the presenter steps in. (The voice track is padded with silence, so the picture simply stays a little longer.)"""
+    if not BREATHS:
+        return
+    for i, sc in enumerate(scenes):
+        if sc.role or sc.hold:
+            continue
+        t = sc.text.rstrip("\"'\u201d\u2019) ")
+        hold = 0.25
+        if t.endswith(("?", "!", "\u2026")):
+            hold = 0.6
+        elif not t.endswith("."):
+            hold = 0.0                                  # the sentence continues in the next scene: no pause
+        elif len(t.split()) < 12:
+            hold = 0.45                                 # a short, punchy line lands better with a beat after it
+        if _HIGH_RX.search(t) and hold:
+            hold += 0.15
+        if i + 1 < len(scenes) and scenes[i + 1].role in ("mid", "outro"):
+            hold += 0.4
+        sc.hold = round(min(hold, 1.2), 2)
+
+
+def plan_transitions(scenes: list) -> None:
+    """Dissolves stay the default between pictures. Dips through black mark the bigger moments: the start, the end,
+    and every step into or out of the presenter, so the presenter feels like part of the film instead of a cut-in."""
+    if not DIP_TRANSITIONS or not scenes:
+        return
+    scenes[0].fade_in = max(scenes[0].fade_in, 0.8)
+    scenes[-1].fade_out = max(scenes[-1].fade_out, 1.6)
+    for i in range(1, len(scenes)):
+        a, b = scenes[i - 1], scenes[i]
+        if bool(a.role) != bool(b.role):
+            a.fade_out = max(a.fade_out, 0.45)
+            b.fade_in = max(b.fade_in, 0.45)
 
 
 SIGN_OFF = ("This has been Glenn Junsay Pansensoy. For more stories and lessons, visit Poetic Codes at "
@@ -1432,9 +1520,59 @@ def hamming(a: int, b: int) -> int:
     return bin(a ^ b).count("1")
 
 
+def aesthetic(path: Path, kind: str, tmp: Path) -> float | None:
+    """A cheap 0..1 'does this look like a good shot' score from the picture alone (no model needed):
+    sharpness, exposure, contrast, and clutter (too many edges everywhere = a busy snapshot, not a composed shot)."""
+    try:
+        src = Path(path)
+        if kind == "video":
+            frame = Path(tmp) / f"aes_{os.getpid()}_{threading.get_ident()}.jpg"
+            mid = max(0.0, duration_of(src) / 2)
+            run(["ffmpeg", "-y", "-v", "error", "-ss", f"{mid:.2f}", "-i", src, "-frames:v", "1", "-vf", "scale=320:-2", frame],
+                "Judging a clip", timeout=60)
+            src = frame
+        with Image.open(src) as im:
+            im.draft("L", (400, 400))
+            g = ImageOps.exif_transpose(im).convert("L")
+        if kind == "video":
+            Path(src).unlink(missing_ok=True)
+        ar = g.width / max(1, g.height)
+        g = g.resize((200, max(1, round(200 / ar))), Image.LANCZOS)
+        px = list(g.getdata())
+        n = len(px)
+        mean = sum(px) / n
+        sd = math.sqrt(sum((v - mean) ** 2 for v in px) / n)
+        edges = list(g.filter(ImageFilter.FIND_EDGES).getdata())
+        em = sum(edges) / n
+        busy = sum(1 for v in edges if v > 40) / n
+        sharp = min(1.0, em / 12.0)
+        expo = max(0.0, 1.0 - abs(mean - 118) / 118)
+        contrast = min(1.0, sd / 55.0)
+        score = 0.40 * sharp + 0.25 * expo + 0.25 * contrast + 0.10 * (1.0 if ar >= 1.2 else 0.6)
+        return max(0.0, min(1.0, score - max(0.0, busy - 0.30)))
+    except Exception:
+        return None
+
+
+def focus_of(im: Image.Image) -> tuple[float, float]:
+    """Where the subject probably is: the centre of edge energy, kept near the middle so nothing is cut off badly."""
+    try:
+        g = im.convert("L").resize((64, 36), Image.BILINEAR)
+        e = list(g.filter(ImageFilter.FIND_EDGES).getdata())
+        tot = sum(e)
+        if tot < 200:
+            return 0.5, 0.5
+        cx = sum((i % 64) * v for i, v in enumerate(e)) / tot / 63
+        cy = sum((i // 64) * v for i, v in enumerate(e)) / tot / 35
+        return 0.5 + max(-0.18, min(0.18, (cx - 0.5) * 0.7)), 0.5 + max(-0.12, min(0.12, (cy - 0.5) * 0.7))
+    except Exception:
+        return 0.5, 0.5
+
+
 # Six different framings, used when a picture has to be shown again: (how far right, how far down) the 72% window sits.
 VARIANT_CROPS = [(0.0, 0.0), (1.0, 1.0), (0.5, 0.0), (1.0, 0.0), (0.0, 1.0), (0.5, 1.0)]
 VARIANT_SIZE = 0.72
+VARIANT_SIZES = (0.78, 0.60, 0.70, 0.54, 0.66, 0.58)   # each showing of the same picture is a different shot size: wide, tight, detail ...
 
 
 CF_GAP = float(os.environ.get("CF_GAP", "4"))       # seconds between AI picture requests (the free Cloudflare plan limits the rate)
@@ -1519,11 +1657,12 @@ class Library:
             subject = BY_NAME[s.concept][4]
         feel = f" Scene feel: {BY_NAME[s.concept][4]}." if safe and len(safe) < 2 else ""
         people = "local" if (self.ph_only and s.abroad) else self.cfg.people
-        kind = "Documentary footage" if motion else "Documentary photograph"
+        kind = ("Cinematic documentary footage, shot on a 35mm lens" if motion
+                else "Cinematic documentary photograph, shot on a 35mm lens, shallow depth of field")
         move = " Subtle natural camera movement, realistic motion." if motion else ""
         if self.era:
             moment = re.sub(r"\s+", " ", s.text).strip()[:240]
-            return (f"Historical illustration in the style of a detailed museum painting, {shot}. Setting: {self.era}. "
+            return (f"Historical illustration in the style of a detailed museum oil painting with warm natural light, {shot}. Setting: {self.era}. "
                     f"Illustrate this moment of the story: \"{moment}\" Key visual: {subject}. Lighting: {light}. {crowd} People wear only period clothing of that time and place: "
                     "woven cloth, bark cloth, gold ornaments; houses of bamboo and nipa palm; wooden plank boats with woven sails. "
                     "No modern objects at all: no electricity, plastic, metal cans, cars, phones, concrete buildings or modern clothing. "
@@ -1532,8 +1671,10 @@ class Library:
             feel += (" Any money shown is Philippine pesos only: Philippine peso coins (1, 5, 10 and 20 peso) and Philippine peso banknotes "
                      "(Bangko Sentral ng Pilipinas), no dollars, no euros, no foreign currency.")
         return (f"{kind}, {shot}, in {place}. Subject: {subject}.{feel} {crowd} Lighting: {light}.{move} "
-                f"Ordinary anonymous {people} people where people appear, no famous or recognizable persons, "
-                "documentary style, realistic, no text, no captions, no logos.").replace("  ", " ")
+                f"Ordinary anonymous {people} people where people appear, no famous or recognizable persons. "
+                "Candid and imperfect like real photography: natural skin and materials, true-to-life colour, soft film grain, "
+                "composed on the rule of thirds with a clear foreground, subject and background. "
+                "Not CGI, not an illustration, not over-saturated, no text, no captions, no logos.").replace("  ", " ")
 
     def era_queries(self, s: Scene) -> list[tuple[str, str]]:
         out = []
@@ -1758,6 +1899,12 @@ class Library:
                 self.log(f"scene {s.index + 1}: picture match {sim:.3f} ({source})")
                 if sim < CLIP_MIN:
                     raise RuntimeError(f"picture does not look like the words (CLIP {sim:.3f} < {CLIP_MIN})")
+        if AESTHETIC and source in ("pexels", "pixabay", "pexels_photo", "commons") and not self.era:
+            aes = aesthetic(Path(path), kind, self.tmp)
+            if aes is not None:
+                s.note = f"look={aes:.2f}"
+                if aes < AESTHETIC_MIN:
+                    raise RuntimeError(f"picture is blurry, dark, flat or cluttered (look {aes:.2f} < {AESTHETIC_MIN})")
         if source != "card":
             fp = picture_hash(Path(path), kind, self.tmp)
             if fp is not None and source not in ("cloudflare", "local"):
@@ -2199,22 +2346,34 @@ def caption_chunks(text: str, secs: float, per: int) -> list[tuple[float, float,
 
 
 def write_ass(s: Scene, cfg: Settings, path: Path) -> Path:
+    """Captions: smaller and calmer than before, inside the title-safe area, each line fading in and out;
+    plus a name card when the presenter first appears."""
     w, h = cfg.size
     base = min(w, h)
-    fs, small = int(base * 0.047), int(base * 0.024)
+    fs, small = int(base * 0.044), int(base * 0.022)
     bar = max(0, int((h - w / 2.39) / 2)) if cfg.letterbox and w > h else 0
-    margin = int(h * 0.16) if h > w else bar + int(h * (0.025 if bar else 0.065))
+    safe_v = int(h * 0.075)                                   # title-safe: 7.5% up from the bottom
+    margin = int(h * 0.16) if h > w else bar + safe_v
+    side = max(w // 9, int(w * 0.08))
     secs = s.frames / cfg.fps
+    lower = int(base * 0.036)
     lines = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {w}", f"PlayResY: {h}", "WrapStyle: 0", "",
              "[V4+ Styles]",
              "Format: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV",
-             f"Style: Cap,DejaVu Sans,{fs},&H00FFFFFF,&H00101010,&H80000000,-1,1,{max(2, fs // 14)},1,2,{w // 12},{w // 12},{margin}",
+             f"Style: Cap,DejaVu Sans,{fs},&H00F8F8F8,&H00101010,&H96000000,-1,1,{max(2, fs // 15)},{max(1, fs // 22)},2,{side},{side},{margin}",
              f"Style: Tag,DejaVu Sans,{small},&H75FFFFFF,&H90101010,&H80000000,0,1,2,0,7,{w // 40},{w // 40},{int(h * (0.13 if cfg.letterbox and w > h else 0.025))}",
+             f"Style: Lower,DejaVu Sans,{lower},&H00FFFFFF,&H00101010,&H96000000,-1,1,2,1,1,{w // 18},{w // 18},{bar + int(h * 0.13)}",
              "", "[Events]", "Format: Layer,Start,End,Style,Text"]
     clean = lambda t: t.replace("\\", "/").replace("{", "(").replace("}", ")")
     if cfg.captions:
-        for a, b, text in caption_chunks(s.text, secs, 7 if h > w else 12):
-            lines.append(f"Dialogue: 0,{ass_time(a)},{ass_time(b)},Cap,{clean(text)}")
+        chunks = caption_chunks(s.text, secs, 7 if h > w else 11)
+        for n, (a, b, text) in enumerate(chunks):
+            out_fade = 180 if n == len(chunks) - 1 else 0          # lines cut cleanly into each other; the last one fades away
+            lines.append(f"Dialogue: 0,{ass_time(a)},{ass_time(b)},Cap,{{\\fad(120,{out_fade})}}{clean(text)}")
+    if LOWER_THIRD and s.role == "intro" and secs > 5.5 and PRESENTER_NAME:
+        a, b = 1.6, min(secs - 0.5, 6.4)
+        sub = f"{{\\fs{int(lower * 0.62)}\\b0\\c&HC8C8C8&}}Poetic Codes  \u00b7  {YT_HANDLE}"
+        lines.append(f"Dialogue: 1,{ass_time(a)},{ass_time(b)},Lower,{{\\fad(350,350)}}{clean(PRESENTER_NAME)}\\N{sub}")
     tag = {"agnes": "AI-generated scene", "cloudflare": "AI-generated image",
            "pexels": "Illustrative footage", "pixabay": "Illustrative footage",
            "pexels_photo": "Illustrative photo", "commons": "Illustrative photo"}.get(s.source)
@@ -2224,47 +2383,128 @@ def write_ass(s: Scene, cfg: Settings, path: Path) -> Path:
     return path
 
 
+_GRADES = {
+    # one grade for the whole film: a soft S-curve (lifted blacks, gentle highlight roll-off) and split toning
+    "cinema": ("curves=all='0/0.02 0.20/0.16 0.50/0.50 0.80/0.86 1/0.98',"
+               "colorbalance=rs=-0.04:bs=0.05:rm=0.01:bm=-0.01:rh=0.05:gh=0.01:bh=-0.05,eq=contrast=1.03:saturation=1.06"),
+    "warm": ("curves=all='0/0.02 0.20/0.17 0.50/0.52 0.80/0.86 1/0.98',"
+             "colorbalance=rs=0.02:bs=-0.03:rm=0.04:bm=-0.04:rh=0.06:bh=-0.06,eq=contrast=1.03:saturation=1.05"),
+    "cool": ("curves=all='0/0.02 0.20/0.16 0.50/0.50 0.80/0.85 1/0.98',"
+             "colorbalance=rs=-0.05:bs=0.06:rm=-0.02:bm=0.03:rh=0.02:bh=0.01,eq=contrast=1.03:saturation=0.98"),
+    "documentary": "eq=contrast=1.05:saturation=1.06",
+    "none": "",
+}
+
+
 def look(cfg: Settings) -> str:
+    """The film's look, applied identically to every scene (pictures, clips and presenter): grade, vignette, grain, letterbox."""
     w, h = cfg.size
-    f = ["eq=contrast=1.05:saturation=1.06", "vignette=PI/5.5"]
-    grain = min(cfg.grain, 3)
-    if grain:
-        f.append(f"noise=c0s={grain}:c0f=t")
+    f = []
+    grade = _GRADES.get(GRADE, _GRADES["cinema"])
+    if grade:
+        f.append(grade)
+    if VIGNETTE:
+        f.append("vignette=PI/5.5")
+    grain = max(FILM_GRAIN, float(min(getattr(cfg, "grain", 0) or 0, 3)))
+    if grain > 0:
+        f.append(f"noise=c0s={min(grain, 8):g}:c0f=t+u")
     if cfg.letterbox and w > h:
         bar = max(0, int((h - w / 2.39) / 2))
         if bar:
             f.append(f"drawbox=x=0:y=0:w=iw:h={bar}:color=black:t=fill,"
                      f"drawbox=x=0:y=ih-{bar}:w=iw:h={bar}:color=black:t=fill")
-    return ",".join(f)
+    return ",".join(f) if f else "null"
 
 
 MOVES = ("push", "pan_right", "pull", "tilt_up", "pan_left", "rise_push", "tilt_down")
 
 
-def camera_frame(im: Image.Image, size, move: str, p: float) -> Image.Image:
+def _smooth(p: float) -> float:
+    """Smootherstep: starts and ends the move very gently, like a real operator easing in and out."""
+    p = max(0.0, min(1.0, p))
+    return p * p * p * (p * (p * 6 - 15) + 10)
+
+
+def camera_frame(im: Image.Image, size, move: str, p: float, focus=(0.5, 0.5), amp: float = 1.0,
+                 secs: float = 8.0, seed: float = 0.0, zoom_mul: float = 1.0) -> Image.Image:
+    """One frame of a camera move over a still. `focus` is where the subject is, `amp` how far the camera travels
+    (calm narration 0.7, tense 1.4), and a slow two-wave breathing is added when HANDHELD > 0."""
     w, h = size
-    e = 0.5 - 0.5 * math.cos(math.pi * p)
-    zoom, cx, cy = 1.14, 0.5, 0.5
+    e = _smooth(p)
+    fx, fy = focus
+    zoom, cx, cy = 1.10, fx, fy
+    d = 0.12 * amp
+    span = 0.60 * amp
     if move == "push":
-        zoom = 1.02 + 0.16 * e
+        zoom = 1.03 + d * e
     elif move == "pull":
-        zoom = 1.18 - 0.16 * e
+        zoom = 1.03 + d * (1 - e)
     elif move == "pan_right":
-        cx = 0.15 + 0.7 * e
+        zoom, cx = 1.12, fx + (e - 0.5) * span
     elif move == "pan_left":
-        cx = 0.85 - 0.7 * e
+        zoom, cx = 1.12, fx - (e - 0.5) * span
     elif move == "tilt_up":
-        cy = 0.85 - 0.7 * e
+        zoom, cy = 1.12, fy - (e - 0.5) * span
     elif move == "tilt_down":
-        cy = 0.15 + 0.7 * e
-    else:
-        zoom, cx, cy = 1.04 + 0.15 * e, 0.4 + 0.2 * e, 0.65 - 0.3 * e
+        zoom, cy = 1.12, fy + (e - 0.5) * span
+    else:                                              # rise_push: lift and move in together
+        zoom, cx, cy = 1.04 + 0.5 * d * e + 0.04, fx, fy + 0.5 * span * (0.5 - e) * 0.6
+    zoom *= zoom_mul
     scale = max(w / im.width, h / im.height) * zoom
     cw, ch = w / scale, h / scale
-    x = (im.width - cw) * cx + math.sin(p * 9.1) * 0.0012 * im.width
-    y = (im.height - ch) * cy + math.sin(p * 7.3 + 1) * 0.0012 * im.height
+    t = p * secs
+    sway_x = sway_y = 0.0
+    if HANDHELD > 0:
+        k = HANDHELD * 0.0016
+        sway_x = k * (math.sin(2 * math.pi * 0.31 * t + seed) + 0.5 * math.sin(2 * math.pi * 0.83 * t + seed * 1.7)) * im.width
+        sway_y = k * (math.sin(2 * math.pi * 0.27 * t + seed * 2.3) + 0.5 * math.sin(2 * math.pi * 0.71 * t + seed * 0.6)) * im.height
+    x = (im.width - cw) * min(max(cx, 0.0), 1.0) + sway_x
+    y = (im.height - ch) * min(max(cy, 0.0), 1.0) + sway_y
     x, y = min(max(x, 0), im.width - cw), min(max(y, 0), im.height - ch)
     return im.transform(size, Image.AFFINE, (cw / w, 0, x, 0, ch / h, y), resample=Image.BILINEAR)
+
+
+_FOCUS_MASKS: dict = {}
+
+
+def _focus_mask(size) -> Image.Image:
+    """A soft oval: white in the middle (the subject stays sharp), black at the edges (they fall softly out of focus)."""
+    if size not in _FOCUS_MASKS:
+        w, h = size
+        small = Image.new("L", (64, 36), 0)
+        ImageDraw.Draw(small).ellipse([9, 4, 55, 32], fill=255)
+        _FOCUS_MASKS[size] = small.filter(ImageFilter.GaussianBlur(5)).resize((w, h), Image.BICUBIC)
+    return _FOCUS_MASKS[size]
+
+
+def prepare_still(s: Scene, cfg: Settings) -> dict:
+    """Everything needed to draw any frame of a still scene (shared by the scene render and its transition frame)."""
+    im = load_still(s, cfg)
+    if s.variant:
+        fx, fy = VARIANT_CROPS[(s.variant - 1) % len(VARIANT_CROPS)]
+        size = VARIANT_SIZES[(s.variant - 1) % len(VARIANT_SIZES)]
+        cw, ch = round(im.width * size), round(im.height * size)
+        left, top = round((im.width - cw) * fx), round((im.height - ch) * fy)
+        im = im.crop((left, top, left + cw, top + ch))
+    seed = (int(hashlib.sha256(s.text.encode()).hexdigest()[:6], 16) % 628) / 100.0
+    bg = None
+    if PARALLAX:
+        bg = _dim(im.filter(ImageFilter.GaussianBlur(max(1.6, im.width / 700))), 0.95)
+    return {"im": im, "bg": bg, "move": pick_move(s), "focus": focus_of(im), "amp": scene_energy(s.text),
+            "secs": s.frames / cfg.fps, "seed": seed, "size": cfg.size}
+
+
+def _dim(im: Image.Image, k: float) -> Image.Image:
+    return im.point(lambda v: int(v * k))
+
+
+def still_frame(prep: dict, p: float) -> Image.Image:
+    fg = camera_frame(prep["im"], prep["size"], prep["move"], p, prep["focus"], prep["amp"], prep["secs"], prep["seed"])
+    if prep["bg"] is None:
+        return fg
+    bg = camera_frame(prep["bg"], prep["size"], prep["move"], p, prep["focus"], prep["amp"] * (1 - 3 * PARALLAX_DEPTH),
+                      prep["secs"], prep["seed"], zoom_mul=1 - PARALLAX_DEPTH)
+    return Image.composite(fg, bg, _focus_mask(prep["size"]))
 
 
 def cover_filter(cfg: Settings) -> str:
@@ -2301,7 +2541,7 @@ def make_tail(s: Scene, cfg: Settings, tmp: Path) -> Path | None:
                 if tail.is_file():
                     break
         else:
-            camera_frame(load_still(s, cfg), cfg.size, MOVES[s.index % len(MOVES)], 1.0).save(tail)
+            still_frame(prepare_still(s, cfg), 1.0).save(tail)
     except (AppError, OSError, ZeroDivisionError):
         return None
     return tail if tail.is_file() else None
@@ -2330,26 +2570,26 @@ def render_scene(s: Scene, cfg: Settings, tmp: Path, prev_tail: Path | None) -> 
         reframe = ""
         if s.variant:
             fx, fy = VARIANT_CROPS[(s.variant - 1) % len(VARIANT_CROPS)]
-            reframe = (f"crop=trunc(iw*{VARIANT_SIZE}/2)*2:trunc(ih*{VARIANT_SIZE}/2)*2:(iw-ow)*{fx}:(ih-oh)*{fy},")
+            vs = VARIANT_SIZES[(s.variant - 1) % len(VARIANT_SIZES)]
+            reframe = (f"crop=trunc(iw*{vs}/2)*2:trunc(ih*{vs}/2)*2:(iw-ow)*{fx}:(ih-oh)*{fy},")
         chain = f"[0:v]setpts={slow:.4f}*(PTS-STARTPTS),fps={cfg.fps},{reframe}{cover_filter(cfg)}"
     else:
-        im = load_still(s, cfg)
-        if s.variant:
-            fx, fy = VARIANT_CROPS[(s.variant - 1) % len(VARIANT_CROPS)]
-            cw, ch = round(im.width * VARIANT_SIZE), round(im.height * VARIANT_SIZE)
-            left, top = round((im.width - cw) * fx), round((im.height - ch) * fy)
-            im = im.crop((left, top, left + cw, top + ch))
-        move = MOVES[(s.index + 2 * s.variant) % len(MOVES)]
-        frames_in = (camera_frame(im, (w, h), move, i / max(s.frames - 1, 1)) for i in range(s.frames))
+        prep = prepare_still(s, cfg)
+        frames_in = (still_frame(prep, i / max(s.frames - 1, 1)) for i in range(s.frames))
         inputs = ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", cfg.fps, "-i", "pipe:0"]
         chain = "[0:v]setsar=1"
     chain += f",{look(cfg)}"
-    if prev_tail and cfg.dissolve > 0:
+    if prev_tail and cfg.dissolve > 0 and not s.fade_in:
         d = min(cfg.dissolve, secs / 2)
         inputs += ["-loop", "1", "-framerate", cfg.fps, "-t", f"{d:.3f}", "-i", prev_tail]
         chain += f"[base];[1:v]format=rgba,fade=t=out:st=0:d={d:.3f}:alpha=1[old];[base][old]overlay=eof_action=pass"
     ass_escaped = ass.as_posix().replace("\\", "/").replace(":", r"\:").replace("'", r"\'")
-    chain += f",ass='{ass_escaped}',format=yuv420p[v]"
+    chain += f",ass='{ass_escaped}'"
+    if s.fade_in:
+        chain += f",fade=t=in:st=0:d={s.fade_in:.2f}"
+    if s.fade_out:
+        chain += f",fade=t=out:st={max(0.0, secs - s.fade_out):.2f}:d={s.fade_out:.2f}"
+    chain += ",format=yuv420p[v]"
     cmd = ["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", chain,
            "-map", "[v]", "-an", "-frames:v", s.frames, "-r", cfg.fps,
            "-c:v", "libx264", "-preset", cfg.preset, "-threads", "2", *rate_args(cfg),
@@ -2440,15 +2680,24 @@ def assemble(segments, scenes, cfg: Settings, tmp: Path, out: Path):
                 dst.writeframes(src.readframes(src.getnframes()))
     total = sum(s.frames for s in scenes) / cfg.fps
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", listing, "-i", voice]
+    amb = AMBIENCE and cfg.tts != "silent"
+    if amb:                                    # very quiet filtered brown noise: a "room tone" so silences between words are not dead
+        cmd += ["-f", "lavfi", "-t", f"{total:.2f}", "-i", f"anoisesrc=color=brown:r={RATE}:a=0.5,lowpass=f=320,volume=0.035"]
+    loud = "loudnorm=I=-16:TP=-1.5"
     if cfg.music:
-        cmd += ["-stream_loop", "-1", "-i", cfg.music, "-filter_complex",
-                f"[2:a]volume=0.10,afade=t=out:st={max(0, total - 3):.2f}:d=3[m];"
-                "[1:a][m]amix=inputs=2:duration=first:normalize=0,"
-                "loudnorm=I=-16:TP=-1.5[a]",
-                "-map", "0:v", "-map", "[a]"]
+        mi = 3 if amb else 2
+        cmd += ["-stream_loop", "-1", "-i", cfg.music]
+        # the music sits low and ducks under the voice (sidechain), then everything is levelled together
+        graph = (f"[1:a]asplit=2[v1][v2];[{mi}:a]volume=0.16,afade=t=out:st={max(0, total - 3):.2f}:d=3[m];"
+                 "[m][v2]sidechaincompress=threshold=0.03:ratio=9:attack=25:release=450[duck];")
+        graph += (f"[v1][duck][2:a]amix=inputs=3:duration=first:normalize=0,{loud}[a]" if amb
+                  else f"[v1][duck]amix=inputs=2:duration=first:normalize=0,{loud}[a]")
+        cmd += ["-filter_complex", graph, "-map", "0:v", "-map", "[a]"]
+    elif amb:
+        cmd += ["-filter_complex", f"[1:a][2:a]amix=inputs=2:duration=first:normalize=0,{loud}[a]", "-map", "0:v", "-map", "[a]"]
     else:
         cmd += ["-map", "0:v", "-map", "1:a",
-                "-af", "anull" if cfg.tts == "silent" else "loudnorm=I=-16:TP=-1.5"]
+                "-af", "anull" if cfg.tts == "silent" else loud]
     part = out.with_suffix(".part.mp4")
     run(cmd + ["-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
                "-ar", RATE, "-ac", "2", "-t", f"{total:.3f}",
