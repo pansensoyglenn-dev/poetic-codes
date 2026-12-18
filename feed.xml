@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>100 Python String Examples: Methods &amp; Manipulation One by One</title>
+    <link>https://poetic-codes.pages.dev/articles/100-python-string-examples-methods-manipulation-one-by-one.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/100-python-string-examples-methods-manipulation-one-by-one.html</guid>
+    <pubDate>Fri, 18 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>One hundred short Python string examples run one by one: creating, slicing, case, search, replace, split, format, encode &amp; practical tricks.</description>
+  </item>
+  <item>
     <title>Sara Duterte Impeachment Conviction: Senate Removes VP in Historic Vote</title>
     <link>https://poetic-codes.pages.dev/articles/sara-duterte-impeachment-conviction-senate-removes-vp-in-historic-vote.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/sara-duterte-impeachment-conviction-senate-removes-vp-in-historic-vote.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Wed, 11 Nov 2026 12:00:00 GMT</pubDate>
     <category>Culinary</category>
     <description>Zamboanga's red-gravy breakfast: grilled skewers, puso rice and a history carried across the Sulu Sea from Malay and Tausug kitchens.</description>
-  </item>
-  <item>
-    <title>Why the Philippines Failed to Industrialize: Education Without Industry</title>
-    <link>https://poetic-codes.pages.dev/articles/why-the-philippines-failed-to-industrialize-education-without-industry.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/why-the-philippines-failed-to-industrialize-education-without-industry.html</guid>
-    <pubDate>Tue, 10 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Economy</category>
-    <description>The Philippines didn't fail from lack of talent—it lacked a national coalition linking education to industry.</description>
   </item>
 </channel>
 </rss>
