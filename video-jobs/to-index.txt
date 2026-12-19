@@ -35,3 +35,4 @@ https://poetic-codes.pages.dev/articles/evotype-build-a-typing-creature-that-evo
 https://poetic-codes.pages.dev/articles/build-a-flask-program-that-solves-an-algebraic-equation.html
 https://poetic-codes.pages.dev/articles/build-a-flask-compound-interest-calculator-in-python.html
 https://poetic-codes.pages.dev/articles/a-balanced-perspective-on-family-obligations-marriage-governance-and-economic-development-in-the-philippines.html
+https://poetic-codes.pages.dev/articles/100-python-string-examples-methods-manipulation-one-by-one.html

@@ -1,7 +1,12 @@
 {
-  "jobId": "1797565802290",
-  "status": "failed",
-  "attempts": 1,
-  "error": "Could not push the video to the repo: sitory pushing to\nhint: the same ref. If you want to integrate the remote changes, use\nhint: 'git pull' before pushing again.\nhint: See the 'Note about fast-forwards' in 'git push --help' for details.",
-  "title": "100 Python String Examples: Methods & Manipulation One by One"
+  "jobId": "1797646334529",
+  "status": "done",
+  "title": "100 Python String Examples: Methods & Manipulation One by One",
+  "youtubeId": "",
+  "videoUrl": "https://poetic-codes.pages.dev/videos/100-python-string-examples-methods-manipulation-one-by-one-video-334529.mp4",
+  "articleUrl": "https://poetic-codes.pages.dev/articles/100-python-string-examples-methods-manipulation-one-by-one.html",
+  "attached": true,
+  "engine": "edge-tts",
+  "credits": [],
+  "seconds": 1314
 }
