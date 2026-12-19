@@ -7,6 +7,22 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Python Poem Scanner: Count Syllables and Find Rhyme Schemes</title>
+    <link>https://poetic-codes.pages.dev/articles/python-poem-scanner-count-syllables-and-find-rhyme-schemes.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-poem-scanner-count-syllables-and-find-rhyme-schemes.html</guid>
+    <pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>Build a Python Poem Scanner that counts syllables and finds rhyme schemes like AABB, using regex, functions and loops</description>
+  </item>
+  <item>
+    <title>Bible Prophecy Today: China, Apostasy &amp; AI as the Image of the Beast</title>
+    <link>https://poetic-codes.pages.dev/articles/bible-prophecy-today-china-apostasy-ai-as-the-image-of-the-beast.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/bible-prophecy-today-china-apostasy-ai-as-the-image-of-the-beast.html</guid>
+    <pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Culture</category>
+    <description>We were warned. China, the great falling away, and AI now form the architecture of the final hour—prophecy assembling in plain sight.</description>
+  </item>
+  <item>
     <title>100 Python String Examples: Methods &amp; Manipulation One by One</title>
     <link>https://poetic-codes.pages.dev/articles/100-python-string-examples-methods-manipulation-one-by-one.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/100-python-string-examples-methods-manipulation-one-by-one.html</guid>
@@ -389,22 +405,6 @@
     <pubDate>Fri, 13 Nov 2026 12:00:00 GMT</pubDate>
     <category>History</category>
     <description>Medieval Europe preserved classical learning, built universities, expanded trade, and seeded capitalism—its hierarchies and conquests still shape the modern wor</description>
-  </item>
-  <item>
-    <title>Kansi: The Sour, Soulful Beef Soup of Western Visayas — History, Recipe, and Taste</title>
-    <link>https://poetic-codes.pages.dev/articles/kansi-the-sour-soulful-beef-soup-of-western-visayas-history-recipe-and-taste.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/kansi-the-sour-soulful-beef-soup-of-western-visayas-history-recipe-and-taste.html</guid>
-    <pubDate>Wed, 11 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Culinary</category>
-    <description>Kansi is Iloilo's sour, soulful beef soup — rich, tangy, and deeply comforting.</description>
-  </item>
-  <item>
-    <title>Satti: The Red Gravy of Zamboanga</title>
-    <link>https://poetic-codes.pages.dev/articles/satti-the-red-gravy-of-zamboanga.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/satti-the-red-gravy-of-zamboanga.html</guid>
-    <pubDate>Wed, 11 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Culinary</category>
-    <description>Zamboanga's red-gravy breakfast: grilled skewers, puso rice and a history carried across the Sulu Sea from Malay and Tausug kitchens.</description>
   </item>
 </channel>
 </rss>
