@@ -26,7 +26,7 @@ UA = "DocumentaryMaker/1.1 (https://code-avs.pages.dev; educational video)"
 RATE = 48000
 VIDEO_EXT = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-GENERATOR_VERSION = "2026-12-17-cinematic-v4a"
+GENERATOR_VERSION = "2026-12-19-cinematic-v4b-visualmap"
 FFMPEG_TIMEOUT = 420  # seconds; no single ffmpeg step may hang the whole run
 
 # ---- narration-match settings (all optional; defaults are safe) -------------------------------
@@ -132,6 +132,9 @@ class Scene:
     agent_prompt: str = ""                            # a better picture prompt suggested by the visual agent
     fade_in: float = 0.0                              # seconds of fade up from black at the start (dip transition)
     fade_out: float = 0.0                             # seconds of fade down to black at the end (dip transition)
+    map_queries: list = field(default_factory=list)   # v4b: searches chosen by hand in the job's "visual_map"
+    map_prompt: str = ""                              # v4b: picture prompt chosen by hand in the job's "visual_map"
+    map_avoid: list = field(default_factory=list)     # v4b: words that must NOT appear in a picture's tags
 
 
 # ---------------------------------------------------------------- cinematic settings (all optional) ------------------
@@ -570,7 +573,9 @@ def load_script(path: str | Path) -> dict:
             "outro": (False if job.get("outro") is False else str(job.get("outro") or "").strip()), "place": str(place).strip(),
             "era": str(job.get("era") or "").strip(), "era_query": str(job.get("era_query") or "").strip(),
             "interjections": job.get("interjections"), "presenter_appearances": job.get("presenter_appearances"),
-            "midpoint": (False if job.get("midpoint") is False else job.get("midpoint"))}
+            "midpoint": (False if job.get("midpoint") is False else job.get("midpoint")),
+            "visual_map": job.get("visual_map") if isinstance(job.get("visual_map"), list) else [],
+            "world": bool(job.get("world"))}
 
 
 def plan_interjections(job: dict, texts: list) -> dict:
@@ -1424,6 +1429,37 @@ def plan_visuals(scenes: list) -> None:
         last = pick
 
 
+def apply_visual_map(scenes: list, vmap: list, log=print) -> None:
+    """v4b: a job may carry "visual_map": [{"match": "regex", "queries": ["dry riverbed", ...], "prompt": "one sentence",
+    "avoid": ["soldier", ...]}, ...]. For every scene whose narration matches, those hand-picked searches are tried FIRST
+    (up to 4, from the first matching entries), and they also count as the words the picture must match."""
+    if not vmap:
+        return
+    rules = []
+    for item in vmap:
+        try:
+            rx = re.compile(str(item.get("match") or ""), re.I)
+        except (re.error, AttributeError):
+            continue
+        qs = [str(q).strip() for q in (item.get("queries") or []) if str(q).strip()]
+        if qs or item.get("prompt"):
+            rules.append((rx, qs, str(item.get("prompt") or "").strip(), [str(a).lower() for a in (item.get("avoid") or [])]))
+    hit = 0
+    for sc in scenes:
+        if sc.role:
+            continue
+        qs, prompt, avoid = [], "", []
+        for rx, q, pr, av in rules:
+            if rx.search(sc.text):
+                qs += [x for x in q if x not in qs]
+                prompt = prompt or pr
+                avoid += [a for a in av if a not in avoid]
+        if qs or prompt:
+            sc.map_queries, sc.map_prompt, sc.map_avoid = qs[:4], prompt, avoid
+            hit += 1
+    log(f"Visual map: {hit} of {sum(1 for x in scenes if not x.role)} scenes have hand-picked searches")
+
+
 # ---------------------------------------------------------------- narration
 def synth(scene: Scene, cfg: Settings, tmp: Path, log) -> None:
     wav = tmp / f"a{scene.index:04d}.wav"
@@ -1600,13 +1636,14 @@ def pixabay_get(params: dict) -> dict:
 class Library:
     _cf_last = 0.0
 
-    def __init__(self, cfg: Settings, tmp: Path, log, place: str, seed: str = "", era: str = "", era_query: str = ""):
+    def __init__(self, cfg: Settings, tmp: Path, log, place: str, seed: str = "", era: str = "", era_query: str = "", world: bool = False):
         self.cfg, self.tmp, self.log, self.place = cfg, tmp, log, place or cfg.place
         self.seed = int(hashlib.sha256(seed.encode()).hexdigest()[:8], 16) if seed else 0
         self.era = (era or os.environ.get("ERA", "")).strip()
         self.era_query = (era_query or os.environ.get("ERA_QUERY", "")).strip() or re.split(r"[,;]", self.era)[0].strip()
         self.era_qs: set = set()
-        self.ph_only = is_philippine_story(self.place) and not self.era
+        self.world = world                          # v4b: a story that is not about the Philippines (no Philippine place tags or filters)
+        self.ph_only = is_philippine_story(self.place) and not self.era and not world
         if self.era:
             log(f"Historical mode: pictures must show {self.era}; modern stock footage is off.")
         self.used: set[str] = set()
@@ -1633,7 +1670,7 @@ class Library:
 
     def prompt(self, s: Scene, motion: bool = False) -> str:
         """Image/video prompt built from the scene's own phrases: action + object + setting + light, short and literal."""
-        place = self.place or "the Philippines"
+        place = self.place or ("" if self.world else "the Philippines")
         if self.ph_only and s.abroad:
             place = COUNTRIES[s.abroad][0]
         if self.ph(s):
@@ -1648,7 +1685,7 @@ class Library:
                  "warm dusk light" if re.search(r"\b(dusk|sunset)\b", low) else "natural daylight")
         crowd = "a crowded, busy scene" if re.search(r"\b(crowd\w*|busy|rush|queue|line)\b", low) else ""
         shot = ("wide establishing shot", "medium shot", "close-up detail shot", "low-angle shot")[s.index % 4]
-        ap = getattr(s, "agent_prompt", "")
+        ap = getattr(s, "map_prompt", "") or getattr(s, "agent_prompt", "")
         if ap and not ({w.lower() for w in re.findall(r"[A-Za-z]+", ap)} & (OFFICIAL_WORDS | OFFICIAL_BLOCK | REJECT_TAGS)):
             subject, safe = ap.rstrip("."), [ap, ap]
         elif safe:
@@ -1656,7 +1693,7 @@ class Library:
         else:
             subject = BY_NAME[s.concept][4]
         feel = f" Scene feel: {BY_NAME[s.concept][4]}." if safe and len(safe) < 2 else ""
-        people = "local" if (self.ph_only and s.abroad) else self.cfg.people
+        people = "local" if (self.ph_only and s.abroad) else ("" if self.world else self.cfg.people)
         kind = ("Cinematic documentary footage, shot on a 35mm lens" if motion
                 else "Cinematic documentary photograph, shot on a 35mm lens, shallow depth of field")
         move = " Subtle natural camera movement, realistic motion." if motion else ""
@@ -1670,7 +1707,8 @@ class Library:
         if is_money(s.text):
             feel += (" Any money shown is Philippine pesos only: Philippine peso coins (1, 5, 10 and 20 peso) and Philippine peso banknotes "
                      "(Bangko Sentral ng Pilipinas), no dollars, no euros, no foreign currency.")
-        return (f"{kind}, {shot}, in {place}. Subject: {subject}.{feel} {crowd} Lighting: {light}.{move} "
+        where = f" in {place}" if place else ""
+        return (f"{kind}, {shot}{where}. Subject: {subject}.{feel} {crowd} Lighting: {light}.{move} "
                 f"Ordinary anonymous {people} people where people appear, no famous or recognizable persons. "
                 "Candid and imperfect like real photography: natural skin and materials, true-to-life colour, soft film grain, "
                 "composed on the rule of thirds with a clear foreground, subject and background. "
@@ -1714,7 +1752,7 @@ class Library:
         elif self.ph_only and s.abroad:
             place_tag = COUNTRIES[s.abroad][0]
         else:
-            place_tag = re.sub(r"^the\s+", "", self.place.strip(), flags=re.I)
+            place_tag = "" if self.world else re.sub(r"^the\s+", "", self.place.strip(), flags=re.I)
         place_words = tag_words(place_tag) | (PH_WORDS if self.ph(s) else set())
         skip = set(GENERIC_PLACE)
         if self.ph_only and s.abroad:
@@ -1785,6 +1823,8 @@ class Library:
                            ("philippines province", "village")]
                 turn = (s.index + self.seed) % len(backups)
                 out += (backups[turn:] + backups[:turn])[:2]
+        if getattr(s, "map_queries", None):
+            out = [(q, s.concept) for q in s.map_queries] + out
         if getattr(s, "agent_queries", None):
             out = [(f"{q} {place_tag}".strip() if not (set(q.lower().split()) & place_words) else q, s.concept) for q in s.agent_queries] + out
         if is_money(s.text):
@@ -1815,7 +1855,14 @@ class Library:
                 low = t.lower()
                 if low not in skip:
                     terms[stem(low)] = word_weight(low)
-            g = self._ground[s.index] = (plist[:6], terms)
+            for qi, q in enumerate(getattr(s, "map_queries", None) or []):       # hand-picked searches are what the picture must show
+                ws = [w.lower() for w in q.split()]
+                if len(ws) >= 2:
+                    plist.insert(0, ([stem(w) for w in ws], 1.0 - 0.05 * qi))
+                for w in ws:
+                    if len(w) > 2 and w not in STOP:
+                        terms[stem(w)] = max(terms.get(stem(w), 0), max(3.0, word_weight(w)))
+            g = self._ground[s.index] = (plist[:9], terms)
         return g
 
     def score(self, tags: set[str], concept: str, rank: int | None = None, via: str = "") -> int:
@@ -1835,6 +1882,8 @@ class Library:
                 return 0
         elif tags & REJECT_TAGS or tags & NOT_PICTURES or tags & OFFICIAL_BLOCK:
             return 0
+        if cur is not None and getattr(cur, "map_avoid", None) and tags & set(cur.map_avoid):
+            return 0                       # the job's visual_map said this kind of picture must not be used here
         if PESO_ONLY and not self.era and tags & FOREIGN_CURRENCY:
             return 0                       # dollars, euros, crypto charts ... are never Philippine money
         if PH_TRUST_QUERY and rank is not None and rank < 3 and PH_WORDS & set(via.lower().split()):
@@ -2772,6 +2821,9 @@ def generate(source: str | Path, cfg: Settings,
         raise AppError(f"Cannot create the output folder {out_dir}: {e.strerror}")
     out = out_dir / f"{slug}.mp4"
     plan_visuals(scenes)
+    if job_info.get("world"):
+        globals()["PESO_ONLY"] = False                                  # not a Philippine story: money pictures are not forced to pesos
+    apply_visual_map(scenes, job_info.get("visual_map") or [], log)
     log(f"generator {GENERATOR_VERSION}: {len(scenes)} scenes")
     voice_check(cfg, log)
     with tempfile.TemporaryDirectory(prefix="docvideo_") as t:
@@ -2794,7 +2846,7 @@ def generate(source: str | Path, cfg: Settings,
         if cfg._kbps and cfg._kbps < 900:
             log(f"MAX_MB={cfg.max_mb:g} allows only {cfg._kbps} kbps for "
                 f"{total / 60:.0f} minutes; pictures will look soft")
-        lib = Library(cfg, tmp, log, job_info["place"], job_info["title"], job_info.get("era", ""), job_info.get("era_query", ""))
+        lib = Library(cfg, tmp, log, job_info["place"], job_info["title"], job_info.get("era", ""), job_info.get("era_query", ""), job_info.get("world", False))
         run_visual_agent(scenes, job_info["place"], log)
         cancel = threading.Event()
         with ThreadPoolExecutor(max_workers=1) as pool:
