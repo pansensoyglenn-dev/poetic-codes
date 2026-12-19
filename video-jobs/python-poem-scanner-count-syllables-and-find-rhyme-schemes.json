@@ -1,6 +1,6 @@
 {
-  "jobId": "1797715358395",
-  "createdAt": "2026-12-19T21:22:38.395Z",
+  "jobId": "1797715813118",
+  "createdAt": "2026-12-19T21:30:13.118Z",
   "title": "Python Poem Scanner: Count Syllables and Find Rhyme Schemes",
   "author": "Glenn Junsay Pansensoy",
   "category": "Programming",
@@ -16,5 +16,5 @@
   "slug": "python-poem-scanner-count-syllables-and-find-rhyme-schemes",
   "articleId": 92,
   "coverUrl": null,
-  "force": false
+  "force": true
 }
