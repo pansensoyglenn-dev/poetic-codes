@@ -1,6 +1,6 @@
 {
-  "jobId": "1797728058218",
-  "createdAt": "2026-12-20T00:54:18.218Z",
+  "jobId": "1797750843035",
+  "createdAt": "2026-12-20T07:14:03.035Z",
   "title": "100 Python List Examples – Complete Beginner to Advanced Guide",
   "author": "Glenn Junsay Pansensoy",
   "category": "Programming",
@@ -12,14 +12,10 @@
     "python list methods",
     "list comprehension",
     "python tutorial",
-    "python for beginners",
-    "python programming",
-    "list operations",
-    "python data structures",
-    "coding examples"
+    "python for beginners"
   ],
   "slug": "100-python-list-examples-complete-beginner-to-advanced-guide",
   "articleId": 93,
   "coverUrl": null,
-  "force": false
+  "force": true
 }
