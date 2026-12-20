@@ -702,6 +702,25 @@ const ADSENSE_SLOT_TOP    = '8844498658';
 const ADSENSE_SLOT_MIDDLE = '9585168014';
 const ADSENSE_SLOT_BOTTOM = '1982565389';
 
+// ---- Adcash Autotag: added automatically to every page this portal publishes ----
+const ADCASH_ZONE = 'mwpgopgbz2';
+const ADCASH_TAG = '<!' + '-- adcash:start -->\n'
+  + '<script id="aclib" type="text/javascript" src="//acscdn.com/script/aclib.js"><\/script>\n'
+  + '<script type="text/javascript">\n'
+  + '    aclib.runAutoTag({\n'
+  + "        zoneId: '" + ADCASH_ZONE + "',\n"
+  + '    });\n'
+  + '<\/script>\n'
+  + '<!' + '-- adcash:end -->';
+function addAdcash(html) {
+  html = String(html || '');
+  if (/aclib\.js|runAutoTag/i.test(html)) return html; // already has it
+  if (/<head(\s[^>]*)?>/i.test(html)) return html.replace(/<head(\s[^>]*)?>/i, function (m) { return m + '\n' + ADCASH_TAG + '\n'; });
+  if (/<html(\s[^>]*)?>/i.test(html)) return html.replace(/<html(\s[^>]*)?>/i, function (m) { return m + '\n<head>\n' + ADCASH_TAG + '\n</head>'; });
+  return ADCASH_TAG + '\n' + html;
+}
+
+
 // ---- Platform-aware origins: decides canonical, og:url, sitemap and RSS ----
 // Blogger canonicals come from the post URL Blogger returns; this map is for static pages in the repo.
 const TARGETS = {
@@ -2135,7 +2154,8 @@ function getPubDate() {
   return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
 }
 
-function buildGitHubPage(title, author, category, excerpt, bodyHTML, slug, coverImageUrl, videoUrl, youtubeUrl) {
+function buildGitHubPage(...args) { return addAdcash(buildGitHubPageCore(...args)); }
+function buildGitHubPageCore(title, author, category, excerpt, bodyHTML, slug, coverImageUrl, videoUrl, youtubeUrl) {
   const _pd = getPubDate();
   const _dt = _pd ? new Date(_pd + 'T08:00:00+08:00') : new Date();
   const pubDate  = _dt.toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric',timeZone:'Asia/Manila'});
@@ -2616,7 +2636,7 @@ async function submitArticle() {
         // so the Run buttons, colours and canonical tag keep working. Everything else is rebuilt as before.
         const isFullLesson = isFullLessonInput;
         const ghBody = isFullLesson ? '' : buildPageBody(content);
-        const ghPage = isFullLesson ? rawInput : buildGitHubPage(title, author, category, excerpt, ghBody, slug, uploadedCoverUrl, '', ((document.getElementById('f-youtube-url') || {}).value || '').trim());
+        const ghPage = isFullLesson ? addAdcash(rawInput) : buildGitHubPage(title, author, category, excerpt, ghBody, slug, uploadedCoverUrl, '', ((document.getElementById('f-youtube-url') || {}).value || '').trim());
         githubURL    = await publishToGitHub(slug, ghPage, uploadedCoverUrl);
         distLines.push('✓ GitHub: '+githubURL + (isFullLesson ? ' (full lesson page, published unchanged)' : ''));
         if (isFullLesson) distLines.push('– current-situation: skipped for full lesson pages (keeps one copy of each lesson)');
