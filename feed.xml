@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>100 Python List Examples – Complete Beginner to Advanced Guide</title>
+    <link>https://poetic-codes.pages.dev/articles/100-python-list-examples-complete-beginner-to-advanced-guide.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/100-python-list-examples-complete-beginner-to-advanced-guide.html</guid>
+    <pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>Master Python lists with 100 clear examples: create, slice, sort, filter, comprehend, and more. Code first, short explanations after each one.</description>
+  </item>
+  <item>
     <title>Python Poem Scanner: Count Syllables and Find Rhyme Schemes</title>
     <link>https://poetic-codes.pages.dev/articles/python-poem-scanner-count-syllables-and-find-rhyme-schemes.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-poem-scanner-count-syllables-and-find-rhyme-schemes.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Fri, 13 Nov 2026 12:00:00 GMT</pubDate>
     <category>Local Politics</category>
     <description>Unexplained wealth, SALNs and business interests in office: why the Senate trial matters and why the Constitution must outrank family loyalty.</description>
-  </item>
-  <item>
-    <title>Medieval Europe and the Making of the Modern World</title>
-    <link>https://poetic-codes.pages.dev/articles/medieval-europe-and-the-making-of-the-modern-world.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/medieval-europe-and-the-making-of-the-modern-world.html</guid>
-    <pubDate>Fri, 13 Nov 2026 12:00:00 GMT</pubDate>
-    <category>History</category>
-    <description>Medieval Europe preserved classical learning, built universities, expanded trade, and seeded capitalism—its hierarchies and conquests still shape the modern wor</description>
   </item>
 </channel>
 </rss>
