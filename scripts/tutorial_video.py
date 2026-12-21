@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-18-tutorial-v27-walkthrough"
+SCRIPT_VERSION = "2026-12-21-tutorial-v28-interjections"
 import asyncio
 import html as htmllib
 import json
@@ -1180,6 +1180,10 @@ def demo_clip(sc, idx, total, mp3, out, tmp):
     return dur
 
 
+PAUSE_OPEN = os.environ.get("PAUSE_OPEN", "Let us take a short pause.")
+PAUSE_CLOSE = os.environ.get("PAUSE_CLOSE", "Now, let us type again another Python code.")
+
+
 def build_scenes(page_html, page_url, limit=None):
     soup = BeautifulSoup(page_html, "html.parser")
     demo_tag = soup.find("script", id="video-demo")
@@ -1234,11 +1238,28 @@ def build_scenes(page_html, page_url, limit=None):
         lab = sec.select_one(".section-label")
         label = screen_clean(lab.get_text("")) if lab else ""
         stitle = el_text(h2) if h2 else ""
-        if stitle:
+        is_pause = "interlude" in classes.split()
+        if stitle and not is_pause:
             b.add(kind="section", label=label, title=stitle, speech=speak_clean(stitle), chapter=stitle)
             b.heading, b.spoken = stitle, stitle
             b.cur = None
+        elif stitle:
+            b.heading, b.spoken = stitle, stitle
+            b.cur = None
+        first_new = len(b.scenes)
         b.walk(sec, h2)
+        if is_pause:
+            # An interjection: the presenter-intro clip plays; the last line hands over to the typing clip.
+            mine = b.scenes[first_new:]
+            for sc_ in mine:
+                if sc_["kind"] in ("text", "laptop_text"):
+                    sc_["kind"] = "interlude"
+                    sc_.pop("code", None)
+            texts = [sc_ for sc_ in mine if sc_["kind"] == "interlude"]
+            if texts:
+                texts[0]["chapter"] = stitle
+                texts[0]["speech"] = PAUSE_OPEN + " " + texts[0]["speech"]
+                texts[-1]["speech"] = texts[-1]["speech"].rstrip() + " " + PAUSE_CLOSE
     scenes = steps_after_code(b.scenes)
     topics, cur_sec = [], None
     for sc in scenes:
@@ -1862,7 +1883,7 @@ def typing_pass(src, dst, tmp, idx, dur, first):
 
 def presenter_pass(src, dst, tmp, idx, sc=None, dur=0.0):
     """Presenter badge top-right with a live voice meter, plus captions below on the slides where he is speaking."""
-    if sc is not None and sc.get("kind") in ("title", "mid", "outro") and intro_video_path():
+    if sc is not None and sc.get("kind") in ("title", "mid", "outro", "interlude") and intro_video_path():
         return intro_pass(src, dst, tmp, idx, sc, dur)
     if sc is not None and sc.get("kind") in ("text", "mid", "outro") and teacher_on():
         done = teacher_pass(src, dst, tmp, idx, sc, dur)
@@ -1954,7 +1975,7 @@ def draw_section(sc, idx, total):
 
 def text_reserve(sc):
     k = sc.get("kind")
-    if k in ("mid", "outro") and intro_video_path():
+    if k in ("mid", "outro", "interlude") and intro_video_path():
         return INTRO_PW + 30
     if teacher_on() and k in ("text", "mid", "outro"):
         return teach_dims()[0] + 30
@@ -2478,7 +2499,7 @@ def draw_end(sc, idx, total):
 
 
 RENDER = {"title": draw_title, "section": draw_section, "text": draw_text, "laptop_text": draw_laptop_text,
-          "table": draw_table, "end": draw_end, "mid": draw_text, "outro": draw_text}
+          "table": draw_table, "end": draw_end, "mid": draw_text, "outro": draw_text, "interlude": draw_text}
 
 
 async def _edge(text, out, voice):
@@ -2646,6 +2667,8 @@ def render_video(scenes, stem, title, desc, link):
         if typing_video_path() and desk_enabled():
             first_code = True
             for i, c in enumerate(clips):
+                if scenes[i]["kind"] == "interlude":
+                    first_code = True          # after an interjection he turns, sits and types again from the start
                 if scenes[i]["kind"] in ("code", "laptop_text"):
                     clips[i] = typing_pass(c, tmp / f"ty{i}.mp4", tmp, i, durs[i], first_code)
                     first_code = False
