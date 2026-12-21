@@ -104,7 +104,8 @@ def main():
             continue
 
         try:
-            text = path.read_text(encoding="utf-8", newline="")
+            with path.open("r", encoding="utf-8", newline="") as fh:
+                text = fh.read()
         except UnicodeDecodeError:
             print(f"skip (not utf-8)  {path}")
             skipped += 1
@@ -128,7 +129,8 @@ def main():
             action = "injected"
 
         if not args.dry_run:
-            path.write_text(new, encoding="utf-8", newline="")
+            with path.open("w", encoding="utf-8", newline="") as fh:
+                fh.write(new)
         print(f"{action:<17} {path}")
         changed += 1
 
