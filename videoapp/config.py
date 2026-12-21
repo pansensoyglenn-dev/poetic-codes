@@ -16,7 +16,9 @@ class AppError(Exception):
 
 
 PRESETS = {"landscape": (1920, 1080), "landscape720": (1280, 720), "vertical": (1080, 1920), "vertical720": (720, 1280)}
-SOURCES = ("local", "agnes", "pexels", "pixabay", "cloudflare", "pexels_photo", "commons", "card")
+# Free video tools that can be plugged in (see generator.py). Each stays inert until <NAME>_CMD or <NAME>_URL is set.
+EXTERNAL = ("wan2gp", "opensora", "hunyuan", "ltx2", "remotion", "hyperframes")
+SOURCES = ("local", "agnes", "pexels", "pixabay", "cloudflare", "pexels_photo", "commons", "card") + EXTERNAL
 AGNES_FREE_MODEL = "agnes-video-2.5-flash"  # free "for a limited time"; list price is $0.025 per second
 
 
@@ -149,6 +151,11 @@ class Settings:
                 notes.append("No AGNES_API_KEY: AI video clips are off.")
             elif self.agnes_model != AGNES_FREE_MODEL and not self.agnes_allow_paid:
                 notes.append(f"Agnes model {self.agnes_model!r} may be billed, so it is off (AGNES_ALLOW_PAID=1 allows it).")
+        for name in EXTERNAL:
+            if name in self.sources:
+                up = name.upper()
+                if os.getenv(f"{up}_CMD", "").strip() or os.getenv(f"{up}_URL", "").strip():
+                    notes.append(f"{name}: connected, used when stock footage does not match (up to {os.getenv(up + '_MAX_CLIPS', '6')} clips).")
         return notes
 
     @property
