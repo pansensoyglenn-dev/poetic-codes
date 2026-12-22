@@ -33,7 +33,6 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "150 Python Function Examples You Can Run in Your Browser", "description": "150 runnable Python function examples with explanations: parameters, scope, lambdas, recursion, decorators, generators and small real-world projects.", "author": {"@type": "Person", "name": "Glenn Junsay Pansensoy", "url": "https://www.linkedin.com/in/glenn-pansensoy"}, "publisher": {"@type": "Organization", "name": "Poetic Bytes", "url": "https://poetic-bytes.vercel.app"}, "datePublished": "2026-12-21", "dateModified": "2026-12-21", "mainEntityOfPage": "https://poetic-bytes.vercel.app/python-functions-150-examples.html", "inLanguage": "en", "isAccessibleForFree": true, "educationalLevel": "Beginner", "keywords": "python functions, python function examples, python lambda, python recursion, python decorators, python generators"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://poetic-bytes.vercel.app/"}, {"@type": "ListItem", "position": 2, "name": "Curriculum", "item": "https://poetic-bytes.vercel.app/#toc"}, {"@type": "ListItem", "position": 3, "name": "150 Python Function Examples", "item": "https://poetic-bytes.vercel.app/python-functions-150-examples.html"}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the difference between a parameter and an argument?", "acceptedAnswer": {"@type": "Answer", "text": "A parameter is the name in the function definition, such as name in def greet(name). An argument is the actual value you pass in when you call it, such as \"Maria\"."}}, {"@type": "Question", "name": "When should I use a lambda instead of def?", "acceptedAnswer": {"@type": "Answer", "text": "Use a lambda for a tiny, throwaway function passed straight into something like sorted or map. Use def whenever the function needs a name, a docstring or more than one expression."}}, {"@type": "Question", "name": "Is recursion better than a loop?", "acceptedAnswer": {"@type": "Answer", "text": "Neither is better in general. Loops are simpler and faster for flat repetition. Recursion is clearer for nested or branching data such as folders, trees and JSON."}}, {"@type": "Question", "name": "Do I need to memorise all 150 examples?", "acceptedAnswer": {"@type": "Answer", "text": "No. Aim to understand the idea in each one, then retype a few from memory. After a handful of weeks of practice, the patterns become automatic."}}]}</script>
-<script async="" crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6428799122405621"></script>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Crimson+Pro:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet"/>
@@ -400,9 +399,6 @@
         }
         @media(max-width:768px){.floating-toc{right:10px;bottom:130px;width:220px;max-height:50vh}}
     .card.is-soon{opacity:.62;cursor:default}.card.is-soon:hover{transform:none}.soon-badge{display:inline-block;margin-top:.5rem;font-size:.75rem;opacity:.85}
-/* adsense-collapse-unfilled */
-.adsbygoogle[data-ad-status="unfilled"]{display:none!important}
-.ad-slot:has(> .adsbygoogle[data-ad-status="unfilled"]){display:none!important}
 </style>
 <style>
 .crumbs{font-size:.7rem;color:var(--muted);margin-bottom:.8rem}.crumbs a{color:var(--blue-lt);text-decoration:none}
@@ -1281,7 +1277,6 @@ mul 48</pre></div>
 </div>
 <div class="explain"><p>A dictionary can hold functions as values. The loop picks each name and function, then calls it with 12 and 4, printing <code>add 16</code>, <code>sub 8</code> and <code>mul 48</code>. It replaces a long chain of <code>if</code> statements.</p></div>
 </div></section>
-<div class="ad-slot page-col"><ins class="adsbygoogle" data-ad-client="ca-pub-6428799122405621" data-ad-format="auto" data-ad-slot="7847699765" data-full-width-responsive="true" style="display:block"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
 <section aria-labelledby="lesson-5-h" id="lesson-5"><div class="page-col">
 <div class="section-label">Lesson 5 of 10 · Examples 61–75</div>
 <h2 id="lesson-5-h">Recursion</h2>
@@ -2238,7 +2233,6 @@ print(greet.language, hasattr(greet, "language"))</pre></div>
 </div>
 <div class="explain"><p>Built-in functions carry docstrings too, which is where <code>help()</code> gets its text. <code>len.__doc__</code> prints a one-line description of what <code>len</code> does.</p></div>
 </div></section>
-<div class="ad-slot page-col"><ins class="adsbygoogle" data-ad-client="ca-pub-6428799122405621" data-ad-format="auto" data-ad-slot="7847699765" data-full-width-responsive="true" style="display:block"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
 <section class="interlude" id="pause-5"><div class="page-col"><div class="section-label">Pause 5 of 6</div>
 <h2>Mini challenge</h2><div class="callout callout-tip"><p>Try this before you open the solution. Write a function <code>initials(full_name)</code> that turns <code>"ana maria reyes"</code> into <code>"A.M.R."</code>. Give it a docstring and type hints, and make it cope with extra spaces.</p><p>Hint: <code>split()</code> with no argument already ignores extra spaces.</p></div>
 <details style="margin-top:1rem;"><summary style="cursor:pointer;color:var(--gold);font-weight:700;">Show my solution</summary>
