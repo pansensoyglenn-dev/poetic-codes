@@ -62,7 +62,7 @@ class Settings:
     grain: int = 6                    # 0 = off
     dissolve: float = 0.6             # seconds
     words_per_scene: int = 18
-    max_words: int = 4000
+    max_words: int = 10000
     crf: int = 22
     preset: str = "veryfast"
     max_mb: float = 0.0               # 0 = quality-based size
