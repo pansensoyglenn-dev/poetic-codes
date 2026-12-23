@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Python Tuples Explained: 50 Practical Examples from Basics to Advanced</title>
+    <link>https://poetic-codes.pages.dev/articles/python-tuples-explained-50-practical-examples-from-basics-to-advanced.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-tuples-explained-50-practical-examples-from-basics-to-advanced.html</guid>
+    <pubDate>Thu, 24 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>Learn Python tuples with 50 runnable examples: create, unpack, sort, use as dict keys, namedtuples, zip &amp; a mini grade-report project.</description>
+  </item>
+  <item>
     <title>Mindanao Waterfalls Legends: Donya Marangig Ship, Tagbibinta Prince &amp; Tinuy-an</title>
     <link>https://poetic-codes.pages.dev/articles/mindanao-waterfalls-legends-donya-marangig-ship-tagbibinta-prince-tinuy-an.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/mindanao-waterfalls-legends-donya-marangig-ship-tagbibinta-prince-tinuy-an.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Sun, 15 Nov 2026 12:00:00 GMT</pubDate>
     <category>Economy</category>
     <description>What Vietnam's cooperative model and the kibbutz can teach Filipinos about discipline, honesty and the common good.</description>
-  </item>
-  <item>
-    <title>Pax Silica: Secure Tech Supply Chains &amp; Philippine Growth</title>
-    <link>https://poetic-codes.pages.dev/articles/pax-silica-secure-tech-supply-chains-philippine-growth.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/pax-silica-secure-tech-supply-chains-philippine-growth.html</guid>
-    <pubDate>Sat, 14 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Economy</category>
-    <description>Pax Silica is a U.S.-led initiative to secure semiconductor and AI supply chains, boosting Philippine industrial growth.</description>
   </item>
 </channel>
 </rss>
