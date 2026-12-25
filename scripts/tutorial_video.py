@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-21-tutorial-v28-interjections"
+SCRIPT_VERSION = "2026-12-25-tutorial-v30-straight-to-code"
 import asyncio
 import html as htmllib
 import json
@@ -48,11 +48,9 @@ NARRATE_CODE = os.environ.get("NARRATE_CODE", "1") != "0"     # explain each exa
 RUN_STEPWISE = os.environ.get("RUN_STEPWISE", "1") != "0"     # run the code one example at a time while it is typed
 RUN_PAUSE = float(os.environ.get("RUN_PAUSE", "1.8"))
 RUN_MAX_STAGES = int(os.environ.get("RUN_MAX_STAGES", "6"))
-OUT_LINES = int(os.environ.get("OUT_LINES", "7"))
+OUT_LINES = int(os.environ.get("OUT_LINES", "9"))
 RUN_TIMEOUT = float(os.environ.get("RUN_TIMEOUT", "8"))
 MIN_CODE_BLOCKS = int(os.environ.get("MIN_CODE_BLOCKS", "0"))
-GREETING_STYLE = os.environ.get("GREETING_STYLE", "delve")   # "delve" (new) or "classic" (old "Hi, my name is Glenn")
-INTRO_WORDS = int(os.environ.get("INTRO_WORDS", "110"))
 WEB_W, WEB_H = int(os.environ.get("WEB_W", "1000")), int(os.environ.get("WEB_H", "620"))
 UA = "tutorial-video-bot/1.0 (+https://poetic-bytes.vercel.app)"
 
@@ -74,6 +72,7 @@ SKIP_TAGS = {"script", "style", "button", "svg", "i", "nav", "form", "input", "t
              "noscript", "canvas", "audio", "video", "footer", "header"}
 SKIP_CLASS = re.compile(r"(^|\s)(tags|desc-meta|code-header|code-actions|section-label|hero|nav-bar|toc|ad-slot|"
                         r"quiz|runner|output|output-panel|console|breadcrumb|ad-container|ad-label|faq-toggle|line-notes)(\s|$)")
+INTRO_SECTIONS = {"intro", "introduction", "why"}   # page sections the video jumps over
 SKIP_SECTION = re.compile(r"quiz|knowledge|question|comment|share|newsletter|subscribe|related|footer|follow|social|connect|\btoc\b|table of contents", re.I)
 EMOJI = re.compile("[\U00010000-\U0010ffff\u2300-\u23ff\u2600-\u27bf\u2b00-\u2bff\u2190-\u21ff\ufe0f\u200d]")
 
@@ -657,7 +656,7 @@ def narrate_chunk(chunk_lines, new_out):
         sents = [describe_stmt(s) for s in tree.body]
     except Exception:
         sents = []
-    sents = [s for s in sents if s]
+    sents = [s for s in sents if s and not s.startswith("the result of calling")]
     if len(sents) > 4:
         sents = sents[:3] + ["and the lines that follow work the same way"]
     for k, s in enumerate(sents):
@@ -777,77 +776,13 @@ def short_title(t):
     return t.strip(" .!")
 
 
-def spoken_topic(t):
-    t = short_title(t)
-    m = re.match(r"^(Python)\s+(.+)$", t)
-    return f"the Python {m.group(2).lower()}" if m else t
-
-
-def previous_lesson(page_url):
-    if not re.match(r"https?://", page_url or ""):
-        return ""
-    try:
-        from urllib.parse import urljoin
-        base = re.match(r"https?://[^/]+/", page_url).group(0)
-        me = page_url.rstrip("/").rsplit("/", 1)[-1].split("#")[0].split("?")[0]
-        home = BeautifulSoup(requests.get(base, headers={"User-Agent": UA}, timeout=30).text, "html.parser")
-        seen = []
-        for a in home.find_all("a", href=True):
-            h = a["href"].split("#")[0].split("?")[0]
-            name = h.rstrip("/").rsplit("/", 1)[-1]
-            if not name.endswith(".html") or name in ("index.html",) or name in seen:
-                continue
-            seen.append(name)
-        if me not in seen or seen.index(me) == 0:
-            return ""
-        prev = seen[seen.index(me) - 1]
-        r = requests.get(urljoin(base, prev), headers={"User-Agent": UA}, timeout=30)
-        m = re.search(r"(?is)<title[^>]*>(.*?)</title>", r.text)
-        return short_title(htmllib.unescape(m.group(1))) if m else ""
-    except Exception:
-        return ""
-
-
-def intro_script(root):
-    """The paragraphs at the top of the page, before the first section, spoken as the opening script."""
-    got, words = [], 0
-    for ch in root.children:
-        if not isinstance(ch, Tag):
-            continue
-        if ch.name in ("section", "details", "h2"):
-            break
-        if ch.name != "p":
-            continue
-        if re.search(r"\bmeta\b", " ".join(ch.get("class") or [])):
-            continue
-        t = screen_clean(ch.get_text(""))
-        if len(t.split()) < 8 or re.match(r"(?i)^by\b", t):
-            continue
-        for sent in split_sentences(t):
-            if words >= INTRO_WORDS:
-                break
-            got.append(sent)
-            words += len(sent.split())
-        if words >= INTRO_WORDS:
-            break
-    return speak_clean(" ".join(got))
-
-
-def greeting(title, desc, prev, script=""):
+def greeting(title, hook=""):
     topic = short_title(title)
-    d = " ".join(x for x in split_sentences(screen_clean(desc)) if "@" not in x and not re.match(r"^by\b", x, re.I))
-    if GREETING_STYLE != "classic":
-        subject = "Flask" if re.search(r"\bflask\b", f"{title} {desc}", re.I) else speak_clean(topic)
-        first = f"Hello everyone, in this lesson we will delve deeper into {subject}."
-        body = script or (speak_clean(d) if d else "")
-        return first + (" " + body if body else "")
     lang = topic.split()[0] if topic.split() and topic.split()[0] in LANG_LABEL.values() else ""
     kind = f"{lang} lesson" if lang else "lesson"
     first = (f"Hello everyone and I wish you all a very good day. Hi, my name is Glenn and I welcome you to another "
-             f"interesting {kind}: {topic}.")
-    if prev and prev.lower() != topic.lower():
-        first += f" Last time we learned {spoken_topic(prev)}, and today we build on it."
-    return first + (" " + speak_clean(d) if d else "")
+             f"interesting {kind}: {speak_clean(topic)}.")
+    return first + " " + (speak_clean(hook) if hook else "Let us go straight to it.")
 
 
 def flat_sections(soup, root):
@@ -1212,17 +1147,9 @@ def build_scenes(page_html, page_url, limit=None):
 
     b = Builder(limit)
     b.walk_mode = bool(soup.body is not None and soup.body.has_attr("data-walkthrough")) or os.environ.get("WALKTHROUGH") == "1"
-    prev = os.environ.get("PREVIOUS", "").strip()
-    if prev.startswith("http"):
-        try:
-            m = re.search(r"(?is)<title[^>]*>(.*?)</title>", requests.get(prev, headers={"User-Agent": UA}, timeout=30).text)
-            prev = short_title(htmllib.unescape(m.group(1))) if m else ""
-        except Exception:
-            prev = ""
-    elif not prev and os.environ.get("AUTO_PREVIOUS", "1") == "1":
-        prev = previous_lesson(page_url)
     root = soup.find("main") or soup.body or soup
-    intro = os.environ.get("INTRO_TEXT", "").strip() or greeting(title, desc, prev, intro_script(root))
+    hook = soup.find("meta", attrs={"name": "video-hook"})
+    intro = os.environ.get("INTRO_TEXT", "").strip() or greeting(title, hook["content"] if hook and hook.get("content") else "")
     b.add(kind="title", title=title, desc=desc, author=author, speech=intro)
     root = soup.find("main") or soup.body or soup
     sections = [s for s in root.find_all("section") if not s.find_parent("section")]
@@ -1230,7 +1157,7 @@ def build_scenes(page_html, page_url, limit=None):
         sections = flat_sections(soup, root)
     for sec in sections:
         classes = " ".join(sec.get("class") or [])
-        if "hero" in classes.split() or SKIP_SECTION.search(sec.get("id") or ""):
+        if "hero" in classes.split() or (sec.get("id") or "").lower() in INTRO_SECTIONS or SKIP_SECTION.search(sec.get("id") or ""):
             continue
         h2 = sec.find("h2")
         if h2 is not None and SKIP_SECTION.search(el_text(h2)):
@@ -1260,40 +1187,7 @@ def build_scenes(page_html, page_url, limit=None):
                 texts[0]["chapter"] = stitle
                 texts[0]["speech"] = PAUSE_OPEN + " " + texts[0]["speech"]
                 texts[-1]["speech"] = texts[-1]["speech"].rstrip() + " " + PAUSE_CLOSE
-    scenes = steps_after_code(b.scenes)
-    topics, cur_sec = [], None
-    for sc in scenes:
-        if sc["kind"] == "section":
-            cur_sec = sc
-        elif sc["kind"] == "code" and cur_sec is not None and cur_sec not in topics:
-            topics.append(cur_sec)
-    names = []
-    for sc in topics:
-        nm = re.split(r"\s+[\u2014\u2013-]\s+", sc["title"])[0].strip()
-        nm = re.sub(r"^\d+(\.\d+)*\.?\s*", "", nm)
-        if nm and nm not in names:
-            names.append(nm)
-    if len(names) < 2:
-        for sc in scenes:
-            if sc["kind"] == "code":
-                nm = (sc.get("name") or sc.get("heading") or "").strip()
-                nm = re.sub(r"^\s*(Exercise|Project)\s+\d+\s*[\u2013\u2014-]\s*", "", nm).strip()
-                nm = re.sub(r"^\d+(\.\d+)*\.?\s*", "", nm)
-                if nm and nm not in names:
-                    names.append(nm)
-    if len(names) >= 2:
-        shown = names[:8]
-        sp = names[:8]
-        spoken = ", ".join(speak_clean(n) for n in sp[:-1]) + ", and " + speak_clean(sp[-1])
-        if len(names) > 8:
-            spoken += ", and much more"
-        overview = dict(kind="text", heading="In this lesson", items=shown,
-                        speech=(f"Now I will walk you through it. In this lesson, we will cover {spoken}. Every example is typed on the laptop, "
-                                f"and after each one I explain it line by line. Let's get started."
-                                if GREETING_STYLE != "classic" else
-                                f"In this lesson, we will cover {spoken}. Every example is typed on the laptop, and when it "
-                                f"prints something, you will see the output in the terminal. Let's get started."))
-        scenes.insert(1, overview)
+    scenes = straight_to_code(steps_after_code(b.scenes))
     if demo:
         shots = demo_scenes(demo)
         ready = [s for s in shots if s["kind"] == "demo"]
@@ -1301,12 +1195,7 @@ def build_scenes(page_html, page_url, limit=None):
         best = (next((s for s in ready if s.get("preview")), None) or next((s for s in ready if s.get("submit")), None)
                 or next((s for s in ready if "unlocked" in s["speech"].lower()), ready[-1] if ready else None))
         if best is not None:
-            if GREETING_STYLE != "classic":
-                default_preview = ("Here is the finished work. Then I will walk you through it: first we type the program "
-                                   "on the laptop, and then I explain it line by line.")
-            else:
-                default_preview = ("Before we write any code, here is the finished app we are going to build. "
-                                   "Stay to the end, and you will see it working step by step.")
+            default_preview = "Here is the finished app we are going to build."
             scenes.insert(1, dict(best, frames=[best["frames"][-1]], chapter="Finished work",
                                   speech=preview or default_preview))
         scenes += shots
@@ -1320,6 +1209,27 @@ def build_scenes(page_html, page_url, limit=None):
           chapter="Thank you"))
     b.scenes.append(dict(kind="end", title="Try the code live", url=link or BRAND, speech="See you in the next lesson.", chapter=""))
     return b.scenes, {"title": title, "desc": desc, "link": link}
+
+
+def straight_to_code(scenes):
+    """Drop each lesson's title and lead-in slides, so that the typing clip and the first example come at once.
+    The lesson name is spoken (and kept as a chapter) on that first example."""
+    out, i = [], 0
+    while i < len(scenes):
+        sc = scenes[i]
+        if sc["kind"] == "section":
+            j = i + 1
+            while j < len(scenes) and scenes[j]["kind"] == "text":
+                j += 1
+            if j < len(scenes) and scenes[j]["kind"] == "code":
+                first = scenes[j]
+                first.update(lesson=sc["title"], chapter=sc["title"],
+                             speech=speak_clean(sc["title"]) + ". " + first["speech"])
+                i = j
+                continue
+        out.append(sc)
+        i += 1
+    return out
 
 
 def add_midpoint(scenes):
@@ -2722,8 +2632,8 @@ def split_videos(scenes, meta):
     title_sc, end_sc, body = scenes[0], scenes[-1], scenes[1:-1]
     groups = []
     for sc in body:
-        if sc["kind"] == "section" or not groups:
-            groups.append([sc.get("title") or meta["title"], []])
+        if sc["kind"] == "section" or sc.get("lesson") or not groups:
+            groups.append([sc.get("lesson") or sc.get("title") or meta["title"], []])
         groups[-1][1].append(sc)
     overview, vids = [], []
     for gtitle, items in groups:
@@ -2740,7 +2650,8 @@ def split_videos(scenes, meta):
         out.append(("overview", [title_sc] + overview + [end_sc]))
     for v in vids:
         items = v["scenes"][1:] if v["scenes"][0]["kind"] == "section" else v["scenes"]
-        head = dict(title_sc, title=v["title"], desc=meta["title"], speech=speak_clean(v["title"]))
+        head = dict(title_sc, title=v["title"], desc=meta["title"],
+                    speech=(title_sc["speech"] if not out else speak_clean(v["title"])))
         out.append((slugify(v["title"])[:30], [head] + items + [end_sc]))
     return out
 
