@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Python Functions in Details</title>
+    <link>https://poetic-codes.pages.dev/articles/python-functions-in-details.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-functions-in-details.html</guid>
+    <pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>These are 150 examples of python functions.</description>
+  </item>
+  <item>
     <title>Python Tuples Explained: 50 Practical Examples from Basics to Advanced</title>
     <link>https://poetic-codes.pages.dev/articles/python-tuples-explained-50-practical-examples-from-basics-to-advanced.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-tuples-explained-50-practical-examples-from-basics-to-advanced.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Mon, 16 Nov 2026 12:00:00 GMT</pubDate>
     <category>Culture</category>
     <description>How cultural attitudes like bahala na, utang na loob, and hiya hold back Philippine development—and what must change.</description>
-  </item>
-  <item>
-    <title>Vietnam's Cooperative Model and the Philippine Challenge</title>
-    <link>https://poetic-codes.pages.dev/articles/vietnam-s-cooperative-model-and-the-philippine-challenge.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/vietnam-s-cooperative-model-and-the-philippine-challenge.html</guid>
-    <pubDate>Sun, 15 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Economy</category>
-    <description>What Vietnam's cooperative model and the kibbutz can teach Filipinos about discipline, honesty and the common good.</description>
   </item>
 </channel>
 </rss>
