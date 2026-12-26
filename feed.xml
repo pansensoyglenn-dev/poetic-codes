@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>200 Python Class Examples You Can Run in Your Browser | Poetic Bytes</title>
+    <link>https://poetic-codes.pages.dev/articles/200-python-class-examples-you-can-run-in-your-browser-poetic-bytes.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/200-python-class-examples-you-can-run-in-your-browser-poetic-bytes.html</guid>
+    <pubDate>Sat, 26 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>200 runnable Python class examples with clear explanations—from your first object to inheritance, dataclasses, and design patterns.</description>
+  </item>
+  <item>
     <title>Python Functions in Details</title>
     <link>https://poetic-codes.pages.dev/articles/python-functions-in-details.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-functions-in-details.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Tue, 17 Nov 2026 12:00:00 GMT</pubDate>
     <category>Philosophy</category>
     <description>Why Maoism no longer fits the Philippines — and why democratic social reformism offers a peaceful, practical path forward.</description>
-  </item>
-  <item>
-    <title>The Filipino Psyche: Cultural Habits Blocking Progress</title>
-    <link>https://poetic-codes.pages.dev/articles/the-filipino-psyche-cultural-habits-blocking-progress.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/the-filipino-psyche-cultural-habits-blocking-progress.html</guid>
-    <pubDate>Mon, 16 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Culture</category>
-    <description>How cultural attitudes like bahala na, utang na loob, and hiya hold back Philippine development—and what must change.</description>
   </item>
 </channel>
 </rss>
