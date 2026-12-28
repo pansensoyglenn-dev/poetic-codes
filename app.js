@@ -2357,7 +2357,7 @@ function mountHomeAd() {
   if (!slot || slot.querySelector('ins')) return;
   slot.innerHTML = '<span class="ad-label">Advertisement</span>'
     + `<ins class="adsbygoogle" style="display:block" data-ad-client="${ADSENSE_PUBLISHER}"`
-    + ` data-ad-slot="${ADSENSE_SLOT_TOP}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
+    + ` data-ad-slot="6018018828" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
 }
 
 function unmountHomeAd() {

@@ -714,22 +714,21 @@ const ADSENSE_SLOT_TOP    = '8844498658';
 const ADSENSE_SLOT_MIDDLE = '9585168014';
 const ADSENSE_SLOT_BOTTOM = '1982565389';
 
-// ---- Adcash Autotag: added automatically to every page this portal publishes ----
-const ADCASH_ZONE = 'mwpgopgbz2';
-const ADCASH_TAG = '<!' + '-- adcash:start -->\n'
-  + '<script id="aclib" type="text/javascript" src="//acscdn.com/script/aclib.js"><\/script>\n'
-  + '<script type="text/javascript">\n'
-  + '    aclib.runAutoTag({\n'
-  + "        zoneId: '" + ADCASH_ZONE + "',\n"
-  + '    });\n'
-  + '<\/script>\n'
-  + '<!' + '-- adcash:end -->';
-function addAdcash(html) {
-  html = String(html || '');
-  if (/aclib\.js|runAutoTag/i.test(html)) return html; // already has it
-  if (/<head(\s[^>]*)?>/i.test(html)) return html.replace(/<head(\s[^>]*)?>/i, function (m) { return m + '\n' + ADCASH_TAG + '\n'; });
-  if (/<html(\s[^>]*)?>/i.test(html)) return html.replace(/<html(\s[^>]*)?>/i, function (m) { return m + '\n<head>\n' + ADCASH_TAG + '\n</head>'; });
-  return ADCASH_TAG + '\n' + html;
+// ---- AdSense: added to every page this portal publishes ----
+function addAdsense(html) {
+  const loader = '<scr' + 'ipt async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6428799122405621" crossorigin="anonymous"></scr' + 'ipt>\n';
+  const unit = '<!' + '-- Poetic Codes -->\n'
+    + '<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-6428799122405621" data-ad-slot="6018018828" data-ad-format="auto" data-full-width-responsive="true"></ins>\n'
+    + '<scr' + 'ipt>(adsbygoogle = window.adsbygoogle || []).push({});</scr' + 'ipt>\n';
+  let out = html.replace(/<!-- adcash:start -->[\s\S]*?<!-- adcash:end -->\n?/g, '');
+  if (!/adsbygoogle\.js/i.test(out)) {
+    out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, function (m) { return loader + m; }) : loader + out;
+  }
+  if (out.indexOf('data-ad-slot="6018018828"') === -1) {
+    const i = out.lastIndexOf('</body>');
+    out = i === -1 ? out + unit : out.slice(0, i) + unit + out.slice(i);
+  }
+  return out;
 }
 
 
@@ -2163,7 +2162,7 @@ function getPubDate() {
   return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
 }
 
-function buildGitHubPage(...args) { return addAdcash(buildGitHubPageCore(...args)); }
+function buildGitHubPage(...args) { return addAdsense(buildGitHubPageCore(...args)); }
 function buildGitHubPageCore(title, author, category, excerpt, bodyHTML, slug, coverImageUrl, videoUrl, youtubeUrl) {
   const _pd = getPubDate();
   const _dt = _pd ? new Date(_pd + 'T08:00:00+08:00') : new Date();
@@ -2644,7 +2643,7 @@ async function submitArticle() {
         // so the Run buttons, colours and canonical tag keep working. Everything else is rebuilt as before.
         const isFullLesson = isFullLessonInput;
         const ghBody = isFullLesson ? '' : buildPageBody(content);
-        const ghPage = isFullLesson ? addAdcash(rawInput) : buildGitHubPage(title, author, category, excerpt, ghBody, slug, uploadedCoverUrl, '', ((document.getElementById('f-youtube-url') || {}).value || '').trim());
+        const ghPage = isFullLesson ? addAdsense(rawInput) : buildGitHubPage(title, author, category, excerpt, ghBody, slug, uploadedCoverUrl, '', ((document.getElementById('f-youtube-url') || {}).value || '').trim());
         githubURL    = await publishToGitHub(slug, ghPage, uploadedCoverUrl);
         distLines.push('✓ GitHub: '+githubURL + (isFullLesson ? ' (full lesson page, published unchanged)' : ''));
         if (isFullLesson) distLines.push('– current-situation: skipped for full lesson pages (keeps one copy of each lesson)');

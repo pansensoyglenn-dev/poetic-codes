@@ -17,7 +17,7 @@ export default async function handler(req, res) {
   }
 
   const adminKey = req.headers['x-admin-key'];
-  const isAuthorized = adminKey === process.env.ADMIN_KEY;
+  const isAuthorized = Boolean(process.env.ADMIN_KEY) && adminKey === process.env.ADMIN_KEY;
 
   if (req.method === 'GET') {
     try {
