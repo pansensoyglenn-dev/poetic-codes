@@ -1,7 +1,7 @@
 {
-  "jobId": "1798521951835",
+  "jobId": "1798522092164",
   "status": "failed",
   "attempts": 1,
-  "error": "Could not push the video to the repo: sitory pushing to\nhint: the same ref. If you want to integrate the remote changes, use\nhint: 'git pull' before pushing again.\nhint: See the 'Note about fast-forwards' in 'git push --help' for details.",
+  "error": "Could not push the video to the repo:  behind\nhint: its remote counterpart. If you want to integrate the remote changes,\nhint: use 'git pull' before pushing again.\nhint: See the 'Note about fast-forwards' in 'git push --help' for details.",
   "title": "Havana Harbor Strike: US Gunboat Diplomacy Returns"
 }
