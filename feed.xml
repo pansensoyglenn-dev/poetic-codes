@@ -7,6 +7,22 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Farmers App</title>
+    <link>https://poetic-codes.pages.dev/articles/farmers-app.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/farmers-app.html</guid>
+    <pubDate>Wed, 30 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>An app that helps farmers find their customers online.</description>
+  </item>
+  <item>
+    <title>Havana Harbor Strike: US Gunboat Diplomacy Returns</title>
+    <link>https://poetic-codes.pages.dev/articles/havana-harbor-strike-us-gunboat-diplomacy-returns.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/havana-harbor-strike-us-gunboat-diplomacy-returns.html</guid>
+    <pubDate>Tue, 29 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Global Politics</category>
+    <description>US F-35s bombed Havana Harbor on Dec 28, 2026. Critics call it illegal regime-change aggression, not self-defense against drones.</description>
+  </item>
+  <item>
     <title>Vico-Leni Tandem</title>
     <link>https://poetic-codes.pages.dev/articles/vico-leni-tandem.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/vico-leni-tandem.html</guid>
@@ -389,22 +405,6 @@
     <pubDate>Sun, 22 Nov 2026 12:00:00 GMT</pubDate>
     <category>Economy</category>
     <description>How China built the world's largest expressway and high-speed rail networks in one generation, what it cost, and what America can learn.</description>
-  </item>
-  <item>
-    <title>Python Operators Explained: Free Interactive Tutorial 2026</title>
-    <link>https://poetic-codes.pages.dev/articles/python-operators-explained-free-interactive-tutorial-2026.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-operators-explained-free-interactive-tutorial-2026.html</guid>
-    <pubDate>Sun, 22 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Programming</category>
-    <description>Learn every Python operator, from arithmetic to bitwise, with runnable code examples. Free, interactive lessons by @PoeticGlenn.</description>
-  </item>
-  <item>
-    <title>Why Maoism No Longer Works in the Philippines</title>
-    <link>https://poetic-codes.pages.dev/articles/why-maoism-no-longer-works-in-the-philippines.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/why-maoism-no-longer-works-in-the-philippines.html</guid>
-    <pubDate>Wed, 18 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Local Politics</category>
-    <description>Maoist armed struggle no longer fits today’s Philippines. The country has changed—the strategy has not. A clear-eyed look at its limits.</description>
   </item>
 </channel>
 </rss>
