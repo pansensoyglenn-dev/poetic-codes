@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-30-tutorial-v32-app-shots"
+SCRIPT_VERSION = "2026-12-30-tutorial-v33-js-output"
 import asyncio
 import base64
 import html as htmllib
@@ -228,7 +228,7 @@ class Builder:
         name = label or re.sub(r"^\d+(\.\d+)*\.?\s*", "", screen_clean(self.heading))
         fname = file_name(name, lang)
         self.spoken = self.heading
-        out = run_snippet(code) if (SHOW_OUTPUT and lang == "python") else []
+        out = run_snippet(code, lang) if (SHOW_OUTPUT and lang in ("python", "javascript", "js")) else []
         if NARRATE_CODE and lang == "python":
             all_lines = code.split("\n")
             chunks = chunk_code(all_lines)
@@ -448,17 +448,19 @@ except Exception:
 '''
 
 
-def run_snippet(code):
+def run_snippet(code, lang="python"):
+    js = lang in ("javascript", "js")
     if code in _RUN_CACHE:
         return _RUN_CACHE[code]
     out = []
     d = tempfile.mkdtemp(prefix="snip_")
     try:
-        needs_input = bool(re.search(r"\binput\s*\(|getpass", code))
-        Path(d, "main.py").write_text((INPUT_PRELUDE if needs_input else "") + code + "\n", encoding="utf-8")
+        name = "main.js" if js else "main.py"
+        needs_input = not js and bool(re.search(r"\binput\s*\(|getpass", code))
+        Path(d, name).write_text((INPUT_PRELUDE if needs_input else "") + code + "\n", encoding="utf-8")
         env = {"PATH": os.environ.get("PATH", ""), "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1",
                "HOME": d, "LANG": "C.UTF-8"}
-        p = subprocess.run([sys.executable, "main.py"], cwd=d, env=env, input=b"", capture_output=True, timeout=RUN_TIMEOUT)
+        p = subprocess.run(["node" if js else sys.executable, name], cwd=d, env=env, input=b"", capture_output=True, timeout=RUN_TIMEOUT)
         if p.returncode == 0:
             text = p.stdout.decode("utf-8", "replace").replace("\r", "").rstrip("\n")
             for ln in text.split("\n"):
@@ -1117,7 +1119,7 @@ def demo_clip(sc, idx, total, mp3, out, tmp):
 
 
 PAUSE_OPEN = os.environ.get("PAUSE_OPEN", "Let us take a short pause.")
-PAUSE_CLOSE = os.environ.get("PAUSE_CLOSE", "Now, let us type again another Python code.")
+PAUSE_CLOSE = os.environ.get("PAUSE_CLOSE", "Now, let us get back to typing the code.")
 
 
 def page_shots(soup):
@@ -2216,7 +2218,7 @@ def desk_setup(lines, fname, start, lang="python", out=None):
     font = load_font(size, mono=True)
     return {"base": img, "geo": geo, "font": font, "lh": int(size * 1.42), "cw": font.getlength("M"),
             "toks": lex_lines(lines, lang), "lines": lines, "start": start, "out": out, "fname": fname, "desk": True,
-            "prompt": ("$ python " if lang == "python" else "$ open ") + fname}
+            "prompt": {"python": "$ python ", "javascript": "$ node ", "js": "$ node "}.get(lang, "$ open ") + fname}
 
 
 def laptop_frame(lp, nchars, caption, idx, total, cursor=True, show_out=False):
