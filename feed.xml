@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Ani Market</title>
+    <link>https://poetic-codes.pages.dev/articles/ani-market.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/ani-market.html</guid>
+    <pubDate>Wed, 30 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>An app to help farmers ding customers online.</description>
+  </item>
+  <item>
     <title>Farmers App</title>
     <link>https://poetic-codes.pages.dev/articles/farmers-app.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/farmers-app.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Mon, 23 Nov 2026 12:00:00 GMT</pubDate>
     <category>Culture</category>
     <description>A mother speaks of four foreign suitors, a mountain of debt, and children who forgot her, until she finally says her name.</description>
-  </item>
-  <item>
-    <title>China's Infrastructure Miracle: A New Standard for Modern Development</title>
-    <link>https://poetic-codes.pages.dev/articles/china-s-infrastructure-miracle-a-new-standard-for-modern-development.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/china-s-infrastructure-miracle-a-new-standard-for-modern-development.html</guid>
-    <pubDate>Sun, 22 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Economy</category>
-    <description>How China built the world's largest expressway and high-speed rail networks in one generation, what it cost, and what America can learn.</description>
   </item>
 </channel>
 </rss>
