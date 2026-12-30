@@ -1,5 +1,6 @@
-SCRIPT_VERSION = "2026-12-26-tutorial-v31-only-parts"
+SCRIPT_VERSION = "2026-12-30-tutorial-v32-app-shots"
 import asyncio
+import base64
 import html as htmllib
 import json
 import os
@@ -1119,6 +1120,21 @@ PAUSE_OPEN = os.environ.get("PAUSE_OPEN", "Let us take a short pause.")
 PAUSE_CLOSE = os.environ.get("PAUSE_CLOSE", "Now, let us type again another Python code.")
 
 
+def page_shots(soup):
+    """Screenshots of a finished app saved inside the page: <img data-video-shot data-say="..." src="data:image/...">."""
+    d, out = None, []
+    for k, img in enumerate(soup.select("img[data-video-shot]")):
+        m = re.match(r"data:image/(?:jpeg|png);base64,(.+)", img.get("src", ""), re.S)
+        if not m:
+            continue
+        d = d or Path(tempfile.mkdtemp(prefix="shots_"))
+        f = d / f"shot{k}.img"
+        f.write_bytes(base64.b64decode(m.group(1)))
+        out.append(dict(kind="demo", frames=[str(f)], title=img.get("data-title") or "The app",
+                        speech=speak_clean(img.get("data-say", "")), chapter="" if out else "The finished app"))
+    return out
+
+
 def build_scenes(page_html, page_url, limit=None):
     soup = BeautifulSoup(page_html, "html.parser")
     demo_tag = soup.find("script", id="video-demo")
@@ -1133,6 +1149,7 @@ def build_scenes(page_html, page_url, limit=None):
         demo = run_web_demo(web_tag)
     for t in soup(["script", "style", "noscript"]):
         t.decompose()
+    shots_in = page_shots(soup)
     h1 = soup.find("h1")
     title = heading_title(h1) if h1 else screen_clean((soup.title.string or "").split("|")[0] if soup.title else "Tutorial")
     title = title.rstrip(" .!:;")
@@ -1149,7 +1166,9 @@ def build_scenes(page_html, page_url, limit=None):
     b.walk_mode = bool(soup.body is not None and soup.body.has_attr("data-walkthrough")) or os.environ.get("WALKTHROUGH") == "1"
     root = soup.find("main") or soup.body or soup
     hook = soup.find("meta", attrs={"name": "video-hook"})
-    intro = os.environ.get("INTRO_TEXT", "").strip() or greeting(title, hook["content"] if hook and hook.get("content") else "")
+    own = soup.find("meta", attrs={"name": "video-intro"})
+    own = speak_clean(own["content"]) if own and own.get("content") else ""
+    intro = os.environ.get("INTRO_TEXT", "").strip() or own or greeting(title, hook["content"] if hook and hook.get("content") else "")
     b.add(kind="title", title=title, desc=desc, author=author, speech=intro)
     root = soup.find("main") or soup.body or soup
     sections = [s for s in root.find_all("section") if not s.find_parent("section")]
@@ -1200,6 +1219,7 @@ def build_scenes(page_html, page_url, limit=None):
                                   speech=preview or default_preview))
         scenes += shots
     scenes = add_midpoint(scenes)
+    scenes[1:1] = shots_in          # the finished app is shown right after the introduction, then the typing starts
     b.scenes = scenes
     b.scenes.append(dict(kind="outro", heading="Thank you for watching",
           items=[f"Website: {SITE_URL.replace('https://', '')}", f"YouTube: {YT_HANDLE}", "Both links are in the description"],
@@ -1207,7 +1227,12 @@ def build_scenes(page_html, page_url, limit=None):
                   "poetic codes dot vercel dot app, and subscribe to my YouTube channel, Poetic Bytes. "
                   "Both links are in the description below, so you can just tap them. I will see you in the next lesson."),
           chapter="Thank you"))
-    b.scenes.append(dict(kind="end", title="Try the code live", url=link or BRAND, speech="See you in the next lesson.", chapter=""))
+    app = soup.find("meta", attrs={"name": "video-app"})
+    if app and app.get("content"):
+        end = dict(title="Try the app", url=app["content"], sub="Open it on your phone or tablet")
+    else:
+        end = dict(title="Try the code live", url=link or BRAND)
+    b.scenes.append(dict(end, kind="end", speech="See you in the next lesson.", chapter=""))
     return b.scenes, {"title": title, "desc": desc, "link": link}
 
 
@@ -2190,7 +2215,8 @@ def desk_setup(lines, fname, start, lang="python", out=None):
     size = max(13, min(size, int((geo["code_w"] - 14) / ((longest + 3) * 0.603))))
     font = load_font(size, mono=True)
     return {"base": img, "geo": geo, "font": font, "lh": int(size * 1.42), "cw": font.getlength("M"),
-            "toks": lex_lines(lines, lang), "lines": lines, "start": start, "out": out, "fname": fname, "desk": True}
+            "toks": lex_lines(lines, lang), "lines": lines, "start": start, "out": out, "fname": fname, "desk": True,
+            "prompt": ("$ python " if lang == "python" else "$ open ") + fname}
 
 
 def laptop_frame(lp, nchars, caption, idx, total, cursor=True, show_out=False):
@@ -2228,7 +2254,7 @@ def laptop_frame(lp, nchars, caption, idx, total, cursor=True, show_out=False):
     if lp.get("desk"):
         mf = load_font(15, mono=True)
         px, ty = g["split"] + 16, g["term_top"] + 30
-        d.text((px, ty), "$ python " + lp.get("fname", "main.py"), font=mf, fill=(134, 239, 172))
+        d.text((px, ty), lp["prompt"], font=mf, fill=(134, 239, 172))
         if show_out:
             maxc = max(10, int(g["term_w"] / (mf.getlength("M") or 9)))
             rows = []
@@ -2240,8 +2266,8 @@ def laptop_frame(lp, nchars, caption, idx, total, cursor=True, show_out=False):
             for k, ln in enumerate(rows):
                 d.text((px, ty + 26 + k * 21), ln, font=mf, fill=TEXT)
         else:
-            d.rectangle([px + mf.getlength("$ python " + lp.get("fname", "main.py")) + 6, ty + 2,
-                         px + mf.getlength("$ python " + lp.get("fname", "main.py")) + 14, ty + 18], fill=BLUE_LT)
+            d.rectangle([px + mf.getlength(lp["prompt"]) + 6, ty + 2,
+                         px + mf.getlength(lp["prompt"]) + 14, ty + 18], fill=BLUE_LT)
     elif lp.get("out") and show_out:
         tt = g["term_top"]
         d.rectangle([g["sx0"], tt, g["sx1"], g["sy1"] - 24], fill=(6, 11, 17))
@@ -2399,7 +2425,7 @@ def draw_end(sc, idx, total):
     w = d.textlength(url, font=uf)
     d.text(((W - w) / 2, 350), url, font=uf, fill=GOLD)
     sf = load_font(24)
-    t = "Run every example in your browser - no setup"
+    t = sc.get("sub") or "Run every example in your browser - no setup"
     w = d.textlength(t, font=sf)
     d.text(((W - w) / 2, 420), t, font=sf, fill=MUTED)
     for k, t in enumerate((f"Website  {SITE_URL.replace('https://', '')}", f"YouTube  {YT_HANDLE}")):
