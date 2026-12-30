@@ -1,0 +1,19 @@
+{
+  "jobId": "1798623631286",
+  "createdAt": "2026-12-30T09:40:31.286Z",
+  "title": "Ani Market",
+  "author": "Glenn Junsay Pansensoy",
+  "category": "Programming",
+  "excerpt": "An app to help farmers ding customers online.",
+  "body": "Poetic Codes Hi, my name is Glenn, and good day to everyone. Today I created an app to help local farmers look for buyers of agricultural products online. Open Ani Market The screenshots use sample listings. The code below is a simplified JavaScript version of how the app works. const products = { Vegetables: [\"Tomato\", \"Lettuce\", \"Eggplant\"], \"Root crops\": [\"Potato\", \"Cassava\"], Beans: [\"Mung beans\", \"String beans\"] }; for (const [group, names] of Object.entries(products)) { console.log(group + \": \" + names.join(\", \")); } Every market needs shelves. We group the products so a farmer can pick one from a dropdown instead of typing, which also keeps spelling the same for every seller. Run code function missing(listing) { const required = [\"product\", \"price\", \"quantity\", \"farmer\", \"address\", \"phone\"]; return required.filter(field => !listing[field]); } const draft = { product: \"Tomato\", price: \"60 per kilo\", farmer: \"Farm A\", address: \"Diplahan\" }; console.log(\"Please fill in:\", missing(draft).join(\", \")); A listing without a phone number is a dead end for a buyer. This function collects whatever is still empty, so the farmer knows exactly what to fix before sending. Run code Think like a buyer for a moment. Before travelling or paying for delivery, you want to know two things: how much it costs, and whether there is enough. Showing both saves everyone a wasted trip. const listings = [ { farmer: \"Farm A\", product: \"Tomato\", price: \"60 per kilo\", quantity: \"50 kilos\" }, { farmer: \"Farm B\", product: \"Cassava\", price: \"25 per kilo\", quantity: \"200 kilos\" } ]; for (const item of listings) { console.log(item.product + \" from \" + item.farmer); console.log(\" Price: \" + item.price); console.log(\" Available: \" + item.quantity); } This is the heart of the market. One loop turns a list of records into cards showing the seller, the product, the price, and the quantity that is ready to sell. Run code Picture a farmer whose harvest is ready, with only a few neighbours to sell to. An online list lets people from other towns find that harvest, and compare it, before it spoils. function orderMessage(farmer, product, amount, courier) { return [ \"Hello \" + farmer + \", I saw your \" + product + \".\", \"I want to buy: \" + amount, \"Can you ship it by \" + courier + \"?\", \"Please reply YES or NO.\" ].join(\"\\n\"); } console.log(orderMessage(\"Farm A\", \"Tomato\", \"10 kilos\", \"J&T\")); The buyer does not have to compose anything. The app writes a polite message, and nothing is ordered until the farmer agrees. Run code Fresh vegetables bruise and spoil, and some couriers will not carry them. Let the farmer say yes first, and check with the courier before paying. const waiting = [ { product: \"Tomato\", approved: true }, { product: \"Free money, click here\", approved: false }, { product: \"Cassava\", approved: true } ]; const visible = waiting.filter(item => item.approved); for (const item of visible) { console.log(\"Visible to buyers: \" + item.product); } Not everything that arrives deserves to be seen. Each new listing waits for approval, and buyers only ever see the ones that passed. Run code",
+  "tags": [
+    "python",
+    "app",
+    "programming",
+    "python programming"
+  ],
+  "slug": "ani-market",
+  "articleId": 101,
+  "coverUrl": null,
+  "force": true
+}
