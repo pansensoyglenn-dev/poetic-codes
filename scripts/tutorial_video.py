@@ -1,4 +1,4 @@
-SCRIPT_VERSION = "2026-12-30-tutorial-v33-js-output"
+SCRIPT_VERSION = "2026-12-31-tutorial-v34-output-after-explaining"
 import asyncio
 import base64
 import html as htmllib
@@ -461,6 +461,11 @@ def run_snippet(code, lang="python"):
         env = {"PATH": os.environ.get("PATH", ""), "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1",
                "HOME": d, "LANG": "C.UTF-8"}
         p = subprocess.run(["node" if js else sys.executable, name], cwd=d, env=env, input=b"", capture_output=True, timeout=RUN_TIMEOUT)
+        if p.returncode != 0:
+            miss = re.search(r"No module named '([\w.]+)'", p.stderr.decode("utf-8", "replace"))
+            if miss:
+                log(f"::warning title=Missing package::'{miss.group(1)}' is not installed, so that step shows no output. "
+                    f"Add: pip install {miss.group(1).split('.')[0]}")
         if p.returncode == 0:
             text = p.stdout.decode("utf-8", "replace").replace("\r", "").rstrip("\n")
             for ln in text.split("\n"):
@@ -1209,6 +1214,8 @@ def build_scenes(page_html, page_url, limit=None):
                 texts[0]["speech"] = PAUSE_OPEN + " " + texts[0]["speech"]
                 texts[-1]["speech"] = texts[-1]["speech"].rstrip() + " " + PAUSE_CLOSE
     scenes = straight_to_code(steps_after_code(b.scenes))
+    if b.walk_mode and OUTPUT_SCENE:
+        scenes = output_after(scenes)
     if demo:
         shots = demo_scenes(demo)
         ready = [s for s in shots if s["kind"] == "demo"]
@@ -1236,6 +1243,92 @@ def build_scenes(page_html, page_url, limit=None):
         end = dict(title="Try the code live", url=link or BRAND)
     b.scenes.append(dict(end, kind="end", speech="See you in the next lesson.", chapter=""))
     return b.scenes, {"title": title, "desc": desc, "link": link}
+
+
+# ------------------------------------------------ code first, then the explanation, then the terminal -------------------
+OUTPUT_SCENE = os.environ.get("OUTPUT_SCENE", "1") != "0"
+OUTPUT_OPEN = os.environ.get("OUTPUT_OPEN", "Now, here is the output in the terminal.")
+
+
+def say_output(lines, limit=4):
+    """The terminal lines as a person would read them aloud (links and symbols are not spelled out)."""
+    said = []
+    for ln in lines[:limit]:
+        t = re.sub(r"\b(?:https?://|sms:|mailto:)\S+", "a link", ln)
+        t = t.replace("[]", "an empty list").replace("{}", "an empty dictionary").replace(" = ", " equals ")
+        t = re.sub(r"(\w)'(\w)", r"\1\2", t)
+        t = re.sub(r"[\[\]{}()'\"]", " ", t).replace(":", ",")
+        t = speak_clean(t).strip(" ,.;")
+        if t:
+            said.append(t + ".")
+    if len(lines) > limit:
+        said.append("And the rest is on the screen.")
+    return " ".join(said)
+
+
+def output_after(scenes):
+    """For each example: no output while it is typed and explained, then one terminal slide with all of it."""
+    out, i = [], 0
+    while i < len(scenes):
+        sc = scenes[i]
+        if sc["kind"] != "code":
+            out.append(sc)
+            i += 1
+            continue
+        group = [sc]                                  # all the typed parts of one code block, with their explanations
+        j = i + 1
+        while j < len(scenes):
+            nx = scenes[j]
+            if nx["kind"] == "laptop_text" or (nx["kind"] == "code" and nx.get("part", (1, 1))[0] > 1):
+                group.append(nx)
+                j += 1
+            else:
+                break
+        codes = [g for g in group if g["kind"] == "code"]
+        result = next((g["out"] for g in reversed(codes) if g.get("out")), [])
+        i = j
+        if not result:
+            out += group
+            continue
+        for g in group:
+            if g["kind"] == "code":
+                for key in ("speech", "cap"):
+                    if g.get(key):
+                        g[key] = re.sub(r"\s*Run it, and the terminal shows.*$", "", g[key], flags=re.S)
+                g["out"] = []
+            else:
+                g["code"] = dict(g["code"], out=[])
+        out += group
+        last = codes[-1]
+        out.append(dict(kind="output", heading=last["heading"], fname=last["fname"], lang=last.get("lang", "python"),
+                        out=result, speech=OUTPUT_OPEN + " " + say_output(result)))
+    return out
+
+
+def draw_output(sc, idx, total):
+    """A full-width terminal, large enough to read on a phone."""
+    img = background()
+    d = ImageDraw.Draw(img)
+    chrome(img, d, idx, total, "Terminal output")
+    x0, y0, x1, y1 = 70, 70, W - 70, H - 66
+    d.rounded_rectangle([x0, y0, x1, y1], radius=16, fill=(6, 11, 17), outline=(60, 70, 90), width=2)
+    for k, c in enumerate(((239, 68, 68), (245, 158, 11), (16, 185, 129))):
+        d.ellipse([x0 + 18 + k * 24, y0 + 16, x0 + 30 + k * 24, y0 + 28], fill=c)
+    prompt = {"python": "$ python ", "javascript": "$ node ", "js": "$ node "}.get(sc["lang"], "$ ") + sc["fname"]
+    for size in range(30, 15, -1):
+        f = load_font(size, mono=True)
+        cols = max(20, int((x1 - x0 - 60) / f.getlength("M")))
+        rows = []
+        for ln in sc["out"]:
+            rows += textwrap.wrap(ln, cols, replace_whitespace=False, drop_whitespace=False) or [""]
+        lh = int(size * 1.6)
+        if (len(rows) + 2) * lh <= y1 - y0 - 80:
+            break
+    y = y0 + 54
+    d.text((x0 + 30, y), prompt, font=f, fill=(134, 239, 172))
+    for k, ln in enumerate(rows):
+        d.text((x0 + 30, y + (k + 1) * lh + 8), ln, font=f, fill=TEXT)
+    return img
 
 
 def straight_to_code(scenes):
@@ -2308,7 +2401,7 @@ def laptop_frame(lp, nchars, caption, idx, total, cursor=True, show_out=False):
 def draw_laptop_text(sc, idx, total):
     c = sc["code"]
     lp = (desk_setup if desk_enabled() else laptop_setup)(c["lines"], c["fname"], c["start"], c.get("lang", "python"), c.get("out"))
-    return laptop_frame(lp, sum(len(l) + 1 for l in c["lines"]), sc["body"], idx, total, cursor=False, show_out=True)
+    return laptop_frame(lp, sum(len(l) + 1 for l in c["lines"]), sc["body"], idx, total, cursor=False, show_out=bool(c.get("out")))
 
 
 def run_stages(sc):
@@ -2359,7 +2452,7 @@ def typing_clip(sc, idx, total, mp3, out, tmp):
         last_n = n
         pth = tmp / f"t{idx}_{k}.png"
         laptop_frame(lp, n, sc.get("cap") or sc["speech"], idx, total, cursor=(k % 4 != 3 or k == nframes - 1),
-                     show_out=(k == nframes - 1)).save(pth)
+                     show_out=(k == nframes - 1 and bool(sc.get("out")))).save(pth)
         items.append((pth, step))
         while pending and n >= pending[0][0] and k != nframes - 1:
             at, outl = pending.pop(0)
@@ -2436,7 +2529,7 @@ def draw_end(sc, idx, total):
     return img
 
 
-RENDER = {"title": draw_title, "section": draw_section, "text": draw_text, "laptop_text": draw_laptop_text,
+RENDER = {"title": draw_title, "section": draw_section, "text": draw_text, "laptop_text": draw_laptop_text, "output": draw_output,
           "table": draw_table, "end": draw_end, "mid": draw_text, "outro": draw_text, "interlude": draw_text}
 
 
@@ -2613,7 +2706,7 @@ def render_video(scenes, stem, title, desc, link):
             log("  typing video added")
         if presenter_circle(PRESENTER_BADGE) is not None or intro_video_path():
             for i, c in enumerate(clips):
-                if scenes[i]["kind"] == "end" or (desk_enabled() and scenes[i]["kind"] in ("code", "laptop_text")):
+                if scenes[i]["kind"] in ("end", "output") or (desk_enabled() and scenes[i]["kind"] in ("code", "laptop_text")):
                     continue
                 clips[i] = presenter_pass(c, tmp / f"p{i}.mp4", tmp, i, scenes[i], durs[i])
             log("  presenter badge added")
