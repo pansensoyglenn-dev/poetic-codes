@@ -10,4 +10,3 @@ Disallow: /video-jobs/
 Disallow: /fix_report.md
 
 Sitemap: https://poetic-codes.vercel.app/sitemap.xml
-Sitemap: https://poetic-codes.pages.dev/sitemap.xml
