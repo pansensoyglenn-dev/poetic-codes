@@ -7,6 +7,14 @@
   <language>en-ph</language>
   <atom:link href="https://poetic-codes.pages.dev/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Python Electricity Bill Calculator: Track kWh &amp; Costs</title>
+    <link>https://poetic-codes.pages.dev/articles/python-electricity-bill-calculator-track-kwh-costs.html</link>
+    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/python-electricity-bill-calculator-track-kwh-costs.html</guid>
+    <pubDate>Fri, 01 Jan 2027 12:00:00 GMT</pubDate>
+    <category>Programming</category>
+    <description>Build a Python electricity bill calculator to compute appliance kWh, rank top costs, model tiered rates, and run code in-browser.</description>
+  </item>
+  <item>
     <title>Farm to Market App</title>
     <link>https://poetic-codes.pages.dev/articles/farm-to-market-app.html</link>
     <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/farm-to-market-app.html</guid>
@@ -397,14 +405,6 @@
     <pubDate>Tue, 24 Nov 2026 12:00:00 GMT</pubDate>
     <category>Local Politics</category>
     <description>Why the Philippine left must move beyond rigid Maoism, from rural war to labor, social rights and democratic renewal.</description>
-  </item>
-  <item>
-    <title>China’s Rise and the New Economic Era: The Contest for Global Leadership</title>
-    <link>https://poetic-codes.pages.dev/articles/china-s-rise-and-the-new-economic-era-the-contest-for-global-leadership.html</link>
-    <guid isPermaLink="true">https://poetic-codes.pages.dev/articles/china-s-rise-and-the-new-economic-era-the-contest-for-global-leadership.html</guid>
-    <pubDate>Mon, 23 Nov 2026 12:00:00 GMT</pubDate>
-    <category>Global Politics</category>
-    <description>China is now the world’s largest economy by purchasing power parity. How state-led markets are reshaping global leadership.</description>
   </item>
 </channel>
 </rss>
